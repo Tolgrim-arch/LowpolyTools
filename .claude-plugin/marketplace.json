@@ -1,0 +1,13 @@
+{
+  "name": "lowpolytools",
+  "owner": {
+    "name": "Tolgrim-arch"
+  },
+  "plugins": [
+    {
+      "name": "lowpolytools",
+      "source": "./",
+      "description": "Build low-poly anime characters for video from a reference, with painted flat textures, swappable eyes and mouth, and a mandatory review"
+    }
+  ]
+}

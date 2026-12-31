@@ -1,0 +1,72 @@
+---
+name: lowpoly-character
+description: Use when asked to create, recreate or change a low-poly or anime-style 3D character, mascot or avatar for videos, from a reference image or a description.
+---
+
+# Low-poly anime character
+
+The result should look like an anime illustration turned into a low-poly figure. Personality comes from silhouette, colour and painted texture, not from geometry.
+
+Setup, from the repository or plugin root: `pip install -e ".[blender]"`. `bpy` only has wheels for certain Python versions; if pip finds none, use the Python version that the current Blender release ships.
+
+## Style contract
+
+| Part | Rule |
+|---|---|
+| Geometry | Few polygons, angular, clear silhouette. No subdivision or rounding. Points only where the outline turns or a joint bends, but never remove one that shows. |
+| Pose | Always a T-pose: arms level, legs vertical, both sides mirrored. |
+| Head | Its own profile: forehead, small nose, chin, nape. Narrow chin, jaw that rises to the ears. Ears with lobe, folded rim, inner ridge and hollow. Never a ball or a box. |
+| Hair | Geometric blocks and triangular locks with sharp tips. No strands, no round helmet. |
+| Face | Drawn on 2D planes laid over the face, not modelled. `EYES` and `MOUTH` are two separate planes, each with its own atlas of expressions. |
+| Clothes | Simple shapes. Buttons, folds, straps, highlights and slits are painted. |
+| Hands | Mitten with a thumb, or rounded. |
+| Colour | Flat, soft, at most 0.65 saturation. Shadows are painted shapes with hard edges. |
+| Material | Unlit. Never PBR, never per-face lighting: it muddies the flat colours. |
+
+## Steps
+
+1. **Measure before modelling.**
+   - With a reference: `lowpolytools trace IMAGE --box L,T,R,B` for each view. It saves an enlarged crop with a pixel grid and prints where the figure starts and ends on each row. Write down coordinates for every garment, every hair lock corner by corner, eyes, brows and mouth. `lowpolytools palette IMAGE` gives the colours. Note which views have perspective.
+   - Without one: write the design in a paragraph (proportions, hair, clothes, colours, attitude) and fix the height of chin, shoulders, hips and knees first.
+   - Never guess proportions from a thumbnail.
+2. **Copy the closest example** into a new module in `lowpolytools/characters/`: `kai.py` (original, short, only kit pieces) `sushi_ben.py` (traced from a picture, long hair and coat) or `ember.py` (two pictures, pixel art, wings, tail, claws, trinkets). It must define `NAME`, `HEIGHT`, `TRIANGLE_LIMIT`, `REFERENCE_VIEWS`, `C` (palette), `DRAWING`, `SKELETON` and `build()`. Keep traced numbers in the picture's own pixels and convert them with one function.
+3. **Build in a T-pose with `lowpolytools/kit.py`** before writing geometry of your own: `Face`, `jaw`, `nose`, `ear`, `skull_cap`, `combed` (back of the head), `spike`, `tail`, `sheet` (coats, capes, skirts), `wrapped_sleeve`, `limb`, `mitten`, `pump`, `sneaker`, `tube` (horns, tails, loose strands), `ribbon` (bent locks with an outline), `wing`, `claw_foot`, `elf_ear`, `frame`, `bar` and `stud` (buckles, clips, spikes), `pair` (mirrors a part whose name ends in `_R`). For the rest: `loft` and `slab` in `geometry.py`. See `references/techniques.md`.
+4. **Paint** (`painting.py`): draw on an atlas region and project it from the front. `FaceDrawing.anime(...)` draws every eye and mouth expression from a few numbers; to copy a particular face, trace its `Eye` shapes instead. For the optional pixelated finish, set `PIXEL = 4` in the module; for real pixel art, see `references/techniques.md`. Choose one finish for the whole character: with pixel-art textures, draw the face with `PixelFace`, never with `FaceDrawing`, even if the reference mixes both.
+5. **Skin and animate** with the `lowpoly-animation` skill.
+   Then run `lowpolytools trim NAME`: it leaves out the faces that no clip or test pose ever shows, and refuses if the picture would change. Repeat it after changing the shape.
+6. **Review with the `lowpoly-review` skill**, fix, and repeat. Expect several rounds.
+
+## Several pictures of one character
+
+- Use each for what it shows best: the straight one for proportions, the painted close-up for colours, face and trinkets. Where they disagree, choose the finished one and say so.
+- `REFERENCE_VIEWS` rows are `(view, crop, picture number, pose)`. Define `POSES` for the reference's pose and `VIEWS` for its camera (with sideways aim and roll), so that the review compares like with like.
+- If the design has colours over the saturation limit, list them in `VIVID`. The review checks that they really are in the picture.
+
+## The jaw
+
+Most crude faces come from a wide, blunt chin. It hides in the front view and shows from three quarters.
+
+- Build the rows below the cheeks with `kit.jaw(cheeks, tip, sharp)`: `sharp` .5 for a soft oval, .8 for a V.
+- In `tip`, give a small half width and a negative back depth, so that the chin ends in front of the neck and the jaw rises to the ears.
+- `Face(chin=1.5)` makes the chin a wedge seen from above. 2 is round, more is a box.
+- The review fails a chin wider than 64% of the face just above its tip, and a jaw wider than the reference's. If the design wants a big jaw, set `WIDE_CHIN = True`.
+- If the neck shows under the jaw, model it (`limb`, bone `neck`): a raised jaw uncovers holes in collars and hoods.
+
+## What slips through
+
+Look for these on purpose, on every character. They are easy to miss when the front view already looks right:
+
+- The side and the back of the head: a flat patch of one colour, a missing nose, an ear that is a plain block (`kit.ear` has the whole ear; give it `deep` for a darker bowl).
+- Expressions that are the same face with another mouth. Brows and lids must change too.
+- Triangles nobody sees, rings on a straight stretch, a surface that doubles back.
+- Clothes in layers: a sleeve underneath coming out through the coat when the arm drops. List those parts in `UNDER`; end them short, inside the outer garment.
+- Shorts and trousers: put the `hip` joint where the thigh bone turns, clearly above the crotch, and skin the legs of the garment with `panels`. With the joint at the crotch, sitting opens them.
+- Armpits with arms up, hips when sitting, cloth against the legs and the floor.
+
+## Friction makes the tool better
+
+The priority is LowpolyTools itself, not the character at hand. Each time something costs you a second attempt, looks wrong, or has to be written by hand for one character:
+
+1. Fix it where every character benefits: a kit piece, a clip, a check in the review. Put it in the character's module only if nobody else could use it.
+2. If a program can detect it, add the check, so nobody has to notice it by eye again.
+3. Add one line to `docs/friction.md`: what happened, why, and what changed.

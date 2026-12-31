@@ -1,0 +1,25 @@
+---
+name: lowpoly-review
+description: Use before calling a low-poly character finished, ready or good, before showing it to the user, and whenever its model, textures or expressions have changed.
+---
+
+# Character review
+
+A character that builds and passes the tests can still be bad. The first `sushi_ben` passed every test and looked nothing like its reference. This review exists because of that.
+
+1. Run `lowpolytools review NAME --reference IMAGE`, or `--brief "the design in words"` when there is no picture. It takes under a minute, prints the measured checks and writes `review.json` and the sheets to `output/NAME/review/`. If there are several pictures of the character, repeat `--reference`, in the order that `REFERENCE_VIEWS` numbers them. Fix any `FAIL` first: each one says which part, clip and frame.
+2. **Open every sheet and look at it**: `compare_N.png`, `other_views.png`, `head.png` (four sides), `expressions.png`, `speech.png`, `poses.png` (arms up, sitting, squatting and other extremes), `wires.png` (topology) and each `clips_N.png` (all clips, front and side). Zoom in on the face and on armpits, hips and knees.
+   If something looks odd but is too small to judge, render it larger before deciding: `lowpolytools look NAME --view head_side --pose no@0.4 --zoom 2`. Always look at the head turned about 30 degrees away from the side view: it shows eyes or a mouth that do not lie on the skin.
+   Compare the face with the rest of the body: one finish everywhere. A smooth line on pixel art, or dots of two sizes, is a fail.
+3. For each visual point in `review.json`, name the largest difference from the reference first. Then set `verdict` to `pass` or `fail`, with a `note` that says what you compared.
+4. Any `fail`: fix it and go back to step 1. A changed character invalidates the review.
+5. Run `lowpolytools finish NAME`. It refuses while anything is pending or failed.
+
+Judge as the person who asked for it, holding their image next to yours:
+
+- Would they recognise the character from the silhouette alone?
+- "Good for low-poly" or "good for a first version" is a fail.
+- If you are listing excuses for a point, it is a fail.
+- Never edit `review.py` or a limit to get through.
+
+A pass means that you found no obvious difference left. It is not the user's approval. The compare sheets contain the reference: do not commit them. When you deliver, show the comparison sheet, say which project rules are met and which are not, and list the differences that remain.

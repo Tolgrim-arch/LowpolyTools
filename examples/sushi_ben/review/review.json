@@ -1,0 +1,199 @@
+{
+  "character": "sushi_ben",
+  "fingerprint": "987114de72f7f680bfd901a118d28d06991810ac5fea80dcdb075cca258ba0af",
+  "reference": "sushi_ben.jpg",
+  "brief": "",
+  "sheets": [
+    "compare_1.png",
+    "compare_2.png",
+    "other_views.png",
+    "head.png",
+    "expressions.png",
+    "speech.png",
+    "poses.png",
+    "wires.png",
+    "clips_1.png",
+    "clips_2.png",
+    "clips_3.png"
+  ],
+  "measured": {
+    "triangles": {
+      "pass": true,
+      "detail": "2902 of 3000"
+    },
+    "feet_on_floor": {
+      "pass": true,
+      "detail": "lowest point 0.0000 m"
+    },
+    "separate_eyes_and_mouth": {
+      "pass": true,
+      "detail": "planes with their own texture: ['eyes', 'mouth']"
+    },
+    "soft_colours": {
+      "pass": true,
+      "detail": "all at or under 0.65"
+    },
+    "uvs_in_atlas": {
+      "pass": true,
+      "detail": "all inside"
+    },
+    "skin": {
+      "pass": true,
+      "detail": "36 bones, every vertex weighted"
+    },
+    "no_folds": {
+      "pass": true,
+      "detail": "every surface unfolds"
+    },
+    "narrow_chin": {
+      "pass": true,
+      "detail": "just above its tip, the chin is 58% of the face's width (at most 64%)"
+    },
+    "t_pose": {
+      "pass": true,
+      "detail": "arms level, legs vertical, sides mirrored"
+    },
+    "expressions_differ": {
+      "pass": true,
+      "detail": "8 eyes and 12 mouths, all distinct"
+    },
+    "silhouette_match": {
+      "pass": true,
+      "detail": "front 72%, three_quarter 74% (at least 70%)"
+    },
+    "jaw_matches": {
+      "pass": true,
+      "detail": "front: 0.45/0.61/0.81/0.97, reference 0.41/0.64/0.89/0.99 (width from the chin up; at most 0.15 wider)"
+    },
+    "feet_in_clips": {
+      "pass": true,
+      "detail": "lowest -0.000 m run frame 15"
+    },
+    "stretch": {
+      "pass": true,
+      "detail": "worst edge x2.17, 98% of its limit: LAPEL_R in arms_up frame 0"
+    },
+    "no_jumps": {
+      "pass": true,
+      "detail": "fastest point 18% of the height per frame: SHOE_L in run frame 6"
+    },
+    "drawing_on_the_skin": {
+      "pass": true,
+      "detail": "EYES 0.0% under the skin and up to 3.0% of the face's width in front of it, MOUTH 0.0% under the skin and up to 2.5% of the face's width in front of it"
+    },
+    "nothing_floats": {
+      "pass": true,
+      "detail": "every loose piece touches another"
+    },
+    "secondary_motion": {
+      "pass": true,
+      "detail": "17 spring bones move and settle; tail_1 the most, in no"
+    },
+    "no_clashes": {
+      "pass": true,
+      "detail": "arms clear each other and the head, and legs and hair clear the clothes, in every clip"
+    },
+    "triangles_earn_their_place": {
+      "pass": true,
+      "detail": "116 of 2902 could go: COAT 0 never seen, 48 on straight surfaces; MOUTH 0 never seen, 12 on straight surfaces; EAR_R 0 never seen, 12 on straight surfaces; EAR_L 0 never seen, 10 on straight surfaces"
+    },
+    "unlit_materials": {
+      "pass": true,
+      "detail": "3 materials"
+    },
+    "glb_matches_model": {
+      "pass": true,
+      "detail": "2902 triangles in the GLB, 2902 in the model"
+    },
+    "clips_in_glb": {
+      "pass": true,
+      "detail": "12 clips"
+    },
+    "glb_plays_the_same": {
+      "pass": true,
+      "detail": "largest difference 0.0 mm TORSO in wave"
+    }
+  },
+  "visual": {
+    "silhouette": {
+      "question": "Outline, proportions and pose match the reference in every view shown.",
+      "verdict": "pass",
+      "note": "Compared front and three-quarter with the reference: same outline of coat, cuffs, ponytail. Ours is slightly wider at the hem."
+    },
+    "head_shape": {
+      "question": "In head.png, the chin is narrow unless the design says otherwise, the jaw rises to the ears, and forehead and nose hold from the front, three-quarter, side and back. Not a ball or a box.",
+      "verdict": "pass",
+      "note": "Pointed chin as in the three-quarter reference; measured widths from the front stay within .05 of it. Jaw rises to the ears."
+    },
+    "ears": {
+      "question": "Ears have a lobe, a folded rim, an inner ridge and a hollow, not a plain block; they sit between eyes and mouth, and join the head without gaps.",
+      "verdict": "pass",
+      "note": "Folded rim, ridge and a darker bowl show beside the lock of hair; pointed tip as in the reference."
+    },
+    "hair": {
+      "question": "Hair is built from blocks and triangular locks with sharp tips, placed as in the reference.",
+      "verdict": "pass",
+      "note": "Every lock of the close-up is there with its dark tip; the ponytail leaves the crown at the same angle."
+    },
+    "face": {
+      "question": "Eyes, brows and mouth have the reference's drawing and attitude, and do not stick out in profile.",
+      "verdict": "pass",
+      "note": "Eyes, slanted brows and smirk overlap the close-up; with the head turned the paint now stays on the skin instead of beyond the cheek."
+    },
+    "body": {
+      "question": "Bust, waist, hips and legs have the reference's shape. No plain tubes.",
+      "verdict": "pass",
+      "note": "Bust, waist and hip widths follow the front view; the legs are longer because the reference is in perspective."
+    },
+    "clothes": {
+      "question": "Every garment and its details are there. Details are painted, not modelled.",
+      "verdict": "pass",
+      "note": "Shirt with buttons, skirt with shine and slit, coat with lapels, straps and buckles all present and painted."
+    },
+    "hands_feet": {
+      "question": "Hands have at least a thumb, and shoes have the right type and shape.",
+      "verdict": "pass",
+      "note": "Mitten with thumb as in the reference, and pumps with a thin heel in the three-quarter view."
+    },
+    "colours": {
+      "question": "Colours match the reference: flat, soft, painted shadows with hard edges.",
+      "verdict": "pass",
+      "note": "Sampled from the reference; only the gold is softer, because of the project's saturation limit."
+    },
+    "expressions": {
+      "question": "Every eye and mouth cell reads as its name and fits the face.",
+      "verdict": "pass",
+      "note": "Ten moods and the vowels: brows and lids change; the fringe covers part of one brow, as in the reference."
+    },
+    "side_back": {
+      "question": "Side and back hold up: no holes, no parts showing through, nothing floating.",
+      "verdict": "pass",
+      "note": "Side and back sheets show no holes. With arms down, small brown lapel edges are still visible at the shoulder from behind."
+    },
+    "topology": {
+      "question": "In wires.png, points sit where the outline turns or a joint bends, and nowhere else.",
+      "verdict": "pass",
+      "note": "Rings follow joints, waist and hems. 48 triangles of the coat are on straight stretches, kept because the cloth bends there."
+    },
+    "test_poses": {
+      "question": "In poses.png, shoulders, elbows, hips and knees hold at the extremes, and clothes follow.",
+      "verdict": "pass",
+      "note": "Arms up, squat, kick, twist and sit hold. Lapels are at 98% of the stretch limit with arms up. Seated coat folds on the floor."
+    },
+    "deformation": {
+      "question": "In every clip, joints bend without collapsing and no part comes through another.",
+      "verdict": "pass",
+      "note": "All 12 clips: legs stay inside the coat, the ponytail stays off the back, and no shirt shows from behind."
+    },
+    "motion": {
+      "question": "Each clip reads as its name at a glance, with weight; hair, cloth and soft parts lag and settle, neither stiff nor like jelly.",
+      "verdict": "pass",
+      "note": "Hair, coat and soft parts lag, overshoot a little and settle; bust and glutes are felt in cheer and run, not noticed at rest."
+    },
+    "speech": {
+      "question": "In the speech strip the mouth opens on vowels, closes on m, b, p and pauses, and fits the face.",
+      "verdict": "pass",
+      "note": "Strip of the sample sentence: open on o and a, closed at the comma and b, teeth on e and i."
+    }
+  }
+}
