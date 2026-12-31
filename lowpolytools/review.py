@@ -21,7 +21,11 @@ SATURATION_LIMIT = 0.65
 MIN_NOTE = 25
 MIN_BRIEF = 60
 CHIN_LIMIT = 0.64   # the first two heads, judged blunt, had .68 and .77
+FLOATING = .004      # gap, as a share of the height, from which a loose piece hangs in the air
+FLOAT_LIMIT = .05   # eyes and mouth may float this share of the face's width in front of the skin
 JAW_GAP = 0.15
+SPRING_STOPPED = 0.4
+SPRING_SEAM = 1.5
 SILHOUETTE_MATCH = 0.70   # catches wrong proportions; perspective in the picture keeps good models below 1
 FLOOR = 0.012          # metres a sole may sink
 STRETCH = 2.2          # longest an edge may get, relative to the rest pose
@@ -44,7 +48,7 @@ VISUAL = {
     "topology": "In wires.png, points sit where the outline turns or a joint bends, and nowhere else.",
     "test_poses": "In poses.png, shoulders, elbows, hips and knees hold at the extremes, and clothes follow.",
     "deformation": "In every clip, joints bend without collapsing and no part comes through another.",
-    "motion": "Each clip reads as its name at a glance, with weight, and hair and cloth follow.",
+    "motion": "Each clip reads as its name at a glance, with weight; hair, cloth and soft parts lag and settle, neither stiff nor like jelly.",
     "speech": "In the speech strip the mouth opens on vowels, closes on m, b, p and pauses, and fits the face.",
 }
 
@@ -52,7 +56,7 @@ VISUAL = {
 def fingerprint(character, parts, atlases) -> str:
     digest = hashlib.sha256()
     skeleton = character.SKELETON
-    digest.update(repr([(n, b.parent, b.head, b.tail, b.sway, b.clear, b.firm) for n, b in skeleton.bones.items()]).encode())
+    digest.update(repr([(n, b.parent, b.head, b.tail, b.spring, b.clear) for n, b in skeleton.bones.items()]).encode())
     for part in parts:
         digest.update(repr([sorted((b, round(w, 4)) for b, w in v.items()) for v in skeleton.weights(part)]).encode())
     for name, clip in sorted(clips_for(character).items()):
@@ -177,7 +181,7 @@ def measure_clashes(character, rig, parts) -> dict:
         if loose & set(main):
             cloth.add(part.name)
         spec = character.SKELETON.bones[bone]
-        if spec.sway and not spec.clear:
+        if spec.spring and not spec.clear and character.SKELETON.hangs_from(bone, "head"):
             hair.add(part.name)
         elif bone in ("chest", "spine", "hips") or loose & set(main):
             torso.add(part.name)
@@ -209,18 +213,20 @@ def measure_clashes(character, rig, parts) -> dict:
 
 
 def measure_drawing(character, parts, atlases) -> dict:
-    """Share of the painted eyes and mouth that the skin covers, because their plane cuts through the head."""
+    """Share of the painted eyes and mouth that the skin covers, because their plane cuts through the head, and how far
+    in front of the skin the paint floats: too far, and it hangs beyond the cheek when the head turns."""
     from mathutils import Vector
     from mathutils.bvhtree import BVHTree
     head = next(p for p in parts if p.name == "HEAD")
-    tree, lost = BVHTree.FromPolygons([Vector(v) for v in head.verts], head.faces), {}
+    tree, lost, floats = BVHTree.FromPolygons([Vector(v) for v in head.verts], head.faces), {}, {}
+    wide = max(v[0] for v in head.verts) - min(v[0] for v in head.verts)
     front = min(v[1] for v in head.verts) - .1
     weights = [(1 - (u + v) / 24, u / 24, v / 24) for u in range(1, 24) for v in range(1, 24 - u)]
     for part in parts:
         if part.name not in ("EYES", "MOUTH"):
             continue
         image = atlases[part.texture].image
-        alpha, seen, hidden = image.getchannel("A").load(), 0, 0
+        alpha, seen, hidden, gaps = image.getchannel("A").load(), 0, 0, []
         for face, uvs in zip(part.faces, part.uvs):
             for k in range(1, len(face) - 1):
                 points, drawn = ([[c[i] for i in (0, k, k + 1)] for c in ([part.verts[i] for i in face], uvs)])
@@ -231,8 +237,46 @@ def measure_drawing(character, parts, atlases) -> dict:
                     x, y, z = (sum(a * q[i] for a, q in zip(w, points)) for i in range(3))
                     hit = tree.ray_cast(Vector((x, front, z)), Vector((0, 1, 0)))[0]
                     seen, hidden = seen + 1, hidden + (hit is not None and hit.y < y)
-        lost[part.name] = hidden / (seen or 1)
-    return {"pass": max(lost.values()) < .01, "detail": ", ".join(f"{n} {v:.1%} under the skin" for n, v in lost.items())}
+                    gaps.append(tree.find_nearest(Vector((x, y, z)))[3])
+        lost[part.name], floats[part.name] = hidden / (seen or 1), sorted(gaps)[int(.98 * len(gaps))] / wide if gaps else 0
+    return {"pass": max(lost.values()) < .01 and max(floats.values()) < FLOAT_LIMIT, "detail": ", ".join(
+        f"{n} {v:.1%} under the skin and up to {floats[n]:.1%} of the face's width in front of it" for n, v in lost.items())}
+
+
+def measure_floating(character, parts) -> dict:
+    """Loose pieces, such as buckles, badges or locks, that touch nothing: from the front they look right, from the side
+    they hang in the air. The gap is a share of the height."""
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+    pieces = []
+    for part in parts:
+        group = list(range(len(part.verts)))
+        def root(i):
+            while group[i] != i:
+                i = group[i]
+            return i
+        spots = {}
+        for i, v in enumerate(part.verts):   # points in the same place are one
+            group[i] = spots.setdefault(tuple(round(c / character.HEIGHT, 4) for c in v), i)
+        for face in part.faces:
+            for i in face[1:]:
+                group[root(i)] = root(face[0])
+        islands = {}
+        for face in part.faces:
+            islands.setdefault(root(face[0]), []).append(face)
+        pieces += [(part, faces) for faces in islands.values()]
+    trees = [BVHTree.FromPolygons([Vector(v) for v in part.verts], faces) for part, faces in pieces]
+    loose = []
+    for k, (part, faces) in enumerate(pieces):
+        points = [Vector(part.verts[i]) for i in {i for f in faces for i in f}]
+        others = [t for j, t in enumerate(trees) if j != k]
+        if any(trees[k].overlap(t) for t in others):
+            continue
+        gap = min((t.find_nearest(p)[3] for t in others for p in points), default=0) / character.HEIGHT
+        if gap > FLOATING:
+            middle = sum(points, Vector()) / len(points) / character.HEIGHT
+            loose.append((gap, f"{part.name} by {gap:.1%} at ({middle.x:.2f}, {middle.y:.2f}, {middle.z:.2f}) of the height"))
+    return {"pass": not loose, "detail": "; ".join(t for _, t in sorted(loose, reverse=True)[:4]) or "every loose piece touches another"}
 
 
 def _measure_rig(character, parts) -> dict[str, dict]:
@@ -251,6 +295,24 @@ def _measure_rig(character, parts) -> dict[str, dict]:
     return {"skin": {"pass": not problems, "detail": "; ".join(problems) or f"{len(bones)} bones, every vertex weighted"}}
 
 
+def measure_springs(character) -> dict:
+    """Hair, cloth and soft parts must follow the body: neither stiff, nor stuck at their limit, nor jumping when a clip repeats."""
+    from . import secondary
+    bad, rows = [], secondary.report(character.SKELETON, clips_for(character))
+    for r in rows:
+        if r["moved"][0] < .01:
+            bad.append(f"{r['bone']} never moves")
+        if r["stopped"][0] > SPRING_STOPPED:
+            bad.append(f"{r['bone']} is at its limit {r['stopped'][0]:.0%} of {r['stopped'][1]}: raise stiffness or limit")
+        if r["seam"][0] > SPRING_SEAM:
+            bad.append(f"{r['bone']} jumps when {r['seam'][1]} repeats")
+    if not rows:
+        return {"pass": True, "detail": "no spring bones in this character"}
+    most = max(rows, key=lambda r: r["moved"])
+    return {"pass": not bad, "detail": "; ".join(bad[:4]) or
+            f"{len(rows)} spring bones move and settle; {most['bone']} the most, in {most['moved'][1]}"}
+
+
 def measure_motion(character, rig, parts) -> dict[str, dict]:
     """Play every clip and look for what makes a rig look broken: sinking, stretching and sudden jumps."""
     from . import blender
@@ -261,7 +323,7 @@ def measure_motion(character, rig, parts) -> dict[str, dict]:
         pairs = {tuple(sorted((f[i], f[i - 1]))) for f in part.faces for i in range(len(f))}
         size = {e: (rest[part.name][e[0]] - rest[part.name][e[1]]).length for e in pairs}
         edges[part.name] = [(a, b, d) for (a, b), d in size.items() if d > .02 * character.HEIGHT]
-    loose = {b for b, spec in character.SKELETON.bones.items() if spec.sway}
+    loose = {b for b, spec in character.SKELETON.bones.items() if spec.spring and not spec.spring.elasticity}
     cloth = {p.name for p in parts if any(loose & set(w) for w in character.SKELETON.weights(p))}
     sink, stretch, step = (0.0, ""), (0.0, "", ""), (0.0, "")
     for name, clip in {**clips_for(character), **TEST_POSES}.items():
@@ -458,6 +520,8 @@ def review(character, folder: Path, references: list[Path], brief: str = "") -> 
             f" (width from the chin up; at most {JAW_GAP} wider)"}
     checks.update(measure_motion(character, rig, parts))
     checks["drawing_on_the_skin"] = measure_drawing(character, parts, atlases)
+    checks["nothing_floats"] = measure_floating(character, parts)
+    checks["secondary_motion"] = measure_springs(character)
     checks["no_clashes"] = measure_clashes(character, rig, parts)
     count, wasted = sum(p.triangles() for p in parts), topology.waste(character, parts, blender.sample_poses(rig, character))
     checks["triangles_earn_their_place"] = {

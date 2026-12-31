@@ -4,6 +4,7 @@
   review NAME --reference IMAGE          render next to the reference and open a review (needs bpy)
   look NAME --view front,face            quick renders while modelling: any view, pose or clip moment, --wires, --reference
   trim NAME                              drop faces that are never seen in any clip or test pose
+  springs NAME                           hair, cloth and soft parts: settings and how far they swing
   status NAME                            what still stops delivery
   finish NAME                            deliver GLB, .blend and expressions; refuses until the review passes
   animate NAME --clip talk --say "Hola"  video of the character for editing (transparent with --out x.mov or x.webm)
@@ -50,7 +51,7 @@ def main(argv=None) -> int:
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("list")
-    for cmd in ("trim", "review", "status", "finish"):
+    for cmd in ("trim", "review", "springs", "status", "finish"):
         q = sub.add_parser(cmd)
         q.add_argument("name")
         q.add_argument("--dir", type=Path, default=Path("output"), help="working folder (default: output)")
@@ -108,6 +109,15 @@ def main(argv=None) -> int:
         return 0
 
     character, folder = load(a.name), a.dir / a.name
+    if a.cmd == "springs":
+        from .motion import clips_for
+        from .secondary import report
+        character.SKELETON.find_soles(topology.model(character)[0])
+        for r in report(character.SKELETON, clips_for(character)):
+            s, tell = r["spring"], lambda k, form: f"{r[k][0]:{form}} {r[k][1]}"
+            print(f"{r['bone']:18} stiffness {s.stiffness} damping {s.damping} elasticity {s.elasticity} gravity {s.gravity} "
+                  f"limit {s.limit}\n{'':18} largest swing {tell('swing', '.0f')}, at its limit {tell('stopped', '.0%')}")
+        return 0
     if a.cmd == "trim":
         from . import blender
         parts, atlases = character.build()

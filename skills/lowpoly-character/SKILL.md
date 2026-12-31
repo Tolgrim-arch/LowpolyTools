@@ -29,12 +29,18 @@ Setup, from the repository or plugin root: `pip install -e ".[blender]"`. `bpy` 
    - With a reference: `lowpolytools trace IMAGE --box L,T,R,B` for each view. It saves an enlarged crop with a pixel grid and prints where the figure starts and ends on each row. Write down coordinates for every garment, every hair lock corner by corner, eyes, brows and mouth. `lowpolytools palette IMAGE` gives the colours. Note which views have perspective.
    - Without one: write the design in a paragraph (proportions, hair, clothes, colours, attitude) and fix the height of chin, shoulders, hips and knees first.
    - Never guess proportions from a thumbnail.
-2. **Copy the closest example** into a new module in `lowpolytools/characters/`: `kai.py` (original, short, only kit pieces) or `sushi_ben.py` (traced from a picture, long hair and coat). It must define `NAME`, `HEIGHT`, `TRIANGLE_LIMIT`, `REFERENCE_VIEWS`, `C` (palette), `DRAWING`, `SKELETON` and `build()`. Keep traced numbers in the picture's own pixels and convert them with one function.
-3. **Build in a T-pose with `lowpolytools/kit.py`** before writing geometry of your own: `Face`, `jaw`, `nose`, `ear`, `skull_cap`, `combed` (back of the head), `spike`, `tail`, `sheet` (coats, capes, skirts), `wrapped_sleeve`, `limb`, `mitten`, `pump`, `sneaker`, `pair` (mirrors a part whose name ends in `_R`). For the rest: `loft` and `slab` in `geometry.py`. See `references/techniques.md`.
-4. **Paint** (`painting.py`): draw on an atlas region and project it from the front. `FaceDrawing.anime(...)` draws every eye and mouth expression from a few numbers; to copy a particular face, trace its `Eye` shapes instead. For the optional pixelated finish, set `PIXEL = 4` in the module.
+2. **Copy the closest example** into a new module in `lowpolytools/characters/`: `kai.py` (original, short, only kit pieces) `sushi_ben.py` (traced from a picture, long hair and coat) or `ember.py` (two pictures, pixel art, wings, tail, claws, trinkets). It must define `NAME`, `HEIGHT`, `TRIANGLE_LIMIT`, `REFERENCE_VIEWS`, `C` (palette), `DRAWING`, `SKELETON` and `build()`. Keep traced numbers in the picture's own pixels and convert them with one function.
+3. **Build in a T-pose with `lowpolytools/kit.py`** before writing geometry of your own: `Face`, `jaw`, `nose`, `ear`, `skull_cap`, `combed` (back of the head), `spike`, `tail`, `sheet` (coats, capes, skirts), `wrapped_sleeve`, `limb`, `mitten`, `pump`, `sneaker`, `tube` (horns, tails, loose strands), `ribbon` (bent locks with an outline), `wing`, `claw_foot`, `elf_ear`, `frame`, `bar` and `stud` (buckles, clips, spikes), `pair` (mirrors a part whose name ends in `_R`). For the rest: `loft` and `slab` in `geometry.py`. See `references/techniques.md`.
+4. **Paint** (`painting.py`): draw on an atlas region and project it from the front. `FaceDrawing.anime(...)` draws every eye and mouth expression from a few numbers; to copy a particular face, trace its `Eye` shapes instead. For the optional pixelated finish, set `PIXEL = 4` in the module; for real pixel art, see `references/techniques.md`.
 5. **Skin and animate** with the `lowpoly-animation` skill.
    Then run `lowpolytools trim NAME`: it leaves out the faces that no clip or test pose ever shows, and refuses if the picture would change. Repeat it after changing the shape.
 6. **Review with the `lowpoly-review` skill**, fix, and repeat. Expect several rounds.
+
+## Several pictures of one character
+
+- Use each for what it shows best: the straight one for proportions, the painted close-up for colours, face and trinkets. Where they disagree, choose the finished one and say so.
+- `REFERENCE_VIEWS` rows are `(view, crop, picture number, pose)`. Define `POSES` for the reference's pose and `VIEWS` for its camera (with sideways aim and roll), so that the review compares like with like.
+- If the design has colours over the saturation limit, list them in `VIVID`. The review checks that they really are in the picture.
 
 ## The jaw
 
@@ -54,6 +60,7 @@ Look for these on purpose, on every character. They are easy to miss when the fr
 - Expressions that are the same face with another mouth. Brows and lids must change too.
 - Triangles nobody sees, rings on a straight stretch, a surface that doubles back.
 - Clothes in layers: a sleeve underneath coming out through the coat when the arm drops. List those parts in `UNDER`; end them short, inside the outer garment.
+- Shorts and trousers: put the `hip` joint where the thigh bone turns, clearly above the crotch, and skin the legs of the garment with `panels`. With the joint at the crotch, sitting opens them.
 - Armpits with arms up, hips when sitting, cloth against the legs and the floor.
 
 ## Friction makes the tool better

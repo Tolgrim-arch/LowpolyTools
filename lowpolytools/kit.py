@@ -82,50 +82,102 @@ class Face:
                         middle - math.copysign(abs(s) ** k, s) * (front if s < 0 else back)))
         return out
 
-    def surface(self, cx: float, cy: float) -> float:
-        """Front depth of the faceted mesh itself. Between two rings it can stand out of what depth() describes."""
-        cy = min(max(cy, self.rows[0][0]), self.rows[-1][0])
-        for a, b in zip(self.rows, self.rows[1:]):
-            if a[0] <= cy <= b[0]:
-                t = (cy - a[0]) / (b[0] - a[0])
-                ring = [(p + (r - p) * t, q + (s - q) * t) for (p, q), (r, s) in zip(self._ring(a), self._ring(b))]
-                spans = zip(ring, ring[1:] + ring[:1])
-                return max((d0 + (d1 - d0) * (cx - x0) / (x1 - x0) for (x0, d0), (x1, d1) in spans
-                            if x0 != x1 and min(x0, x1) <= cx <= max(x0, x1)), default=0.0)
-        return 0.0
-
     def mesh(self, paint, chin, crown, name: str = "HEAD") -> Part:
         rings = [[self.to_space(x, row[0], depth) for x, depth in self._ring(row)] for row in reversed(self.rows)]
         return Part(name, skin="head").loft(rings, paint, cap_start=chin, cap_end=crown)
 
-    def plane(self, name: str, region, lift: float, columns: int, rows: int) -> Part:
-        """Curved plane that floats `lift` in front of the skin. Its UVs cover `region`, the default expression.
-        Few faces cannot follow the skin exactly, so it is pushed out wherever the head would cover part of the drawing."""
-        l, t, r, b = region.world
-        xs = [l + (r - l) * i / columns for i in range(columns + 1)]
-        heights = [b + (t - b) * j / rows for j in range(rows + 1)]
-        grid = [[self.depth(x, cy) + lift for x in xs] for cy in heights]
-        steps = [k / 4 for k in range(5)]
-        skin = {(i, j): [(u, v, self.surface(xs[i] + (xs[i + 1] - xs[i]) * u, heights[j] + (heights[j + 1] - heights[j]) * v))
-                         for u in steps for v in steps] for j in range(rows) for i in range(columns)}
-        for _ in range(12):
-            push = {}
-            for (i, j), samples in skin.items():
-                p, q, m, n = grid[j][i], grid[j][i + 1], grid[j + 1][i + 1], grid[j + 1][i]
-                lack = 0.0
-                for u, v, depth in samples:   # a bent quad may be split along either diagonal: count the deeper one
-                    one = p + (q - p) * u + (m - q) * v if u >= v else p + (m - n) * u + (n - p) * v
-                    two = p + (q - p) * u + (n - p) * v if u + v <= 1 else m + (n - m) * (1 - u) + (q - m) * (1 - v)
-                    lack = max(lack, depth + lift * .3 - min(one, two))
-                if lack > lift * .02:
-                    for spot in ((j, i), (j, i + 1), (j + 1, i), (j + 1, i + 1)):
-                        push[spot] = max(push.get(spot, 0), lack)
-            if not push:
+    def plane(self, name: str, region, lift: float) -> Part:
+        """The front facets of the head themselves, cut to `region` and floating `lift` over the skin. As it bends where
+        the skin bends, the paint never sinks into the face nor hangs beyond the cheek when the head turns.
+        Its UVs cover `region`, the default expression."""
+        left, top, right, bottom = region.world
+        part, spots, facing = Part(name, name.lower(), "head"), {}, {}
+        facets = []
+        front = sorted((i for i in range(self.sides) if math.sin(2 * math.pi * (i + .5) / self.sides - math.pi / 2) < 1e-9),
+                       key=lambda i: math.cos(2 * math.pi * (i + .5) / self.sides - math.pi / 2))
+        for low, high in zip(self.rows, self.rows[1:]):
+            one, two = self._ring(low), self._ring(high)
+            for i, j in zip(front, front[1:]):
+                quad = [(one[i][0], low[0], one[i][1]), (one[j][0], low[0], one[j][1]),
+                        (two[j][0], high[0], two[j][1]), (two[i][0], high[0], two[i][1])]
+                for axis, limit, side in ((0, left, 1), (0, right, -1), (1, top, 1), (1, bottom, -1)):
+                    quad = _cut(quad, axis, limit, side)
+                quad = [q for k, q in enumerate(quad) if math.dist(q, quad[k - 1]) > 1e-6]
+                if len(quad) > 2 and abs(normal([self.to_space(*q) for q in quad])[2]) < .55:   # not under the jaw
+                    facets.append(quad)
+        facets = _joined(facets, self.to_space, lift * .3)
+        for facet in facets:
+            n = normal([self.to_space(*q) for q in facet])
+            if n[1] > 0:
+                facet.reverse()
+                n = tuple(-c for c in n)
+            for q in facet:
+                key = tuple(round(c, 4) for c in q)
+                facing[key] = tuple(x + y for x, y in zip(facing.get(key, (0, 0, 0)), n))
+        for key, n in facing.items():
+            size, at = math.hypot(*n), self.to_space(*key)
+            spots[key] = len(part.verts)
+            part.verts.append(tuple(c + d / size * lift for c, d in zip(at, n)))
+        for facet in facets:
+            part.face([spots[tuple(round(c, 4) for c in q)] for q in facet],
+                      lambda pts, n, facet=facet: [region.uv(q[0], q[1]) for q in facet])
+        return part
+
+
+def _joined(facets: list, to_space: Callable, tolerance: float) -> list:
+    """Neighbouring facets that lie on one plane, made one, as long as the result has no hollow corner."""
+    facets = [[tuple(round(c, 6) for c in q) for q in f] for f in facets]
+    space = lambda f: [to_space(*q) for q in f]
+    turn = lambda p, q, r: (q[0] - p[0]) * (r[1] - q[1]) - (q[1] - p[1]) * (r[0] - q[0])
+    def union(f, g):
+        for i in range(len(f)):
+            p, q = f[i], f[(i + 1) % len(f)]
+            if q in g and g[(g.index(q) + 1) % len(g)] == p:
+                k = g.index(p)
+                n, one = normal(space(f)), space(f)[0]
+                if any(abs(sum(a * (x - y) for a, x, y in zip(n, v, one))) > tolerance for v in space(g)):
+                    return None
+                whole = f[i + 1:] + f[:i + 1] + (g[k:] + g[:k])[1:-1]
+                used = {v for h in facets if h is not f and h is not g for v in h}
+                size = max(math.dist(u[:2], v[:2]) for u in whole for v in whole)
+                corners = [turn(whole[j - 1], v, whole[(j + 1) % len(whole)]) / size ** 2 for j, v in enumerate(whole)]
+                if min(corners) < -.03 and max(corners) > .03:
+                    return None
+                return [v for v, c in zip(whole, corners) if v in used or abs(c) > 1e-3]
+        return None
+    done = False
+    while not done:
+        done = True
+        for f, g in ((f, g) for f in facets for g in facets if f is not g):
+            whole = union(f, g)
+            if whole:
+                facets, done = [h for h in facets if h is not f and h is not g] + [whole], False
                 break
-            for (j, i), lack in push.items():
-                grid[j][i] += lack
-        rings = [[self.to_space(x, cy, depth) for x, depth in zip(xs, depths)] for cy, depths in zip(heights, grid)]
-        return Part(name, name.lower(), "head").loft(rings, region.project(self.from_space), closed=False)
+    for v in sorted({v for f in facets for v in f}):   # points on a straight edge, for every facet that uses them
+        at = [(f, f.index(v)) for f in facets if v in f]
+        if all(len(f) > 3 and _off(space(f)[i - 1], to_space(*v), space(f)[(i + 1) % len(f)]) < tolerance / 2 for f, i in at):
+            for f, i in at:
+                del f[i]
+    return facets
+
+
+def _off(a, m, b) -> float:
+    """Distance from m to the segment a-b."""
+    ab = [q - p for p, q in zip(a, b)]
+    t = sum((p - q) * d for p, q, d in zip(m, a, ab)) / (sum(d * d for d in ab) or 1)
+    return math.dist(m, [p + d * min(max(t, 0), 1) for p, d in zip(a, ab)])
+
+
+def _cut(polygon, axis: int, limit: float, side: int) -> list:
+    """The part of a polygon on one side of a limit along an axis."""
+    out, inside = [], lambda p: (p[axis] - limit) * side >= 0
+    for p, q in zip(polygon, polygon[1:] + polygon[:1]):
+        if inside(p):
+            out.append(p)
+        if inside(p) != inside(q):
+            t = (limit - p[axis]) / (q[axis] - p[axis])
+            out.append(tuple(a + (b - a) * t for a, b in zip(p, q)))
+    return out
 
 
 def skull_cap(part: Part, arcs, light, end) -> Part:
@@ -404,7 +456,7 @@ def frame(part: Part, corners, width: float, thickness: float, light, shade) -> 
 
 
 def bar(part: Part, a: Point, b: Point, width: float, thickness: float, light, shade) -> Part:
-    """Small block from a to b, seen from the front: belt loop, earring, hair pin, chain link."""
+    """Small block from a to b: belt loop, earring, hair pin, chain link. `trim` takes its back off where nobody sees it."""
     dx, dz = b[0] - a[0], b[2] - a[2]
     size = math.hypot(dx, dz) or 1
     u, w = -dz / size * width / 2, dx / size * width / 2
@@ -417,6 +469,7 @@ def bar(part: Part, a: Point, b: Point, width: float, thickness: float, light, s
     for i in range(4):
         j = (i + 1) % 4
         part.face((base + j, base + i, base + 4 + i, base + 4 + j), shade)
+    part.face([base + 4 + i for i in reversed(range(4))], shade)
     return part
 
 

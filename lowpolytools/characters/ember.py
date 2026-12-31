@@ -13,7 +13,7 @@ from ..expressions import Eye, FaceDrawing
 from ..geometry import Part, ring_z
 from ..motion import Clip, Pose, mirror
 from ..painting import Atlas
-from ..rig import Skeleton, panels
+from ..rig import SPRINGS, Skeleton, panels
 
 NAME = "ember"
 TRIANGLE_LIMIT = 3000   # the original model has 2977
@@ -311,8 +311,8 @@ def tilted(cx, half, front, back, outer_y, inner_y, side=1, n=10, cy=0.0):
 def head_parts(p, home):
     head = FACE.mesh(p["face"], p["skin_mid"], p["hair_deep"])
     kit.nose(head, FACE, 0, 113.5, 4.2, p["skin"], p["skin_dark"])
-    ear = kit.elf_ear(Part("EAR_R", skin="head"), h(20, 99, 2), h(20, 112, 0), h(60, 111.5, -9), 9, p["wing_light"], p["wing"], p["wing_dark"])
-    return [head, *kit.pair(ear), FACE.plane("EYES", home["eyes"], .35, 6, 3), FACE.plane("MOUTH", home["mouth"], .3, 3, 2)]
+    ear = kit.elf_ear(Part("EAR_R", skin="ear_r"), h(20, 99, 2), h(20, 112, 0), h(60, 111.5, -9), 9, p["wing_light"], p["wing"], p["wing_dark"])
+    return [head, *kit.pair(ear), FACE.plane("EYES", home["eyes"], .35), FACE.plane("MOUTH", home["mouth"], .3)]
 
 
 def hair_parts(p):
@@ -432,31 +432,34 @@ def trinkets(p):
     g, m, d = p["gold"], p["gold_mid"], p["gold_dark"]
     shine = lambda pts, n: (m if n[2] < -.2 else g)(pts, n)
     hips, neck, head, chest = Part("BELT_GOLD", skin="hips"), Part("CHOKER_GOLD", skin="neck"), Part("HEAD_GOLD", skin="head"), Part("BADGE", skin="chest")
-    kit.frame(hips, [h(-7.8, 234, 20.5), h(8, 234, 20.5), h(8, 248.5, 21.8), h(-7.8, 248.5, 21.8)], 2, 2, g, d)
+    kit.frame(hips, [h(-7.8, 234, 19), h(8, 234, 19), h(8, 248.5, 21), h(-7.8, 248.5, 21)], 2, 2, g, d)
     for x, lean in ((-20.5, -3), (-15, -2.4), (16.5, 1.6), (22.3, 2.2)):
         k = math.sqrt(max(0, 1 - (x / 31) ** 2))
-        kit.bar(hips, h(x, 233, 17.5 * k + 3), h(x + lean, 246.5, 20 * k + 3), 2.6, 2, g, d)
-    for i in range(7):
-        t = i / 6
-        x, y, z = -24 - 25 * math.sin(t * 2.2), 246 + 15 * math.sin(t * math.pi) , 18 - 40 * t
-        kit.bar(hips, h(x - 2.1, y, z), h(x + 2.1, y, z), 4.4, 4, g if i % 2 else m, m)
+        kit.bar(hips, h(x, 233, 17.5 * k + 1.4), h(x + lean, 246.5, 20 * k + 1.4), 2.6, 2, g, d)
+    for i in range(6):
+        t = i / 5
+        x, y, z = -24 - 20 * math.sin(t * 2), 247 + 11 * math.sin(t * math.pi), 17 - 23 * t
+        kit.bar(hips, h(x - 2.5, y, z), h(x + 2.5, y, z), 5, 5, g if i % 2 else m, m)
     kit.stud(neck, h(-11.5, 132.5, 8.5), (-6, -6, .5), 2.6, m, d)
     kit.stud(neck, h(7.5, 133.5, 11.6), (1.5, -3.5, 0), 2.6, m, d)
     kit.stud(neck, h(13, 132.5, 6.5), (5, -3.5, 0), 2.6, m, d)
     kit.bar(neck, h(-3.6, 129.5, 13.4), h(-4.6, 139, 15), 2.8, 1.6, g, d)
-    kit.frame(neck, [h(-5, 138, 16), h(.2, 147.5, 18.5), h(-10, 155.5, 21.5), h(-14.6, 146, 18.5)], 2.1, 1.8, g, d)
+    tag = Part("TAG", skin="tag")
+    kit.frame(tag, [h(-5, 138, 16), h(.2, 147.5, 18.5), h(-10, 155.5, 21.5), h(-14.6, 146, 18.5)], 2.1, 1.8, g, d)
     kit.frame(head, [h(-22.2, 63.5, 18.8), h(-18.3, 72.5, 25), h(-27.5, 70.5, 18)], 2.2, 1.4, g, d)
     kit.bar(head, h(-28, 74, 17.5), h(-20.5, 78.5, 24.5), 2.8, 1.6, g, m)
-    for x, y, z in ((-37, 107, 2), (-32.5, 107, 4), (39, 107, 2)):
-        kit.bar(head, h(x, y - .5, z), h(x, y + 6, z), 2.2, 2, shine, m)
-    for s in (-1, 1):
-        kit.bar(head, h(s * 41.5, 110.5, 0), h(s * 41, 119.5, 0), 2.2, 2, shine, m)
+    earrings = {-1: Part("EARRINGS_L", skin="ear_l"), 1: Part("EARRINGS_R", skin="ear_r")}
+    for x, y, z in ((-37, 107, 0), (-32.5, 107, 2), (39, 107, 0)):
+        kit.bar(earrings[1 if x > 0 else -1], h(x, y - .5, z), h(x, y + 6, z), 2.2, 2, shine, m)
+    for s, part in earrings.items():
+        kit.bar(part, h(s * 41.5, 110.5, -2), h(s * 41, 119.5, -2), 2.2, 2, shine, m)
     # Black patch with a white club, pinned where shrug and top meet.
-    badge = [h(20 + a, 165 + b, 30) for a, b in ((-8, 2), (-5.5, -5), (1, -7.5), (6, -4), (8.5, 2), (4, 6.5), (-4, 6.5))]
+    lie = lambda a, b: 24.5 - .62 * a + .35 * b   # the slope of the chest there
+    badge = [h(20 + a, 165 + b, lie(a, b)) for a, b in ((-8, 2), (-5.5, -5), (1, -7.5), (6, -4), (8.5, 2), (4, 6.5), (-4, 6.5))]
     chest.slab(badge, 3, p["black"], p["black_light"])
     for a, b, w, t in ((0, -3.6, 5, 3), (0, -.8, 9, 3.4), (.2, 2.4, 3, 3.6)):
         o = len(chest.verts)
-        chest.verts += [h(20 + a + u * w / 2, 165 + b + v * t / 2, 30.4) for u, v in ((-1, 1), (1, 1), (1, -1), (-1, -1))]
+        chest.verts += [h(20 + a + u * w / 2, 165 + b + v * t / 2, lie(a + u * w / 2, b + v * t / 2) + .5) for u, v in ((-1, 1), (1, 1), (1, -1), (-1, -1))]
         chest.face(range(o, o + 4), p["white" if a == 0 else "grey"])
     paw = [h(-24 + a, 257.5 + b, 24.6 - abs(a) * .1) for a, b in ((-5, -1), (-3, -5), (-1, -2.5), (1, -5.5), (2.4, -2.5), (4.6, -4), (5, 1.5), (0, 5), (-4, 3))]
     hips.slab(paw, 2.4, p["badge"], p["gold_dark"])
@@ -477,7 +480,7 @@ def trinkets(p):
     low = Part("WING_GOLD_R", skin="wing_2_r")
     for x, y in ((108.5, 199), (111, 207)):
         kit.bar(low, h(x - 4, y + 1, -27), h(x + 4, y - 1, -27), 2.4, 7, g, m)
-    return [hips, neck, head, chest, bow, rings, low]
+    return [hips, neck, tag, head, *earrings.values(), chest, bow, rings, low]
 
 
 J = lambda x, y, back=0.0: (x, back, FLOOR - y)
@@ -486,9 +489,14 @@ SKELETON = Skeleton.humanoid(
     shoulder=J(35, 153), elbow=J(107, 153, .5), wrist=J(186, 153), hand=J(222, 153),
     hip=J(26, 268), knee=J(21.5, 402), ankle=J(27.6, 546, 0), toe=J(28, 574, -28), scale=K, head_radius=44)
 LOOSE_LEG = panels("hips", {"upper_leg_r": (30, 0), "upper_leg_l": (-30, 0)}, top=(FLOOR - 246) * K, bottom=(FLOOR - 298) * K, scale=K)
-SKELETON.add("hair_r", "head", h(20, 113, 20), h(21, 162, 29), sway=.3, mirror=True)
-SKELETON.chain("wing", "chest", [h(12, 171, -20), h(58, 161, -30), h(118, 176, -34)], sway=.8, firm=True, mirror=True)
-SKELETON.chain("tail", "hips", [h(0, 262, -20), h(20, 262, -44), h(47, 238, -50), h(62, 278, -46), h(55, 322, -46)], sway=.7, firm=True)
+SKELETON.add("hair_r", "head", h(20, 113, 20), h(21, 162, 29),
+             SPRINGS["hair"].but(stiffness=5, limit=18, damping=.8, wind=.5), mirror=True)
+SKELETON.chain("wing", "chest", [h(12, 171, -20), h(58, 161, -30), h(118, 176, -34)],
+               SPRINGS["tail"].but(stiffness=4, limit=18, damping=.5, wind=2), mirror=True)
+SKELETON.chain("tail", "hips", [h(0, 262, -20), h(20, 262, -44), h(47, 238, -50), h(62, 278, -46), h(55, 322, -46)],
+               SPRINGS["tail"].but(limit=30, stiffness=3.2, damping=.5))
+SKELETON.add("ear_r", "head", h(24, 106, 1), h(60, 111.5, -9), "ear", mirror=True)
+SKELETON.add("tag", "neck", h(-4.6, 139, 15), h(-6.5, 154, 21), SPRINGS["accessory"].but(limit=14, gravity=.3, stiffness=4))
 
 
 def build():

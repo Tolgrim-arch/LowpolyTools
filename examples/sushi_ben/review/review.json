@@ -1,10 +1,11 @@
 {
   "character": "sushi_ben",
-  "fingerprint": "e8ceec8d839510bdabef2dd3af06e259a85fe8ab03ecf02dc1e76ef84ca51f16",
+  "fingerprint": "987114de72f7f680bfd901a118d28d06991810ac5fea80dcdb075cca258ba0af",
   "reference": "sushi_ben.jpg",
   "brief": "",
   "sheets": [
-    "compare.png",
+    "compare_1.png",
+    "compare_2.png",
     "other_views.png",
     "head.png",
     "expressions.png",
@@ -18,7 +19,7 @@
   "measured": {
     "triangles": {
       "pass": true,
-      "detail": "2889 of 3000"
+      "detail": "2902 of 3000"
     },
     "feet_on_floor": {
       "pass": true,
@@ -38,7 +39,7 @@
     },
     "skin": {
       "pass": true,
-      "detail": "32 bones, every vertex weighted"
+      "detail": "36 bones, every vertex weighted"
     },
     "no_folds": {
       "pass": true,
@@ -58,7 +59,7 @@
     },
     "silhouette_match": {
       "pass": true,
-      "detail": "front 75%, three_quarter 73% (at least 70%)"
+      "detail": "front 72%, three_quarter 74% (at least 70%)"
     },
     "jaw_matches": {
       "pass": true,
@@ -76,13 +77,25 @@
       "pass": true,
       "detail": "fastest point 18% of the height per frame: SHOE_L in run frame 6"
     },
+    "drawing_on_the_skin": {
+      "pass": true,
+      "detail": "EYES 0.0% under the skin and up to 3.0% of the face's width in front of it, MOUTH 0.0% under the skin and up to 2.5% of the face's width in front of it"
+    },
+    "nothing_floats": {
+      "pass": true,
+      "detail": "every loose piece touches another"
+    },
+    "secondary_motion": {
+      "pass": true,
+      "detail": "17 spring bones move and settle; tail_1 the most, in no"
+    },
     "no_clashes": {
       "pass": true,
       "detail": "arms clear each other and the head, and legs and hair clear the clothes, in every clip"
     },
     "triangles_earn_their_place": {
       "pass": true,
-      "detail": "110 of 2889 could go: COAT 0 never seen, 48 on straight surfaces; EAR_R 0 never seen, 12 on straight surfaces; EAR_L 0 never seen, 10 on straight surfaces; HAIR_LOCK_L 0 never seen, 8 on straight surfaces"
+      "detail": "116 of 2902 could go: COAT 0 never seen, 48 on straight surfaces; MOUTH 0 never seen, 12 on straight surfaces; EAR_R 0 never seen, 12 on straight surfaces; EAR_L 0 never seen, 10 on straight surfaces"
     },
     "unlit_materials": {
       "pass": true,
@@ -90,7 +103,7 @@
     },
     "glb_matches_model": {
       "pass": true,
-      "detail": "2889 triangles in the GLB, 2889 in the model"
+      "detail": "2902 triangles in the GLB, 2902 in the model"
     },
     "clips_in_glb": {
       "pass": true,
@@ -98,7 +111,7 @@
     },
     "glb_plays_the_same": {
       "pass": true,
-      "detail": "largest difference 0.0 mm COAT in run"
+      "detail": "largest difference 0.0 mm TORSO in wave"
     }
   },
   "visual": {
@@ -125,7 +138,7 @@
     "face": {
       "question": "Eyes, brows and mouth have the reference's drawing and attitude, and do not stick out in profile.",
       "verdict": "pass",
-      "note": "Eyes and slanted brows overlap the close-up; the smirk is now as narrow as in the full views. The mouth edge shows a little in pure profile."
+      "note": "Eyes, slanted brows and smirk overlap the close-up; with the head turned the paint now stays on the skin instead of beyond the cheek."
     },
     "body": {
       "question": "Bust, waist, hips and legs have the reference's shape. No plain tubes.",
@@ -173,9 +186,9 @@
       "note": "All 12 clips: legs stay inside the coat, the ponytail stays off the back, and no shirt shows from behind."
     },
     "motion": {
-      "question": "Each clip reads as its name at a glance, with weight, and hair and cloth follow.",
+      "question": "Each clip reads as its name at a glance, with weight; hair, cloth and soft parts lag and settle, neither stiff nor like jelly.",
       "verdict": "pass",
-      "note": "Walk, run, wave, point, cheer, think, sit and bow read without the label; coat and ponytail follow."
+      "note": "Hair, coat and soft parts lag, overshoot a little and settle; bust and glutes are felt in cheer and run, not noticed at rest."
     },
     "speech": {
       "question": "In the speech strip the mouth opens on vowels, closes on m, b, p and pauses, and fits the face.",

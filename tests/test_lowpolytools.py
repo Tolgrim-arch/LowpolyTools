@@ -13,9 +13,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from lowpolytools import expressions, kit, speech
 from lowpolytools.__main__ import expression_table, load, names
-from lowpolytools.geometry import Part, normal
-from lowpolytools.motion import CLIPS
-from lowpolytools.reference import outline_jaw, silhouette_match
+from lowpolytools.geometry import Part, mirrored_skin, normal
+from lowpolytools.motion import CLIPS, clips_for
+from lowpolytools.painting import Atlas
+from lowpolytools.reference import mask, outline_jaw, silhouette_match
+from lowpolytools.rig import Skeleton, Soft, Spring
 from lowpolytools.topology import folds, model, spare_points
 from lowpolytools.review import CHIN_LIMIT, VISUAL, blockers, fingerprint, measure
 
@@ -35,7 +37,49 @@ class Geometry(unittest.TestCase):
         self.assertEqual((part.name, part.skin), ("A_L", "hand_l"))
 
 
+class Painting(unittest.TestCase):
+    def test_regions_may_touch_but_not_overlap_each_other_or_the_swatches(self):
+        atlas = Atlas((64, 64), (0, 0, 0), pixelated=True)
+        atlas.region((0, 0, 32, 32), (0, 0, 1, 1))
+        atlas.region((32, 0, 64, 32), (0, 0, 1, 1))
+        atlas.swatch((255, 0, 0))
+        for box in ((30, 0, 40, 10), (0, 40, 10, 64), (0, 40, 65, 50)):
+            with self.assertRaises(ValueError):
+                atlas.region(box, (0, 0, 1, 1))
+
+
+class Planes(unittest.TestCase):
+    def test_a_plane_lies_on_the_facets_and_faces_the_viewer(self):
+        face = kit.Face([(0, 60, 0, 50, 50), (60, 80, 0, 70, 70), (100, 20, 0, 60, 10)],
+                        lambda x, y, d: (x, -d, 100 - y), lambda p: (p[0], 100 - p[2]), sides=12)
+        region = Atlas((64, 64), (0, 0, 0)).region((0, 0, 64, 64), (-30, 20, 30, 90))
+        head, plane = face.mesh(lambda p, n: [(0, 0)] * len(p), None, None), face.plane("MOUTH", region, .5)
+        skin = [(normal([head.verts[i] for i in f]), head.verts[f[0]]) for f in head.faces]
+        for f in plane.faces:
+            points = [plane.verts[i] for i in f]
+            self.assertLess(normal(points)[1], 0)
+            middle = [sum(c) / len(points) for c in zip(*points)]
+            gap = min((abs(sum(a * (m - q) for a, m, q in zip(n, middle, at))) for n, at in skin))
+            self.assertLess(gap, 3)   # the facets of this crude head are twisted
+        self.assertLess(max(abs(v[0]) for v in plane.verts), 30.6)
+
+
 class Rig(unittest.TestCase):
+    def test_a_mirrored_chain_keeps_each_side_together(self):
+        s = Skeleton()
+        s.add("chest", None, (0, 0, 0), (0, 0, 1))
+        s.chain("wing", "chest", [(1, 0, 1), (2, 0, 1), (3, 0, 1)], "tail", mirror=True)
+        self.assertEqual((s.bones["wing_2_l"].parent, s.bones["wing_2_l"].tail), ("wing_1_l", (-3, 0, 1)))
+        self.assertEqual(s.bones["wing_1_l"].parent, "chest")
+
+    def test_a_mirrored_skin_swaps_both_sides(self):
+        skin = lambda p: {"leg_r": .7, "leg_l": .2, "hips": .1}
+        self.assertEqual(mirrored_skin(skin)((1, 0, 0)), {"leg_l": .7, "leg_r": .2, "hips": .1})
+
+    def test_long_legs_walk_slower(self):
+        self.assertGreater(clips_for(load("ember"))["run"].seconds, CLIPS["run"].seconds)
+        self.assertEqual(clips_for(load("ember"))["idle"].seconds, CLIPS["idle"].seconds)
+
     def test_a_garment_from_hips_to_leg_is_split_by_height_not_front_to_back(self):
         # The hips bone points up and the leg down; averaging both once left half of the shorts behind.
         skeleton = load("kai").SKELETON
@@ -88,6 +132,13 @@ class Reference(unittest.TestCase):
         self.assertLess(silhouette_match(figure((200, 200), tall), figure((200, 200), wide)), .3)
 
 
+class Mask(unittest.TestCase):
+    def test_a_dark_figure_on_a_dark_background_is_found_by_its_tint(self):
+        im = Image.new("RGB", (100, 160), (48, 44, 40))
+        ImageDraw.Draw(im).rectangle((30, 20, 69, 139), fill=(34, 36, 58))
+        self.assertAlmostEqual(sum(map(sum, mask(im))) / 16000, .3, delta=.02)
+
+
 class Topology(unittest.TestCase):
     def tube(self, heights):
         rings = [[(x * .1, y * .1, z) for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for z in heights]
@@ -118,6 +169,51 @@ class Jaw(unittest.TestCase):
 
     def test_a_blunt_chin_is_over_the_limit(self):
         self.assertGreater(self.chin((180, 25, 0, .18, .05), .1)[1], CHIN_LIMIT)
+
+
+class Secondary(unittest.TestCase):
+    def rig(self, spring, tail=(0, 0, 1.0)):
+        s = Skeleton.humanoid(hips=(0, 0, .9), spine=(0, 0, 1), chest=(0, 0, 1.2), neck=(0, 0, 1.4), head=(0, 0, 1.5),
+                              top=(0, 0, 1.7), shoulder=(.2, 0, 1.35), elbow=(.45, 0, 1.35), wrist=(.7, 0, 1.35), hand=(.85, 0, 1.35),
+                              hip=(.1, 0, .9), knee=(.1, 0, .5), ankle=(.1, 0, .1), toe=(.1, -.15, .02))
+        s.soles = {"r": [(.1, 0, 0)], "l": [(-.1, 0, 0)]}
+        s.add("bit", "chest", (0, .3, 1.3), (0, .3 + tail[1], 1.3 - tail[2] * .3), spring)
+        return s
+
+    def swings(self, spring, clip="run", **k):
+        from lowpolytools import secondary
+        return secondary.report(self.rig(spring, **k), {clip: CLIPS[clip]})[0]
+
+    def test_each_setting_does_what_it_says(self):
+        base = Spring(2, .3, 0, 0, 80, 0)
+        moved = lambda **k: self.swings(base.but(**k))["moved"][0]
+        self.assertLess(moved(stiffness=6), moved())
+        self.assertLess(moved(damping=1.5), moved())
+        self.assertLessEqual(moved(limit=2), 2 * 2 * math.pi / 180 + .01)
+        self.assertGreater(self.swings(base.but(gravity=1), "bow")["swing"][0], self.swings(base, "bow")["swing"][0] + 15)
+
+    def test_only_elastic_bones_change_length(self):
+        from lowpolytools import secondary
+        for elasticity in (0, .2):
+            skeleton = self.rig(Spring(3, .3, elasticity, 0, 40, 0))
+            slides = [secondary.clip_pose(skeleton, CLIPS["cheer"], i / 10)[1].get("bit") for i in range(10)]
+            self.assertEqual(any(v is not None and v.length > .001 for v in slides), bool(elasticity))
+
+    def test_a_loop_closes_and_a_video_starts_in_motion(self):
+        from lowpolytools import secondary
+        skeleton = self.rig("hair")
+        self.assertLess(self.swings("hair", "walk")["seam"][0], 1.5)
+        one, two = (secondary.Timeline(skeleton, CLIPS, [(0, "walk")], 1).at(0)[0]["bit"], secondary.clip_pose(skeleton, CLIPS["walk"], 0)[0]["bit"])
+        self.assertLess(one.rotation_difference(two).angle, .05)
+
+    def test_soft_skin_fades_with_distance_and_mirrors(self):
+        s = self.rig("hair")
+        s.add("bust_r", "chest", (.1, 0, 1.3), (.1, -.1, 1.3), "bust", mirror=True)
+        soft = Soft("spine>chest", ("bust_r",))
+        near, far = (s._raw(soft, p).get("bust_r", 0) for p in ((.1, -.05, 1.3), (.1, .3, 1.3)))
+        self.assertGreater(near, .8)
+        self.assertEqual(far, 0)
+        self.assertEqual(soft.mirrored().bones, ("bust_l",))
 
 
 class Characters(unittest.TestCase):

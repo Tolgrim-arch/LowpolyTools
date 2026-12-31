@@ -99,19 +99,22 @@ class Part:
 
     def mirrored(self) -> "Part":
         """The left copy of a right part, across X = 0. UVs are kept, so the painting is mirrored too."""
-        right = self.skin
-        if callable(right):
-            swap = lambda p: {_other_side(b): w for b, w in right((-p[0], p[1], p[2])).items()}
-        else:
-            swap = ">".join(_other_side(b) for b in right.split(">"))
-        out = Part(self.name[:-1] + "L", self.texture, swap, [(-x, y, z) for x, y, z in self.verts])
+        out = Part(self.name[:-1] + "L", self.texture, mirrored_skin(self.skin), [(-x, y, z) for x, y, z in self.verts])
         out.faces = [tuple(reversed(f)) for f in self.faces]
         out.uvs = [list(reversed(u)) for u in self.uvs]
         return out
 
 
+def mirrored_skin(right):
+    if hasattr(right, "mirrored"):   # rig.Soft
+        return right.mirrored()
+    if callable(right):
+        return lambda p: {_other_side(b): w for b, w in right((-p[0], p[1], p[2])).items()}
+    return ">".join(_other_side(b) for b in right.split(">"))
+
+
 def _other_side(bone: str) -> str:
-    return bone[:-1] + "l" if bone.endswith("_r") else bone
+    return bone[:-1] + {"r": "l", "l": "r"}[bone[-1]] if bone[-2:] in ("_r", "_l") else bone
 
 
 def ring_z(z: float, half: float, front: float, back: float, n: int = 10, cx: float = 0.0, cy: float = 0.0,

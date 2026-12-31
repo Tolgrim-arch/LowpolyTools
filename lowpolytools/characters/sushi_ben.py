@@ -9,7 +9,7 @@ from .. import kit
 from ..expressions import Eye, FaceDrawing
 from ..geometry import Part, ring_along, ring_x, ring_z
 from ..painting import Atlas
-from ..rig import Skeleton, blend, panels
+from ..rig import SPRINGS, Skeleton, Soft, blend, panels
 
 NAME = "sushi_ben"
 TRIANGLE_LIMIT = 3000  # own choice for a hero character seen in close-up; the brief sets no number
@@ -159,7 +159,7 @@ def head_parts(p, home) -> list[Part]:
     head = FACE.mesh(p["head"], p["skin"], p["hair_dark"])
     kit.nose(head, FACE, 87, 141, 8, p["skin"], p["skin_mid"])
     ear = kit.ear(Part("EAR_R", skin="head"), (.160, -.020, 2.665), .140, p["skin"], p["skin_mid"], point=.10, deep=p["skin_dark"])
-    return [head, *kit.pair(ear), FACE.plane("EYES", home["eyes"], .010, 8, 3), FACE.plane("MOUTH", home["mouth"], .008, 4, 3)]
+    return [head, *kit.pair(ear), FACE.plane("EYES", home["eyes"], .010), FACE.plane("MOUTH", home["mouth"], .008)]
 
 
 def hair_parts(p) -> list[Part]:
@@ -210,7 +210,7 @@ def hair_parts(p) -> list[Part]:
 
 
 def torso_parts(p) -> list[Part]:
-    torso = Part("TORSO", skin="hips>spine>chest>neck")
+    torso = Part("TORSO", skin=TORSO_SKIN)
     #      row, half, front, back
     rows = [(194, .172, .125, .115), (187, .192, .150, .125), (180, .205, .185, .125), (171, .252, .250, .130),
             (163, .262, .262, .135), (154, .252, .225, .140), (146, .230, .150, .135), (141, .165, .105, .115),
@@ -241,7 +241,7 @@ def torso_parts(p) -> list[Part]:
     sleeve.loft([ring_x(.17, .070, .085, cz + .02, .01), ring_x(.27, .100, .090, cz, -.01),
                  ring_x(.36, .085, .080, cz + .01, -.035)], under, cap_end=p["blue"])
 
-    skirt = Part("SKIRT", skin=SKIRT_SKIN)
+    skirt = Part("SKIRT", skin=Soft(SKIRT_SKIN, ("glutes_r", "glutes_l")))
     rows = [(257, .268, .185, .190), (245, .288, .195, .215), (232, .297, .198, .235), (219, .294, .192, .240),
             (206, .245, .170, .200), (196, .195, .142, .145), (190, .176, .132, .122)]
     skirt.loft([ring_z(zz(r), a, f, b, 14) for r, a, f, b in rows], p["skirt"], cap_start=p["skirt_dark"],
@@ -335,17 +335,22 @@ SKELETON = Skeleton.humanoid(
     hips=(0, .02, 1.62), spine=(0, .02, 1.90), chest=(0, .02, 2.10), neck=(0, .02, 2.36), head=(0, .02, 2.50),
     top=(0, .02, 3.05), shoulder=(.20, .01, 2.24), elbow=(.68, .02, 2.21), wrist=(1.14, .0, 2.23), hand=(1.44, .0, 2.24),
     hip=(.13, .0, 1.50), knee=(.124, .0, .86), ankle=(.125, .05, .24), toe=(.125, -.22, .02), scale=K, head_radius=.27)
-SKELETON.chain("tail", "head", [(0, .13, 2.96), (0, .40, 2.99), (0, .465, 2.50), (0, .53, 1.74)], sway=.9)
-SKELETON.add("hair_r", "head", (.17, -.10, 2.86), (.17, -.19, 2.30), sway=.5, mirror=True)
-SKELETON.add("coat_front_r", "hips", (.36, -.19, 1.80), (.45, -.25, 1.08), sway=.5, mirror=True, clear="front")
-SKELETON.add("coat_back_r", "hips", (.20, .20, 1.80), (.30, .28, 1.08), sway=.5, mirror=True, clear="back")
-SKELETON.add("coat_front_tip_r", "coat_front_r", (.45, -.25, 1.08), (.53, -.30, .40), sway=.4, mirror=True, clear="front")
-SKELETON.add("coat_back_tip_r", "coat_back_r", (.30, .28, 1.08), (.40, .36, .45), sway=.4, mirror=True, clear="back")
+SKELETON.chain("tail", "head", [(0, .13, 2.96), (0, .40, 2.99), (0, .465, 2.50), (0, .53, 1.74)], "hair")
+SKELETON.add("hair_r", "head", (.17, -.10, 2.86), (.17, -.19, 2.30), SPRINGS["hair"].but(stiffness=5, limit=18, damping=.8, wind=.5), mirror=True)
+SKELETON.add("coat_front_r", "hips", (.36, -.19, 1.80), (.45, -.25, 1.08), "cloth", mirror=True, clear="front")
+SKELETON.add("coat_back_r", "hips", (.20, .20, 1.80), (.30, .28, 1.08), "cloth", mirror=True, clear="back")
+SKELETON.add("coat_front_tip_r", "coat_front_r", (.45, -.25, 1.08), (.53, -.30, .40), "cloth", mirror=True, clear="front")
+SKELETON.add("coat_back_tip_r", "coat_back_r", (.30, .28, 1.08), (.40, .36, .45), "cloth", mirror=True, clear="back")
+SKELETON.add("bust_r", "chest", (.12, -.06, 2.10), (.12, -.24, 2.08), "bust", mirror=True)
+SKELETON.add("glutes_r", "hips", (.13, .06, 1.60), (.13, .23, 1.54), "glutes", mirror=True)
 
 SKIRT_SKIN = panels("hips", {"upper_leg_r": (.15, 0), "upper_leg_l": (-.15, 0)}, top=1.62 * K, bottom=1.27 * K, amount=.75,
                     scale=K)
 COAT_LOWER = panels("hips", {"coat_front_r": (.55, -.28), "coat_back_r": (.30, .40), "coat_back_l": (-.30, .40),
                              "coat_front_l": (-.55, -.28)}, top=1.80 * K, bottom=1.30 * K, scale=K, knee=1.08 * K)
+
+
+TORSO_SKIN = Soft("hips>spine>chest>neck", ("bust_r", "bust_l"))
 
 
 def COAT_SKIN(p):

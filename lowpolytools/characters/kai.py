@@ -43,7 +43,7 @@ SKELETON = Skeleton.humanoid(
     hips=(0, 0, .46), spine=(0, 0, .56), chest=(0, 0, .68), neck=(0, 0, .86), head=(0, 0, .93), top=(0, 0, 1.42),
     shoulder=(.125, 0, .80), elbow=(.28, .005, .80), wrist=(.43, 0, .80), hand=(.58, 0, .80),
     hip=(.085, 0, .44), knee=(.085, -.005, .27), ankle=(.085, .03, .12), toe=(.085, -.16, .02), head_radius=.29)
-SKELETON.add("tuft", "head", (0, .02, 1.42), (.03, .10, 1.56), sway=.9)
+SKELETON.add("tuft", "head", (0, .02, 1.42), (.03, .10, 1.56), "stiff_hair")
 
 
 def build():
@@ -54,7 +54,7 @@ def build():
     face = body.region((180, 20, 340, 180), (0, 0, 200, 200), C["skin"])
     face.poly([(0, 0), (200, 0), (200, 78), (168, 92), (150, 76), (120, 94), (96, 78), (70, 94), (44, 78), (24, 92), (0, 78)],
               C["skin_mid"])                                                  # shadow of the fringe
-    front = body.region((180, 200, 500, 500), (-.2, .96, .2, .40), C["hoodie"])
+    front = body.region((180, 200, 500, 496), (-.2, .96, .2, .40), C["hoodie"])
     front.poly([(-.2, .47), (.2, .47), (.2, .40), (-.2, .40)], C["hoodie_dark"])                        # hem
     front.poly([(-.2, .66), (-.13, .62), (-.12, .47), (-.2, .47)], C["hoodie_dark"])                    # side shadow
     front.poly([(-.075, .62), (.075, .62), (.115, .50), (-.115, .50)], C["hoodie_dark"])                # pocket
@@ -67,7 +67,7 @@ def build():
     head = FACE.mesh(face.project(unh, p["skin"]), p["skin_mid"], p["hair_dark"])
     kit.nose(head, FACE, 100, 152, 17, p["skin"], p["skin_mid"])
     ear = kit.ear(Part("EAR_R", skin="head"), (.236, -.020, 1.078), .140, p["skin"], p["skin_mid"])
-    parts = [head, FACE.plane("EYES", home["eyes"], .008, 8, 3), FACE.plane("MOUTH", home["mouth"], .007, 4, 3),
+    parts = [head, FACE.plane("EYES", home["eyes"], .008), FACE.plane("MOUTH", home["mouth"], .007),
              *kit.pair(ear)]
 
     cap = kit.skull_cap(Part("HAIR_CAP", skin="head"), [

@@ -4,6 +4,25 @@ What went wrong while making characters, and what changed in LowpolyTools so tha
 
 | Friction | Cause | Change in the tool |
 |---|---|---|
+| Mouth and eyes hung in the air beyond the cheek when the head turned, on all three characters | The planes were grids of their own over a faceted head: they either sank into it or, pushed out, floated up to 10% of the face away | `Face.plane` cuts the head's own facets, so both bend at the same places; `drawing_on_the_skin` measures sinking and floating |
+| Eyes, brows and mouth were bitten by the skin, seen only in a large render | A grid follows the round shape, not the facets | The same |
+| A check passed or failed by chance from one run to the next | Mirroring a skin that uses both legs turned `_r` into `_l` but left `_l`, so one weight overwrote the other in random order | `mirrored_skin` swaps both sides; test |
+| A badge and a belt chain hung in the air, seen only from the side | Pieces placed by eye from the front | `nothing_floats` check |
+| Wing rings and chain links looked like loose lines from behind | `kit.bar` had no back and faces that look away are hidden | `bar` is closed; `trim` removes the backs nobody sees |
+| A lock of hair showed colours of another part; Kai's soles had the colour of the hoodie since the first version | Two atlas regions, or a region and the colour swatches, overlapped | `Atlas.region` refuses overlaps |
+| Only half of a dark figure on a dark background counted as figure | The mask compared brightness with a fixed limit | `reference.mask` also uses tint and measures the noise of the border |
+| Shorts opened or vanished when sitting | The hip turned at the height of the crotch, and each cuff was rigid | Note in the skill: put `hip` at the real joint, above the crotch, and blend the garment with `panels` |
+| The feet of a long-legged character jumped when running | Clips had one speed for all proportions | `clips_for` slows walk and run when legs are over half the height |
+| Two pictures of one character could not be compared in one review | One reference, fixed cameras, T-pose only | Repeat `--reference`; a module can define `VIEWS` (own cameras) and `POSES` |
+| Saturated red hair failed `soft_colours` although the reference has it | One limit for every design | `VIVID` names those tones, and the review checks that they are in the picture |
+| Each detail needed a full review to be seen | No quick render | `lowpolytools look` |
+| Wings, tails, horns, bent locks, claws, buckles and long ears were written by hand | Not in the kit | `kit.wing`, `tube`, `ribbon`, `claw_foot`, `frame`, `bar`, `stud`, `elf_ear` |
+| Pixel art came out blurred | Atlases were drawn large and smoothed | `Atlas(pixelated=True)`, nearest sampling, hard cut-outs in the GLB |
+| Dotted light lines on ribbons of hair | The inside lay too close to the outside | `ribbon` sets the gap from its length |
+| Hands were cut off at the top of a jump in three-quarter video | The default framing was set from the front view | Wider default framing (`--zoom` .74) |
+| Hair and coat lagged by a fixed delay: no bounce, no weight, and nothing for bust, ears or accessories | `sway` was one number that copied the lean of the body a moment before | `secondary.py`: spring bones with stiffness, damping, elasticity, gravity and limit; presets in `rig.SPRINGS`; `Soft` skins; `secondary_motion` check |
+| Hair ignored the change from one clip to the next in a video | Each clip was posed on its own and blended | `Timeline` simulates the whole video |
+| Soft parts snapped against their limit in the first try | Springs too slow for a run | `springs` command and a check on the time spent at the limit |
 | Chins looked wide although the front close-up matched the reference | The jaw was a box seen from above, wide from three quarters, and nothing measured it | `kit.jaw`, `Face(chin=)`, `narrow_chin` and `jaw_matches` checks |
 | The jaw was cut flat underneath in profile | Every head ring was centred over the neck | Rings under the cheeks move forward with the chin |
 | Ears still looked primitive with only a rim and a hollow | One inner outline for the whole ear | `kit.ear` has lobe, folded rim, ridge, bowl and front flap |
