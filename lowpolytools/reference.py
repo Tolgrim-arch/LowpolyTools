@@ -30,8 +30,10 @@ def mask(im: Image.Image, height: int = 160) -> list[list[bool]]:
     else:
         edge = sorted([px[x, y][:3] for x in range(w) for y in (0, h - 1)] + [px[x, y][:3] for x in (0, w - 1) for y in range(h)])
         ground = edge[len(edge) // 2]
-        far = lambda p: max(abs(a - b) for a, b in zip(p, ground))
-        noise = sorted(map(far, edge))[int(len(edge) * .9)]
+        # Tint counts as much as brightness: a navy sleeve on a brown-black background differs mostly in tint.
+        tint = lambda p: (p[0] - p[1], p[1] - p[2], p[0] - p[2])
+        far = lambda p: max(abs(a - b) for a, b in zip((*p[:3], *tint(p)), (*ground, *tint(ground))))
+        noise = sorted(map(far, edge))[int(len(edge) * .6)]   # the rest may be figure or interface
         limit = min(max(2.5 * noise, 9), BACKGROUND_DISTANCE)
         solid = [[far(px[x, y]) > limit for x in range(w)] for y in range(h)]
     seen, best = [[False] * w for _ in range(h)], []

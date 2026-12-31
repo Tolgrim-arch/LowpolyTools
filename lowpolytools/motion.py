@@ -234,5 +234,9 @@ def sway_angles(turn_at: Callable[[float], Pose], t: float, seconds: float, amou
 
 
 def clips_for(character) -> dict[str, Clip]:
-    """The shared clips plus the character's own (a CLIPS dictionary in its module)."""
-    return {**CLIPS, **getattr(character, "CLIPS", {})}
+    """The shared clips plus the character's own (a CLIPS dictionary in its module). Long legs take slower steps."""
+    b = character.SKELETON.bones
+    share = b["upper_leg_r"].head[2] / b["head"].tail[2]
+    pace = max(1, share / .5) ** 2
+    shared = {n: Clip(round(c.seconds * pace, 2), c.pose, c.note, c.grounded) if n in ("walk", "run") else c for n, c in CLIPS.items()}
+    return {**shared, **getattr(character, "CLIPS", {})}

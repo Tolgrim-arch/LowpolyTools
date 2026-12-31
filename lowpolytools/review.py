@@ -208,6 +208,33 @@ def measure_clashes(character, rig, parts) -> dict:
     return {"pass": not worst, "detail": "; ".join(worst[:3]) or "arms clear each other and the head, and legs and hair clear the clothes, in every clip"}
 
 
+def measure_drawing(character, parts, atlases) -> dict:
+    """Share of the painted eyes and mouth that the skin covers, because their plane cuts through the head."""
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+    head = next(p for p in parts if p.name == "HEAD")
+    tree, lost = BVHTree.FromPolygons([Vector(v) for v in head.verts], head.faces), {}
+    front = min(v[1] for v in head.verts) - .1
+    weights = [(1 - (u + v) / 24, u / 24, v / 24) for u in range(1, 24) for v in range(1, 24 - u)]
+    for part in parts:
+        if part.name not in ("EYES", "MOUTH"):
+            continue
+        image = atlases[part.texture].image
+        alpha, seen, hidden = image.getchannel("A").load(), 0, 0
+        for face, uvs in zip(part.faces, part.uvs):
+            for k in range(1, len(face) - 1):
+                points, drawn = ([[c[i] for i in (0, k, k + 1)] for c in ([part.verts[i] for i in face], uvs)])
+                for w in weights:
+                    u, v = (sum(a * q[i] for a, q in zip(w, drawn)) for i in (0, 1))
+                    if alpha[min(int(u * image.width), image.width - 1), min(int((1 - v) * image.height), image.height - 1)] < 128:
+                        continue
+                    x, y, z = (sum(a * q[i] for a, q in zip(w, points)) for i in range(3))
+                    hit = tree.ray_cast(Vector((x, front, z)), Vector((0, 1, 0)))[0]
+                    seen, hidden = seen + 1, hidden + (hit is not None and hit.y < y)
+        lost[part.name] = hidden / (seen or 1)
+    return {"pass": max(lost.values()) < .01, "detail": ", ".join(f"{n} {v:.1%} under the skin" for n, v in lost.items())}
+
+
 def _measure_rig(character, parts) -> dict[str, dict]:
     bones, problems = character.SKELETON.bones, []
     for name in bones:
@@ -364,7 +391,8 @@ def review(character, folder: Path, references: list[Path], brief: str = "") -> 
                 wanted, own = (ref_tools.jaw(im, skin) for im in (crop, model))
                 if wanted and own:
                     jaws.append((view, wanted, own))
-        sheets.append(sheet(images, folder / "compare.png"))
+        pages = [sheet(images[i:i + 4], folder / f"compare_row{i}.png") for i in range(0, len(images), 4)]
+        sheets += stack(pages, folder, "compare", 1)
     rest = [v for v in shots if not references or v not in {r[0] for r in character.REFERENCE_VIEWS if len(r) < 4}]
     sheets.append(sheet([(v, shots[v]) for v in rest], folder / "other_views.png"))
 
@@ -429,6 +457,7 @@ def review(character, folder: Path, references: list[Path], brief: str = "") -> 
             f"{view}: {shares(ours)}, reference {shares(wanted)}" for view, wanted, ours in jaws) +
             f" (width from the chin up; at most {JAW_GAP} wider)"}
     checks.update(measure_motion(character, rig, parts))
+    checks["drawing_on_the_skin"] = measure_drawing(character, parts, atlases)
     checks["no_clashes"] = measure_clashes(character, rig, parts)
     count, wasted = sum(p.triangles() for p in parts), topology.waste(character, parts, blender.sample_poses(rig, character))
     checks["triangles_earn_their_place"] = {

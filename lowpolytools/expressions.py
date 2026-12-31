@@ -81,6 +81,7 @@ class FaceDrawing:
     eyes: tuple[Eye, Eye]
     mouth: tuple[float, float]        # centre of the mouth
     mouth_size: float = 1.0
+    mouth_line: float = 1.0           # thickness of the closed mouths
     default: tuple[str, str] = ("neutral", "closed")
     smirk: tuple[list, list] | None = None   # traced mouth and tongue
     unit: float = 1.0                 # size of the drawing: line widths and brow heights follow it
@@ -94,6 +95,7 @@ class FaceDrawing:
     glint: tuple = (226, 234, 252, 255)
     fold: tuple = (226, 142, 138, 255)
     mouth_colour: tuple = (30, 22, 34, 255)
+    lip_colour: tuple | None = None   # line of the closed mouths, if it is not the colour of the open ones
     tongue: tuple = (142, 58, 92, 255)
     teeth: tuple = (250, 248, 250, 255)
 
@@ -203,15 +205,15 @@ class FaceDrawing:
                 r.poly(self.smirk[0], self.mouth_colour)
                 r.poly(self.smirk[1], self.tongue)
             else:
-                r.line(at([(-13, 0), (-6, 2.4), (3, 2), (10, -1.4), (15, -6)]), self.mouth_colour, 2.2 * k)
+                r.line(at([(-13, 0), (-6, 2.4), (3, 2), (10, -1.4), (15, -6)]), self.lip_colour or self.mouth_colour, 2.2 * k * self.mouth_line)
         elif name == "closed":
-            r.line(at([(-11, -1), (-4, .4), (4, .4), (11, -1)]), self.mouth_colour, 1.8 * k)
+            r.line(at([(-11, -1), (-4, .4), (4, .4), (11, -1)]), self.lip_colour or self.mouth_colour, 1.8 * k * self.mouth_line)
         elif name == "smile":
-            r.line(at([(-16, -4), (-9, .6), (0, 2.4), (9, .6), (16, -4)]), self.mouth_colour, 1.9 * k)
+            r.line(at([(-16, -4), (-9, .6), (0, 2.4), (9, .6), (16, -4)]), self.lip_colour or self.mouth_colour, 1.9 * k * self.mouth_line)
         elif name == "frown":
-            r.line(at([(-13, 4), (-7, .2), (0, -1.2), (7, .2), (13, 4)]), self.mouth_colour, 2 * k)
+            r.line(at([(-13, 4), (-7, .2), (0, -1.2), (7, .2), (13, 4)]), self.lip_colour or self.mouth_colour, 2 * k * self.mouth_line)
         elif name == "pout":
-            r.line(at([(-7, 2.2), (-2.5, -1.8), (2.5, -1.8), (7, 2.2)]), self.mouth_colour, 2.2 * k)
+            r.line(at([(-7, 2.2), (-2.5, -1.8), (2.5, -1.8), (7, 2.2)]), self.lip_colour or self.mouth_colour, 2.2 * k * self.mouth_line)
         elif name == "grin":
             shape = at([(-17, -6), (-8, -3.8), (0, -3.2), (8, -3.8), (17, -6), (13, 4), (6, 10), (0, 11.4), (-6, 10), (-13, 4)])
             r.poly(shape, self.mouth_colour)

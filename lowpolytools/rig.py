@@ -97,6 +97,10 @@ class Skeleton:
         out[names[-1]] = rest
         return out
 
+    def soft(self, chain: str, softness: float = .6) -> Callable[[Point], dict[str, float]]:
+        """Skin like a chain of bones, with a wider bend: for a loose garment over a joint, such as the leg of short trousers."""
+        return lambda p: self.chain_weights(chain, p, softness)
+
     def weights(self, part: Part) -> list[dict[str, float]]:
         result = []
         for p in part.verts:

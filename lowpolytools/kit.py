@@ -70,27 +70,61 @@ class Face:
                 return middle + front * (1 - u ** k) ** (1 / k)
         return 0.0
 
+    def _ring(self, row) -> list[tuple[float, float]]:
+        """(x, depth) of the points of one ring, in drawing coordinates."""
+        cy, half, mid, front, back = row
+        out, k = [], 2 / self.bend(cy, half)
+        middle, front, back = self._along(cy, front, back)
+        for i in range(self.sides):
+            a = 2 * math.pi * (i + .5) / self.sides - math.pi / 2
+            c, s = math.cos(a), math.sin(a)
+            out.append((mid + half * math.copysign(abs(c) ** k, c),
+                        middle - math.copysign(abs(s) ** k, s) * (front if s < 0 else back)))
+        return out
+
+    def surface(self, cx: float, cy: float) -> float:
+        """Front depth of the faceted mesh itself. Between two rings it can stand out of what depth() describes."""
+        cy = min(max(cy, self.rows[0][0]), self.rows[-1][0])
+        for a, b in zip(self.rows, self.rows[1:]):
+            if a[0] <= cy <= b[0]:
+                t = (cy - a[0]) / (b[0] - a[0])
+                ring = [(p + (r - p) * t, q + (s - q) * t) for (p, q), (r, s) in zip(self._ring(a), self._ring(b))]
+                spans = zip(ring, ring[1:] + ring[:1])
+                return max((d0 + (d1 - d0) * (cx - x0) / (x1 - x0) for (x0, d0), (x1, d1) in spans
+                            if x0 != x1 and min(x0, x1) <= cx <= max(x0, x1)), default=0.0)
+        return 0.0
+
     def mesh(self, paint, chin, crown, name: str = "HEAD") -> Part:
-        rings = []
-        for cy, half, mid, front, back in reversed(self.rows):
-            ring, k = [], 2 / self.bend(cy, half)
-            middle, front, back = self._along(cy, front, back)
-            for i in range(self.sides):
-                a = 2 * math.pi * (i + .5) / self.sides - math.pi / 2
-                c, s = math.cos(a), math.sin(a)
-                x = mid + half * math.copysign(abs(c) ** k, c)
-                ring.append(self.to_space(x, cy, middle - math.copysign(abs(s) ** k, s) * (front if s < 0 else back)))
-            rings.append(ring)
+        rings = [[self.to_space(x, row[0], depth) for x, depth in self._ring(row)] for row in reversed(self.rows)]
         return Part(name, skin="head").loft(rings, paint, cap_start=chin, cap_end=crown)
 
     def plane(self, name: str, region, lift: float, columns: int, rows: int) -> Part:
-        """Curved plane that floats `lift` in front of the skin. Its UVs cover `region`, the default expression."""
+        """Curved plane that floats `lift` in front of the skin. Its UVs cover `region`, the default expression.
+        Few faces cannot follow the skin exactly, so it is pushed out wherever the head would cover part of the drawing."""
         l, t, r, b = region.world
-        rings = []
-        for j in range(rows + 1):
-            cy = b + (t - b) * j / rows
-            xs = [l + (r - l) * i / columns for i in range(columns + 1)]
-            rings.append([self.to_space(x, cy, self.depth(x, cy) + lift) for x in xs])
+        xs = [l + (r - l) * i / columns for i in range(columns + 1)]
+        heights = [b + (t - b) * j / rows for j in range(rows + 1)]
+        grid = [[self.depth(x, cy) + lift for x in xs] for cy in heights]
+        steps = [k / 4 for k in range(5)]
+        skin = {(i, j): [(u, v, self.surface(xs[i] + (xs[i + 1] - xs[i]) * u, heights[j] + (heights[j + 1] - heights[j]) * v))
+                         for u in steps for v in steps] for j in range(rows) for i in range(columns)}
+        for _ in range(12):
+            push = {}
+            for (i, j), samples in skin.items():
+                p, q, m, n = grid[j][i], grid[j][i + 1], grid[j + 1][i + 1], grid[j + 1][i]
+                lack = 0.0
+                for u, v, depth in samples:   # a bent quad may be split along either diagonal: count the deeper one
+                    one = p + (q - p) * u + (m - q) * v if u >= v else p + (m - n) * u + (n - p) * v
+                    two = p + (q - p) * u + (n - p) * v if u + v <= 1 else m + (n - m) * (1 - u) + (q - m) * (1 - v)
+                    lack = max(lack, depth + lift * .3 - min(one, two))
+                if lack > lift * .02:
+                    for spot in ((j, i), (j, i + 1), (j + 1, i), (j + 1, i + 1)):
+                        push[spot] = max(push.get(spot, 0), lack)
+            if not push:
+                break
+            for (j, i), lack in push.items():
+                grid[j][i] += lack
+        rings = [[self.to_space(x, cy, depth) for x, depth in zip(xs, depths)] for cy, depths in zip(heights, grid)]
         return Part(name, name.lower(), "head").loft(rings, region.project(self.from_space), closed=False)
 
 
@@ -329,23 +363,23 @@ def tube(part: Part, spine, paint=None, n: int = 6, region=None, start=None, end
     return part
 
 
-def ribbon(part: Part, rows, paint, back, rim: float = 0.0) -> Part:
+def ribbon(part: Part, rows, paint, back, rim: float = 0.0, rim_rows: int | None = None) -> Part:
     """Lock of hair as a bent sheet: rows from root to tip, each the same number of points across (outer edge, ridge,
     inner edge). The ridge gives it volume with few triangles. A row whose points coincide is a tip.
-    `back` paints the inside. rim > 0 folds the first edge back by that much, in the same tone: a drawn outline."""
-    width = len(rows[0])
+    `back` paints the inside. rim > 0 shows that much of the inside along the outer edge, down to `rim_rows`: a drawn outline."""
     rows = [[tuple(map(float, p)) for p in r] for r in rows]
     a = normal([rows[0][0], rows[0][-1], rows[1][-1], rows[1][0]])
+    gap = .003 * math.dist(rows[0][0], rows[-1][0])   # closer than this, renderers mix up both sides
     front = rows if a[1] < 0 else [r[::-1] for r in rows]
     part.loft(front, paint, closed=False)
-    part.loft([[(x, y + .002 * width, z) for x, y, z in r[::-1]] for r in front], back, closed=False)
-    if rim:
-        k = 0 if front is rows else -1
+    part.loft([[(x, y + gap, z) for x, y, z in r[::-1]] for r in front], back, closed=False)
+    if rim:   # a flat strip outside the outer edge, turned to the viewer
+        edge = [r[0] for r in rows[:rim_rows]]
         s = 1 if rows[len(rows) // 2][0][0] > rows[len(rows) // 2][-1][0] else -1
-        edge = [r[k] for r in front]
-        out = [(x + s * rim, y + rim, z + rim * .5) for x, y, z in edge]
-        pairs = [[o, e] if (s < 0) else [e, o] for e, o in zip(edge, out)]
-        part.loft(pairs, back, closed=False)
+        strip = [[e, (e[0] + s * rim, e[1] + rim * .3, e[2] + rim * .5)] for e in edge]
+        if normal([strip[0][0], strip[0][1], strip[1][1], strip[1][0]])[1] > 0:
+            strip = [r[::-1] for r in strip]
+        part.loft(strip, back, closed=False)
     return part
 
 
@@ -401,35 +435,36 @@ def stud(part: Part, at: Point, out: Point, size: float, light, shade) -> Part:
 def elf_ear(part: Part, top: Point, low: Point, tip: Point, depth: float, light, shade, dark) -> Part:
     """Long pointed ear (right side): a leaf with a hollow, from two points on the head to a tip."""
     mix = lambda a, b, t, dy=0.0: tuple(p + (q - p) * t + (dy if i == 1 else 0) for i, (p, q) in enumerate(zip(a, b)))
-    middle = mix(top, low, .5)
+    middle = mix(top, low, .5)   # front and back have their own points: a thin leaf is not a fold
     fold, heel = mix(middle, tip, .42, depth * .55), mix(low, tip, .22, 0)
     back = mix(middle, tip, .25, depth)
     base = len(part.verts)
-    part.verts += [top, low, tip, fold, heel, back, mix(middle, tip, 0, depth * .5)]
+    part.verts += [top, low, tip, fold, heel, back, mix(middle, tip, 0, depth * .5), top, tip, low, heel]
     for idx, paint in (((0, 6, 3), dark), ((6, 1, 3), dark), ((0, 3, 2), light), ((1, 4, 3), shade), ((4, 2, 3), shade),
-                       ((0, 2, 5), light), ((4, 5, 2), shade), ((1, 5, 4), shade)):
+                       ((7, 8, 5), light), ((10, 5, 8), shade), ((9, 5, 10), shade)):
         part.face([base + i for i in idx], paint)
     return part
 
 
-def claw_foot(part: Part, x: float, size: float, paint, shade, claw, toes: int = 3) -> Part:
-    """Clawed foot on the floor, toes forward. `size` is heel to claw tip; its ankle is about .3 of it wide and .6 high."""
+def claw_foot(part: Part, x: float, size: float, paint, shade, claw, toes: int = 3, spread: float = 1.0) -> Part:
+    """Clawed foot on the floor, toes forward. `size` is heel to claw tip; its ankle is about .3 of it wide and .6 high.
+    spread > 1 opens the toes and widens the sole."""
     s = size
-    rows = [(.24, .03, .16, .07), (.14, 0, .44, .125), (-.04, 0, .56, .135), (-.22, 0, .36, .17), (-.42, .01, .19, .21)]
+    rows = [(.24, .03, .16, .07), (.14, 0, .44, .125), (-.04, 0, .56, .135), (-.22, 0, .36, .17 * spread), (-.42, .01, .19, .21 * spread)]
     rings = [[(x - w * s, y * s, lo * s), (x + w * s, y * s, lo * s), (x + w * .95 * s, y * s, (lo + hi) * .5 * s),
               (x + w * .5 * s, y * s, hi * s), (x - w * .5 * s, y * s, hi * s), (x - w * .95 * s, y * s, (lo + hi) * .5 * s)]
              for y, lo, hi, w in rows]
     part.loft(rings, paint, cap_start=shade, cap_end=shade)
     for i in range(toes):
         a = (i - (toes - 1) / 2) / max((toes - 1) / 2, 1)
-        cx, wide = x + a * .15 * s, .075 * s
-        at = lambda y, z, w, h: [(cx + a * (-.42 - y) * .22 * s + q * w, y * s, z * s + r * h) for q, r in ((-1, 0), (1, 0), (.55, 1), (-.55, 1))]
+        cx, wide = x + a * (.21 * spread - .06) * s, .075 * s * spread ** .5
+        at = lambda y, z, w, h: [(cx + a * (-.42 - y) * .22 * spread * s + q * w, y * s, z * s + r * h) for q, r in ((-1, 0), (1, 0), (.55, 1), (-.55, 1))]
         long = .72 - .07 * abs(a)
-        part.loft([at(-.34, 0, wide, .16 * s), at(-.52, 0, wide * 1.05, .17 * s), at(-long + .06, 0, wide * .7, .10 * s)], paint,
+        part.loft([at(-.34, 0, wide, .16 * s), at(-long + .06, 0, wide * .7, .10 * s)], paint,
                   cap_end=shade)
-        root = (cx + a * (long - .48) * .22 * s, (-long + .10) * s, .055 * s)
-        tip = (cx + a * (long - .30) * .22 * s, -(long + .10) * s, .004 * s)
-        spike(part, root, tip, .042 * s, .042 * s, claw, claw)
+        root = (cx + a * (long - .48) * .22 * spread * s, (-long + .10) * s, .055 * s)
+        tip = (cx + a * (long - .30) * .22 * spread * s, -(long + .10) * s, .004 * s)
+        stud(part, root, tuple(q - p for p, q in zip(root, tip)), .046 * s, claw, claw)
     return part
 
 

@@ -22,6 +22,7 @@ class Atlas:
         self.image = Image.new("RGBA", (size[0] * self.ss, size[1] * self.ss), background)
         self.draw = ImageDraw.Draw(self.image)
         self._swatches: dict[tuple, Painter] = {}
+        self._taken: list[tuple] = []
 
     def swatch(self, colour) -> Painter:
         """Painter that fills a face with one flat colour (small cells along the bottom row)."""
@@ -34,6 +35,14 @@ class Atlas:
         return self._swatches[colour]
 
     def region(self, box: tuple[int, int, int, int], world: tuple[float, float, float, float], fill=None) -> "Region":
+        l, t, r, b = box
+        if l < 0 or t < 0 or r > self.size[0] or b > self.size[1]:
+            raise ValueError(f"region {box} does not fit in the atlas")
+        cells = (0, self.size[1] - self.cell, len(self._swatches) * self.cell, self.size[1])
+        for other in [*self._taken, cells]:
+            if l < other[2] and other[0] < r and t < other[3] and other[1] < b:
+                raise ValueError(f"region {box} overlaps {tuple(other)}: one drawing would cover the other")
+        self._taken.append(tuple(box))
         region = Region(self, box, world)
         if fill is not None:
             ss = self.ss
@@ -108,7 +117,7 @@ class Region:
         while x < x1:
             wide = max(1, rng.randint(max(1, step - 2), step + 2)) * ss
             drift = rng.uniform(-jag, jag)
-            u = self.world[0] + (x + wide / 2 - x0) / (x1 - x0) * (self.world[2] - self.world[0])
+            u = self.world[0] + ((x + min(x + wide, x1)) / 2 - x0) / (x1 - x0) * (self.world[2] - self.world[0])
             if line[0][0] <= u <= line[-1][0]:
                 for (a, ya), (b, yb) in zip(line, line[1:]):
                     if a <= u <= b:
