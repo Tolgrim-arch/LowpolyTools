@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "lowpolytools"
+version = "0.2.0"
+description = "Scripted low-poly anime characters for video, built and reviewed by AI agents"
+requires-python = ">=3.11"
+dependencies = ["pillow"]
+
+[project.optional-dependencies]
+blender = ["bpy"]
+
+[project.scripts]
+lowpolytools = "lowpolytools.__main__:main"
+
+[tool.setuptools.packages.find]
+include = ["lowpolytools*"]

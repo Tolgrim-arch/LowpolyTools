@@ -1,65 +1,107 @@
-"""Command line: python -I -m lowpolytools <command> ...
+"""lowpolytools: build, review and deliver low-poly characters.
 
-  build   NAME --out FILE.glb          write the character as a binary glTF
-  preview NAME --out-dir DIR           front, 3/4, side and back renders plus a sheet
-  stats   NAME                         triangle count, size, face colours
-  palette IMAGE [-n 8]                 suggest flat colours from a reference image (quantised)
+  list                                   characters in the package
+  review NAME --reference IMAGE          render next to the reference and open a review (needs bpy)
+  status NAME                            what still stops delivery
+  finish NAME                            deliver GLB, .blend and expressions; refuses until the review passes
+  palette IMAGE [-n 12]                  main flat colours of a reference, with their saturation
 """
 from __future__ import annotations
 
 import argparse
+import colorsys
 import importlib
+import json
+import pkgutil
 import sys
+from pathlib import Path
 
-from .glb import write_glb
-from .preview import sheet
+from . import characters
+from .review import blockers, fingerprint
 
-CHARACTERS = {"sushi_ben": "lowpolytools.characters.sushi_ben"}
+
+def names() -> list[str]:
+    return [m.name for m in pkgutil.iter_modules(characters.__path__)]
 
 
 def load(name: str):
-    if name not in CHARACTERS:
-        raise SystemExit(f"unknown character {name!r}; available: {', '.join(sorted(CHARACTERS))}")
-    return importlib.import_module(CHARACTERS[name]).build()
+    if name not in names():
+        raise SystemExit(f"unknown character {name!r}. Available: {', '.join(names())}")
+    return importlib.import_module(f"{characters.__name__}.{name}")
 
 
-def cmd_palette(args) -> None:
+def palette(image: str, n: int) -> None:
     from PIL import Image
-    img = Image.open(args.image).convert("RGB")
-    img.thumbnail((256, 256))
-    quant = img.quantize(colors=args.n, method=Image.Quantize.MEDIANCUT)
-    palette = quant.getpalette()[: args.n * 3]
-    counts = sorted(quant.getcolors(), reverse=True)
-    for count, idx in counts:
-        r, g, b = palette[idx * 3: idx * 3 + 3]
-        print(f"#{r:02x}{g:02x}{b:02x}  {count / sum(c for c, _ in counts):5.1%}")
+    im = Image.open(image).convert("RGB")
+    im.thumbnail((400, 400))
+    q = im.quantize(n)
+    table = q.getpalette()
+    for count, i in sorted(q.getcolors(), reverse=True):
+        r, g, b = table[i * 3:i * 3 + 3]
+        s = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)[1]
+        print(f"({r}, {g}, {b})  {count / (q.width * q.height):5.1%}  saturation {s:.2f}")
+
+
+def expression_table() -> dict:
+    """How to change expression in a video tool: add the offset to the UVs of the plane (glTF: V grows down)."""
+    from . import expressions as e
+    return {"EYES": {n: [e.EYE_CELL[0] * (i % 2), e.EYE_CELL[1] * (i // 2)] for i, n in enumerate(e.EYES)},
+            "MOUTH": {n: [e.MOUTH_CELL[0] * (i % 4), e.MOUTH_CELL[1] * (i // 4)] for i, n in enumerate(e.MOUTHS)}}
 
 
 def main(argv=None) -> int:
-    p = argparse.ArgumentParser(prog="lowpolytools")
-    sub = p.add_subparsers(dest="cmd", required=True)
-    b = sub.add_parser("build"); b.add_argument("name"); b.add_argument("--out", required=True)
-    v = sub.add_parser("preview"); v.add_argument("name"); v.add_argument("--out-dir", default="previews")
-    s = sub.add_parser("stats"); s.add_argument("name")
-    pal = sub.add_parser("palette"); pal.add_argument("image"); pal.add_argument("-n", type=int, default=8)
-    args = p.parse_args(argv)
+    ap = argparse.ArgumentParser(prog="lowpolytools", description=__doc__,
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("list")
+    for cmd in ("review", "status", "finish"):
+        q = sub.add_parser(cmd)
+        q.add_argument("name")
+        q.add_argument("--dir", type=Path, default=Path("output"), help="working folder (default: output)")
+        if cmd == "review":
+            q.add_argument("--reference", type=Path)
+    q = sub.add_parser("palette")
+    q.add_argument("image")
+    q.add_argument("-n", type=int, default=12)
+    a = ap.parse_args(argv)
 
-    if args.cmd == "palette":
-        cmd_palette(args)
+    if a.cmd == "list":
+        print("\n".join(names()))
         return 0
-    mesh = load(args.name)
-    if args.cmd == "build":
-        info = write_glb(mesh, args.out)
-        print(f"wrote {info['path']} ({info['bytes']} bytes, {info['triangles']} triangles, {info['vertices']} vertices)")
-    elif args.cmd == "preview":
-        print(sheet(mesh, args.out_dir))
-    elif args.cmd == "stats":
-        lo, hi = mesh.bounds()
-        print(f"{mesh.name}: {len(mesh)} triangles")
-        print(f"bounds min={tuple(round(x, 3) for x in lo)} max={tuple(round(x, 3) for x in hi)}")
-        for col, n in sorted(mesh.colours().items(), key=lambda kv: -kv[1]):
-            hexv = "#" + "".join(f"{round(c * 255):02x}" for c in col)
-            print(f"  {hexv} {n}")
+    if a.cmd == "palette":
+        palette(a.image, a.n)
+        return 0
+
+    character, folder = load(a.name), a.dir / a.name
+    if a.cmd == "review":
+        from .review import review
+        if a.reference and not a.reference.is_file():
+            raise SystemExit(f"no such file: {a.reference}")
+        result = review(character, folder / "review", a.reference)
+        for name, check in result["measured"].items():
+            print(f"{'ok  ' if check['pass'] else 'FAIL'} {name}: {check['detail']}")
+        print(f"\nLook at {', '.join(result['sheets'])} in {folder / 'review'}, then fill in review.json there.")
+        return 0
+
+    path = folder / "review" / "review.json"
+    if not path.is_file():
+        print(f"no review yet: run  lowpolytools review {a.name} --reference IMAGE")
+        return 1
+    parts, atlases = character.build()
+    stops = blockers(json.loads(path.read_text(encoding="utf-8")), fingerprint(parts, atlases))
+    if stops:
+        print("not finished:\n  " + "\n  ".join(stops))
+        return 1
+    if a.cmd == "status":
+        print("review passed: ready to finish")
+        return 0
+
+    from . import blender
+    blender.load(a.name, parts, atlases, folder / "textures")
+    blender.export_glb(folder / f"{a.name}.glb")
+    blender.save_blend(folder / f"{a.name}.blend")
+    (folder / "expressions.json").write_text(json.dumps(expression_table(), indent=2) + "\n", encoding="utf-8")
+    print(f"delivered to {folder}")
     return 0
 
 

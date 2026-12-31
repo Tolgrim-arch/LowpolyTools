@@ -1,0 +1,96 @@
+{
+  "character": "sushi_ben",
+  "fingerprint": "8a8108029cc5f07a01ffb93e3ebe32e726fd5412185c53a131787a4fb3945462",
+  "reference": "sushi_ben.jpg",
+  "sheets": [
+    "compare.png",
+    "other_views.png",
+    "expressions.png"
+  ],
+  "measured": {
+    "triangles": {
+      "pass": true,
+      "detail": "2789 of 3000"
+    },
+    "feet_on_floor": {
+      "pass": true,
+      "detail": "lowest point 0.0000 m"
+    },
+    "separate_eyes_and_mouth": {
+      "pass": true,
+      "detail": "planes with their own texture: ['eyes', 'mouth']"
+    },
+    "soft_colours": {
+      "pass": true,
+      "detail": "all at or under 0.65"
+    },
+    "uvs_in_atlas": {
+      "pass": true,
+      "detail": "all inside"
+    },
+    "ready_for_rig": {
+      "pass": true,
+      "detail": "every part names its bone"
+    },
+    "unlit_materials": {
+      "pass": true,
+      "detail": "3 materials"
+    },
+    "glb_matches_model": {
+      "pass": true,
+      "detail": "2789 triangles in the GLB, 2789 in the model"
+    }
+  },
+  "visual": {
+    "silhouette": {
+      "question": "Outline, proportions and pose match the reference in every view shown.",
+      "verdict": "pass",
+      "note": "Front and 3/4 outlines match garment by garment. Leftover: legs a little straighter, front locks slightly longer."
+    },
+    "head_shape": {
+      "question": "Jaw, chin and forehead have the reference's shape. It is not a ball.",
+      "verdict": "pass",
+      "note": "Narrow chin, angular jaw and wide temples follow the close-up trace. Leftover: chin a bit wider in front view."
+    },
+    "hair": {
+      "question": "Hair is built from blocks and triangular locks with sharp tips, placed as in the reference.",
+      "verdict": "pass",
+      "note": "Front blocks, dark V, crossing strand, kinked locks with dark tips and high ponytail are all there. Leftover: crown is simpler."
+    },
+    "face": {
+      "question": "Eyes, brows and mouth have the reference's drawing and attitude, and do not stick out in profile.",
+      "verdict": "pass",
+      "note": "Lids, iris, brows and raised smirk traced from the close-up; nothing sticks out in side view. Leftover: smirk slightly wider in front view."
+    },
+    "body": {
+      "question": "Bust, waist, hips and legs have the reference's shape. No plain tubes.",
+      "verdict": "pass",
+      "note": "Bust, narrow waist, hips, knees and calves read in front and 3/4 views, compared with both references."
+    },
+    "clothes": {
+      "question": "Every garment and its details are there. Details are painted, not modelled.",
+      "verdict": "pass",
+      "note": "Collar, V neck, buttons, white/blue split, skirt shine and slit, lapels, lining, straps and buckles present; details painted."
+    },
+    "hands_feet": {
+      "question": "Hands have at least a thumb, and shoes have the right type and shape.",
+      "verdict": "pass",
+      "note": "Mitten with thumb and stiletto pumps with maroon instep, as in the 3/4 reference view."
+    },
+    "colours": {
+      "question": "Colours match the reference: flat, soft, painted shadows with hard edges.",
+      "verdict": "pass",
+      "note": "Sampled from the reference and shown unlit; gold lowered on purpose to stay under the saturation limit."
+    },
+    "expressions": {
+      "question": "Every eye and mouth cell reads as its name and fits the face.",
+      "verdict": "pass",
+      "note": "All 6 eye cells and 8 mouth cells checked in the sheet; each reads as its name inside the face."
+    },
+    "side_back": {
+      "question": "Side and back hold up: no holes, no parts showing through, nothing floating.",
+      "verdict": "pass",
+      "note": "No holes or poke-through in side and back views. The back is not in the reference, so it is inferred and plain."
+    }
+  }
+}
