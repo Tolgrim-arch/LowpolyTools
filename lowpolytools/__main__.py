@@ -2,6 +2,7 @@
 
   list                                   characters in the package
   review NAME --reference IMAGE          render next to the reference and open a review (needs bpy)
+  look NAME --view front,face            quick renders while modelling: any view, pose or clip moment, --wires, --reference
   trim NAME                              drop faces that are never seen in any clip or test pose
   status NAME                            what still stops delivery
   finish NAME                            deliver GLB, .blend and expressions; refuses until the review passes
@@ -54,8 +55,17 @@ def main(argv=None) -> int:
         q.add_argument("name")
         q.add_argument("--dir", type=Path, default=Path("output"), help="working folder (default: output)")
         if cmd == "review":
-            q.add_argument("--reference", type=Path)
+            q.add_argument("--reference", type=Path, action="append", default=[], help="repeat it for several pictures")
             q.add_argument("--brief", default="", help="the design in words, when there is no reference image")
+    q = sub.add_parser("look")
+    q.add_argument("name")
+    q.add_argument("--view", default="front,three_quarter,side,back", help="names separated by commas")
+    q.add_argument("--pose", default="", help="a clip, clip@0.3 for a moment of it, a test pose, or one of the character's POSES")
+    q.add_argument("--reference", type=Path, action="append", default=[], help="put the matching crop beside each view")
+    q.add_argument("--wires", action="store_true")
+    q.add_argument("--zoom", type=float, default=1)
+    q.add_argument("--height", type=int, default=900)
+    q.add_argument("--out", type=Path, default=Path("look.png"))
     from . import animate
     animate.arguments(sub.add_parser("animate"))
     sub.add_parser("clips")
@@ -92,6 +102,11 @@ def main(argv=None) -> int:
     if a.cmd == "animate":
         return animate.run(load(a.name), a)
 
+    if a.cmd == "look":
+        from .review import look
+        print(look(load(a.name), a.view.split(","), a.pose, a.reference, a.wires, a.zoom, a.height, a.out))
+        return 0
+
     character, folder = load(a.name), a.dir / a.name
     if a.cmd == "trim":
         from . import blender
@@ -112,8 +127,9 @@ def main(argv=None) -> int:
         return 0
     if a.cmd == "review":
         from .review import review
-        if a.reference and not a.reference.is_file():
-            raise SystemExit(f"no such file: {a.reference}")
+        for path in a.reference:
+            if not path.is_file():
+                raise SystemExit(f"no such file: {path}")
         result = review(character, folder / "review", a.reference, a.brief)
         for name, check in result["measured"].items():
             print(f"{'ok  ' if check['pass'] else 'FAIL'} {name}: {check['detail']}")

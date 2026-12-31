@@ -1,0 +1,495 @@
+"""Dragon girl with red hair, horns and wings. Study of a low-poly model by PolinaDev (made for Bibcher): design credit is theirs.
+
+Traced from two pictures of that model: the orthographic one gives every measure, in its own pixels, and the painted
+close-up gives textures and eyes. d is the distance to the middle line (column 490.5) and y the row, floor at 576.
+build() scales everything to HEIGHT metres. The whole body shares one 512 x 512 pixel-art texture.
+"""
+from __future__ import annotations
+
+import math
+
+from .. import kit
+from ..expressions import Eye, FaceDrawing
+from ..geometry import Part, ring_z
+from ..motion import Clip, Pose, mirror
+from ..painting import Atlas
+from ..rig import Skeleton
+
+NAME = "ember"
+TRIANGLE_LIMIT = 3000   # the original model has 2977
+HEIGHT = 1.70
+FLOOR = 576
+K = HEIGHT / 527        # crown at row 49
+
+# Pictures, in this order: 0 the orthographic view (two models side by side), 1 the painted close-up.
+REFERENCE_VIEWS = [("front", (.075, .09, .420, .935), 0, "a_pose"), ("ortho_head", (.58, .035, .752, .33), 0, "a_pose"),
+                   ("selfie", (0, 0, 1, 1), 1, "selfie"), ("selfie_face", (.38, .02, .98, .45), 1, "selfie")]
+VIEWS = {"ortho_head": (0, 0, None, .875, .335), "selfie": (3, 24, 1.55, .70, .80, 14, .02),
+         "selfie_face": (3, 24, 1.55, .895, .36, 14, .03)}
+_A = {"shoulder_r": (0, 6, 0), "upper_arm_r": (0, 69, 0), "lower_arm_r": (0, -26, 0)}
+_S = {"shoulder_r": (0, 4, 0), "upper_arm_r": (0, 24, -10), "lower_arm_r": (0, 8, -6), "upper_leg_r": (0, -6, 0)}
+POSES = {"a_pose": Clip(1, lambda t: Pose({**_A, **mirror(_A)}), "pose of the orthographic picture"),
+         "selfie": Clip(1, lambda t: Pose({**_S, **mirror(_S), "lower_leg_l": (60, 0, 0), "head": (0, 2, 0)}), "pose of the close-up")}
+
+C = dict(
+    skin=(255, 217, 212), skin_mid=(243, 192, 192), skin_dark=(219, 164, 166), brow=(90, 36, 58),
+    hair_deep=(148, 24, 60), hair_dark=(181, 28, 68), hair=(214, 50, 92), hair_tip=(255, 44, 88), hair_light=(252, 74, 118),
+    rim=(236, 16, 40), plum=(68, 40, 52), night=(44, 28, 38), cream=(252, 206, 156), orange=(242, 166, 108), pink=(240, 164, 200),
+    wing=(104, 40, 62), wing_dark=(80, 28, 46), wing_light=(126, 48, 72), scale=(172, 80, 104), scale_mid=(140, 58, 82),
+    cloth=(40, 41, 54), cloth_dark=(32, 31, 44), cloth_light=(57, 56, 69), crimson=(138, 48, 72),
+    top=(56, 36, 48), top_dark=(44, 28, 40), top_light=(68, 48, 58), black=(24, 24, 28), black_light=(42, 40, 46),
+    denim=(134, 116, 132), denim_light=(146, 131, 144), denim_dark=(118, 95, 118), white=(238, 232, 230), grey=(208, 200, 202),
+    gold=(250, 226, 130), gold_mid=(240, 186, 100), gold_dark=(214, 146, 78), badge=(250, 146, 54), blue=(44, 128, 170),
+)
+VIVID = ("hair_deep", "hair_dark", "hair", "hair_tip", "hair_light", "rim", "badge", "gold_dark")
+C = {k: v + (255,) for k, v in C.items()}
+
+
+def h(x, y, depth=0.0):
+    return (x, -depth, FLOOR - y)
+
+
+def unh(p):
+    return p[0], FLOOR - p[2]
+
+
+row = lambda z: FLOOR - z
+
+FACE = kit.Face([(131.5, 2.5, 0, 19.5, 4), (126.5, 9.5, 0, 21, 8), (119, 15.5, 0, 21.5, 15), (111, 19.3, 0, 21.5, 20),
+                 (101, 21.3, 0, 21.5, 23), (88, 22, 0, 21.5, 24), (70, 20, 0, 18, 22), (57, 11, 0, 8, 14)], h, unh, sides=12)
+
+
+# ----- face --------------------------------------------------------------------------------------------------------
+def _eye(s: int) -> Eye:
+    """Measured from the painted close-up around the middle of the iris; u grows outwards."""
+    cx, cy = s * 12.6, 101.5
+    at = lambda *pts: [(cx + s * u, cy + v) for u, v in pts]
+    box = lambda u0, v0, u1, v1: at((u0, v0), (u1, v0), (u1, v1), (u0, v1))
+    c = lambda *rgb: rgb + (255,)
+    dusk, rose, smoke = c(160, 126, 131), c(219, 166, 168), c(110, 78, 90)
+    red, amber, ink = c(178, 40, 58), c(222, 98, 40), (72, 48, 60, 255)
+    # white: upper edge first, from the outer corner to the inner one
+    white = at((8.1, -1.7), (4.8, -2.3), (-1.4, -3.4), (-4.6, -.6), (-7, 2.3)) + at((-3, 3.1), (2.2, 3.6), (3.6, 2.8))
+    return Eye(
+        white=white, upper=4, centre=(cx, cy), iris=(4.3, 5.4), inner=cx - s * 7, lower=at((-3.4, 3.1), (2.2, 3.7)),
+        lid=at((9.9, -4.9), (6, -5.5), (-1.9, -5.8), (-6.2, -1.2), (-7.3, 2.6), (-6.2, 1.9), (-4.2, -.8), (-1.4, -3.3), (4.8, -2.2), (8.1, -1.6),
+               (9.6, -1.4)),
+        wedge=[at((8.1, -1.8), (3.4, 2.9), (5.4, 3.4), (8.6, 2.9), (9.5, -1.6))],
+        over=[(box(-4.4, -6, 4.4, 6), red), (box(-4.4, -2, -3.1, 6), amber), (box(3.1, -2, 4.4, 6), amber),
+              (box(-3.1, 1.9, 3.1, 6), amber), (box(-1.2, -6, 1.3, 6), c(236, 232, 240)), (box(-1.2, -1, -.2, 2), c(255, 255, 255)),
+              (box(-1.6, 1.9, 0, 3.4), c(250, 190, 40))],
+        under=[(box(-3.2, -9.1, 3.5, -7.7), rose), (box(-5.4, -7.4, -4, -5.5), rose), (box(-7, -5.2, -5.7, -1.8), rose),
+               (box(1, -7.2, 4.8, -5.2), dusk), (box(4.8, -7.4, 7.5, -5.2), smoke), (box(-1.4, 3.6, 4.9, 5.3), dusk),
+               (box(-4.6, 2.9, -3, 4), dusk), (box(7.4, 1.6, 9.2, 3.8), smoke)],
+        brow=at((-7, -13.2), (-4, -13.9), (6.1, -14.4), (9.2, -12.9), (9, -12), (4.8, -13.2), (0, -12.7), (0, -11.2), (-6, -10.5), (-8, -10.5)),
+        brow_x=(cx + s * 9, cx, cx - s * 7))
+
+
+DRAWING = FaceDrawing(
+    eye_box=(-26, 82, 26, 114.5), mouth_box=(-9, 111, 9, 129), mouth=(0, 120.4), mouth_size=.42, unit=.45, eyes=(_eye(-1), _eye(1)),
+    traced_brows=True, ink=(72, 40, 54, 255), white=(236, 234, 242, 255), iris=(178, 40, 58, 255), fold=(219, 164, 166, 255),
+    mouth_colour=(176, 100, 112, 255), tongue=(214, 92, 108, 255), default=("neutral", "smile"))
+
+
+# ----- painting ----------------------------------------------------------------------------------------------------
+def build_textures():
+    body = Atlas((512, 512), C["skin"], pixelated=True)
+    p = {name: body.swatch(colour) for name, colour in C.items()}
+
+    # Hair, wrapped round the head: dark crown, light band, vivid ends.
+    r = body.region((0, 0, 270, 144), (-200, 46, 200, 166), C["hair_deep"])
+    wave = lambda base, size, turns, off=0: [(a, base + size * math.sin(math.radians(a * turns + off))) for a in range(-200, 201, 10)]
+    r.below(wave(56, 2, 3), C["hair_dark"], 2.5, 5, 1)
+    r.below(wave(69, 3, 4), C["hair"], 3, 6, 2)
+    r.below(wave(74, 3, 4, 40), C["hair_light"], 3, 7, 3)
+    r.below(wave(81, 3, 4, 40), C["hair"], 3.5, 6, 4)
+    r.below(wave(93, 4, 5, 90), C["hair_dark"], 4, 5, 5)
+    r.below(wave(101, 5, 6), (221, 38, 80, 255), 5, 4, 6)
+    r.below(wave(112, 5, 6), C["hair_tip"], 6, 4, 7)
+    for i in range(16):
+        a = -190 + i * 25
+        r.patch(a, 62 + i % 3 * 3, 5, 5, C["hair_deep" if i % 2 else "hair_dark"], i)
+    p["hair_wrap"] = r.around(row)
+
+    # Centre lock and long strands, painted from the front.
+    r = body.region((280, 130, 330, 210), (-16, 48, 16, 108), C["hair_dark"])
+    line = lambda y, slope=0: [(-16, y - slope), (0, y + 2), (16, y + slope)]
+    r.below(line(68), C["hair"], 2, 5, 11)
+    r.below(line(74, 2), C["hair_light"], 2, 5, 12)
+    r.below(line(80, 2), C["hair"], 2, 5, 13)
+    r.below(line(85), (221, 38, 80, 255), 3, 5, 14)
+    r.below(line(93), C["hair_tip"], 4, 4, 15)
+    p["bang"] = r.project(unh)
+    r = body.region((334, 130, 374, 210), (8, 108, 32, 166), C["hair_dark"])
+    r.below([(8, 124), (32, 121)], (221, 38, 80, 255), 3, 4, 16)
+    r.below([(8, 141), (32, 144)], C["hair_tip"], 4, 4, 17)
+    p["strand"] = r.project(lambda q: (abs(q[0]), row(q[2])))
+
+    # Face, from the front: shade of the hair, nose, chin and the scales on the cheeks.
+    r = body.region((272, 0, 348, 126), (-25, 50, 25, 134), C["skin"])
+    r.below([(-25, 50), (25, 50)], C["skin_mid"], 0, until=84)
+    r.below([(-25, 83), (-13, 80), (0, 108), (13, 80), (25, 83)], C["skin"], .8, 3, 21)
+    r.rect(-.8, 107.5, .8, 111, C["skin_mid"])
+    r.rect(-2, 110, 0, 114, (249, 204, 201, 255))
+    r.rect(0, 110, 1.6, 114.6, C["skin_dark"])
+    r.rect(-1.2, 124, 1, 125.4, C["skin_mid"])
+    for s in (-1, 1):
+        for i, wide in enumerate((1.5, 3.5, 2, 4, 5, 3)):
+            r.rect(s * (18.6 - i * .55), 111.5 + i * 1.5, s * (18.6 - i * .55 - wide), 113 + i * 1.5, C["brow"])
+            r.rect(s * 25, 111.5 + i * 1.5, s * (18.6 - i * .55), 113 + i * 1.5, C["brow"])
+        r.rect(s * 6.6, 118, s * 5.5, 119.7, C["skin_dark"])
+    p["face"] = r.project(unh, p["skin"])
+
+    # Trunk, wrapped: top, lace, belly and spine.
+    r = body.region((0, 146, 200, 256), (-200, 138, 200, 248), C["top"])
+    for a, y, rx, ry, tone, seed in ((-42, 174, 20, 7, "top_light", 1), (44, 180, 20, 7, "top_light", 2), (150, 172, 26, 6, "top_light", 4),
+                                     (-110, 184, 22, 5, "top_dark", 5), (110, 180, 18, 6, "top_dark", 6)):
+        r.patch(a, y, rx, ry, C[tone], seed)
+    r.below([(-200, 190), (200, 190)], C["top_dark"], 1.5, 8, 7)
+    r.rect(-200, 197, 200, 205, C["skin"])
+    for i in range(100):       # lace: two crossing zigzags between dark hems
+        a = -200 + i * 4
+        k = i % 8
+        r.rect(a, 198 + (k if k < 4 else 8 - k), a + 4, 199 + (k if k < 4 else 8 - k), C["black"])
+        k = (i + 4) % 8
+        r.rect(a, 198 + (k if k < 4 else 8 - k), a + 4, 199 + (k if k < 4 else 8 - k), C["black"])
+        if i % 5 < 2:
+            r.rect(a, 197, a + 4, 198, C["black"])
+    r.rect(-200, 204, 200, 206, C["black"])
+    r.rect(-200, 206, 200, 248, C["skin"])
+    r.rect(-200, 206, 200, 207, C["skin_mid"])
+    for s in (-1, 1):
+        r.patch(s * 52, 219, 8, 9, C["skin_mid"], 8)
+        r.patch(s * 130, 222, 14, 12, C["skin_mid"], 9)
+    r.rect(-2, 211, 2, 223, C["skin_mid"])
+    r.patch(0, 226, 6, 4, C["skin_mid"], 10)
+    r.rect(-1, 225, 2, 229, C["skin_dark"])
+    r.rect(178, 206, 182, 236, C["skin_mid"])
+    r.rect(-182, 206, -178, 236, C["skin_mid"])
+    for i, w in enumerate((17, 17, 15, 13, 13, 10, 8, 6, 4)):       # keyhole
+        r.rect(-w, 160 + i * 2, w, 162 + i * 2, C["skin"])
+    r.rect(-17, 160, 17, 163, C["skin_mid"])
+    r.rect(-2, 163, 2, 174, C["skin_mid"])
+    p["trunk"] = r.around(row)
+
+    # Shrug: short black jacket with crimson hem and front seam.
+    r = body.region((300, 408, 500, 440), (-200, 134, 200, 166), C["cloth"])
+    for a, y, rx, ry, seed in ((-30, 154, 14, 4, 1), (24, 152, 9, 5, 2), (-75, 148, 14, 4, 3), (80, 150, 16, 5, 4), (150, 150, 22, 5, 5), (-140, 152, 22, 5, 6)):
+        r.patch(a, y, rx, ry, C["cloth_light"], seed)
+    r.rect(-2.2, 138, 2.2, 166, C["crimson"])
+    r.below([(-200, 162), (200, 162)], C["crimson"], .6, 9, 8)
+    p["shrug"] = r.around(row)
+
+    # Shorts and cuffs, wrapped.
+    r = body.region((204, 146, 404, 218), (-200, 228, 200, 300), C["denim"])
+    r.patch(0, 256, 30, 13, C["denim_light"], 1)
+    r.patch(-70, 262, 16, 12, C["denim_light"], 2)
+    r.patch(80, 262, 16, 12, C["denim_light"], 3)
+    r.patch(180, 262, 20, 14, C["denim_light"], 4)
+    r.patch(-180, 262, 20, 14, C["denim_light"], 4)
+    for s in (-1, 1):
+        r.line([(s * 26, 280), (s * 14, 290)], C["denim_dark"], 5)
+        r.line([(s * 58, 247), (s * 78, 258)], C["denim_dark"], 2)
+        r.line([(s * 125, 262), (s * 160, 262), (s * 160, 278), (s * 142, 283), (s * 125, 278), (s * 125, 262)], C["denim_dark"], 2)
+    r.rect(-1, 247, 1, 272, C["denim_dark"])
+    r.rect(-200, 228, 200, 233, C["denim"])
+    r.rect(-200, 233.5, 200, 244.5, C["black"])
+    for a in (-110, -48, 30, 66, 120):
+        r.rect(a, 235, a + 14, 240, C["black_light"])
+    r.rect(-200, 244.5, 200, 246.5, C["denim_dark"])
+    p["shorts"] = r.around(row)
+
+    def cuff(box, side):
+        r = body.region(box, (-200, 276, 200, 314), C["denim"])
+        r.patch(-side * 20, 298, 40, 6, C["denim_dark"], 3 + side)
+        r.patch(side * 60, 290, 40, 6, C["denim_light"], 5 + side)
+        r.patch(150, 294, 40, 7, C["denim_dark"], 7)
+        if side > 0:      # slit under the bow
+            r.poly([(17, 282), (42, 314), (6, 314)], C["skin_mid"])
+            r.poly([(18, 288), (32, 314), (12, 314)], C["skin_dark"])
+        return r.around(row, cx=side * 30)
+    p["cuff_r"], p["cuff_l"] = cuff((204, 222, 344, 258), 1), cuff((348, 222, 488, 258), -1)
+
+    # Legs: scales climb round the outside of the thigh and leave the front bare.
+    def leg(box, side):
+        r = body.region(box, (-200, 296, 200, 560), C["skin"])
+        r.below([(-200, 300), (200, 300)], C["skin_mid"], 1.5, 5, 2, until=314)
+        o = lambda pts: sorted((side * a, y) for a, y in pts)
+        r.below(o([(-200, 330), (-110, 356), (-60, 363), (-20, 361), (20, 350), (50, 338), (80, 322), (120, 312), (200, 322)]), C["scale"], 2.2, 3, 3)
+        r.below(o([(-200, 352), (-60, 384), (0, 390), (60, 372), (110, 350), (200, 350)]), C["scale_mid"], 3, 4, 4)
+        r.below([(-200, 412), (0, 424), (200, 412)], C["wing"], 4, 4, 5)
+        for i in range(9):        # plates on the shin, wider at the knee
+            y, w = 392 + i * 15, 46 - i * 2.4
+            r.rect(-w, y, w, y + 9, C["scale" if i < 3 else "scale_mid" if i < 6 else "wing_light"])
+            r.rect(-w + 9, y + 9, w - 9, y + 11, C["scale_mid" if i < 3 else "wing_light" if i < 6 else "wing"])
+            r.rect(-w, y + 11, w, y + 13, C["wing_dark" if i > 2 else "wing"])
+        r.below([(-200, 520), (200, 520)], C["wing_dark"], 4, 4, 6)
+        r.patch(-side * 6, 341, 16, 4, C["scale"], 9)
+        r.patch(side * 96, 318, 5, 11, C["scale"], 10)
+        if side < 0:
+            r.rect(-200, 325.5, 200, 330.5, C["black"])
+            r.rect(-62, 298, -50, 327, C["black"])
+        else:
+            r.rect(-200, 353, 200, 355.5, C["black"])
+        return r.around(row, cx=side * 28)
+    p["leg_r"], p["leg_l"] = leg((0, 258, 148, 506), 1), leg((150, 258, 298, 506), -1)
+
+    # Sleeve: x along the arm, facets round it (0 front, 2 top, 4 back, 6 below).
+    r = body.region((300, 262, 480, 342), (22, -.5, 202, 7.5), C["cloth"])
+    r.rect(22, 5.2, 202, 6.9, C["cloth_dark"])
+    r.rect(22, 1.6, 202, 3.2, C["crimson"])
+    for x, f, rx, rf, seed in ((58, .4, 15, .7, 1), (88, 4, 14, .6, 2), (136, .2, 17, .9, 3), (150, 4.4, 14, .7, 4)):
+        r.patch(x, f, rx, rf, C["cloth_light"], seed)
+    r.patch(104, .2, 7, .8, C["cloth_dark"], 6)
+    r.rect(170, -.5, 176, 7.5, C["black"])
+    r.rect(176, -.5, 190, 7.5, C["cloth_dark"])
+    r.rect(189.5, -.5, 202, 7.5, C["crimson"])
+    p["sleeve"] = r
+
+    # Horn: x from root to tip, six facets round it.
+    r = body.region((304, 346, 368, 406), (0, 0, 1, 6), C["night"])
+    r.rect(.18, 0, .5, 2.5, C["plum"])
+    r.rect(.3, 4, .6, 6, C["plum"])
+    for y0, y1, w in ((0, .8, .10), (.8, 1.4, .2), (1.4, 2.2, .12), (2.2, 3, .22), (3, 3.6, .10), (3.6, 4.5, .2), (4.5, 5.2, .13), (5.2, 6, .2)):
+        r.rect(.0, y0, w + .06, y1, C["orange"])
+        r.rect(.0, y0, w, y1, C["cream"])
+    for x, up in ((.36, .10), (.56, -.09), (.70, .05)):                      # stripes with teeth
+        for i in range(12):
+            y, q = i / 2, up * math.sin(i * 1.9) * .6
+            r.rect(x + q, y, x + q + .045 + .05 * (i % 3 == 0), y + .5, C["cream" if i % 4 else "orange"])
+    r.rect(.80, 0, 1, 6, C["pink"])
+    r.rect(.80, 0, .85, 6, C["plum"])
+    r.rect(.93, 0, 1, 6, (250, 196, 220, 255))
+    p["horn"] = r
+
+    # Tail rings.
+    r = body.region((372, 346, 500, 382), (0, 0, 1, 6), C["wing"])
+    for i in range(18):
+        r.rect(i / 18, 0, i / 18 + .012, 6, C["wing_dark"])
+    r.rect(0, 2, 1, 4, C["scale_mid"])
+    for i in range(18):
+        r.rect(i / 18, 2, i / 18 + .012, 4, C["wing"])
+    p["tail"] = r
+
+    # Things with teeth: transparent where nothing is drawn.
+    cut = Atlas((256, 256), pixelated=True)
+    r = cut.region((0, 0, 160, 128), (10, 116, 136, 222))
+    r.rect(10, 116, 136, 222, C["wing"])
+    for x, y, rx, ry, tone, seed in ((86, 150, 16, 12, "wing_dark", 1), (110, 180, 10, 14, "wing_light", 2), (50, 192, 12, 10, "wing_dark", 3), (92, 200, 9, 10, "wing_dark", 4)):
+        r.patch(x, y, rx, ry, C[tone], seed)
+    clear = (0, 0, 0, 0)
+    teeth = lambda pts, seed: r.below(pts, clear, 1.8, 3, seed)
+    teeth([(20, 207), (45, 199), (70, 209)], 5)
+    teeth([(70, 209), (90, 206), (110.5, 217)], 6)
+    p["membrane"] = r.project(lambda q: (abs(q[0]), row(q[2])))
+    r = cut.region((0, 130, 160, 142), (-200, 0, 200, 9), None)
+    r.below([(-200, 0), (200, 0)], C["white"], 0, until=5)
+    for i in range(27):
+        a = -200 + i * 15
+        r.rect(a, 0, a + 5 + i % 3 * 3, (6, 8, 5, 9, 7)[i % 5], C["white" if i % 4 else "grey"])
+    r.rect(-200, 0, 200, 1.6, C["grey"])
+    p["fringe"] = r
+    r = cut.region((164, 0, 188, 32), (0, 0, 12, 16), None)
+    red = C["hair_tip"]
+    for x0, y0, x1, y1 in ((0, 0, 12, 3), (0, 3, 4, 6), (6, 3, 12, 6), (1, 6, 4, 9), (8, 6, 12, 10), (0, 9, 3, 11), (10, 10, 13, 13), (7, 11, 9, 13), (2, 12, 4, 14)):
+        r.rect(x0, y0, x1, y1, red)
+    p["tip"] = r
+    faces, home = DRAWING.atlases()
+    return {"body": body, "cut": cut} | faces, p, home
+
+
+# ----- geometry ----------------------------------------------------------------------------------------------------
+def tilted(cx, half, front, back, outer_y, inner_y, side=1, n=10, cy=0.0):
+    """Ring round a leg whose height goes from outer_y at the hip side to inner_y at the crotch side."""
+    out = []
+    for x, y, _ in ring_z(0, half, front, back, n, cx, cy):
+        t = (x - (cx - half)) / (2 * half)
+        out.append((x, y, FLOOR - (inner_y + (outer_y - inner_y) * t)))
+    return out
+
+
+def head_parts(p, home):
+    head = FACE.mesh(p["face"], p["skin_mid"], p["hair_deep"])
+    kit.nose(head, FACE, 0, 113.5, 4.2, p["skin"], p["skin_dark"])
+    ear = kit.elf_ear(Part("EAR_R", skin="head"), h(20, 99, 2), h(20, 112, 0), h(57, 111.5, -9), 5, p["wing_light"], p["wing"], p["wing_dark"])
+    return [head, *kit.pair(ear), FACE.plane("EYES", home["eyes"], .35, 8, 3), FACE.plane("MOUTH", home["mouth"], .3, 4, 2)]
+
+
+def hair_parts(p):
+    cap = Part("HAIR_CAP", skin="head")
+    n = 12
+    ring = lambda y, half, front, back: ring_z(FLOOR - y, half, front, back, n)
+    crown = [ring(66, 28, 18, 26), ring(56, 19, 13, 18), [h(0, 50.5, -2)] * n]
+    cap.loft(crown, p["hair_wrap"])
+    # Back: from ear to ear round the nape, ending in uneven points.
+    rows = [(66, 28, 26), (80, 33.5, 31), (94, 34.5, 32.5), (110, 32, 31), (124, 28, 28)]
+    keep = range(2, 10)     # ring points whose place is beside or behind the head
+    loops = [[ring(y, a, 18, b)[i] for i in keep] for y, a, b in rows]
+    low = [(x * (1.04 if i % 2 else .84), y * (1.08 if i % 2 else .86), z - (13 if i % 2 else 5)) for i, (x, y, z) in enumerate(loops[-1])]
+    kit.sheet(cap, [low] + loops[::-1], p["hair_wrap"], p["hair_deep"])
+
+    side = Part("HAIR_SIDE_R", skin="head")
+    o = lambda d, y, depth: h(d, y, depth)
+    curtain = [[o(8, 50, 6), o(6, 51.5, 12), o(1, 56, 13.5)], [o(22, 58, 5), o(16, 60, 17), o(8, 65, 22)],
+               [o(31, 69, 4), o(24.5, 71, 18), o(13, 79, 26.5)], [o(34, 88, 6), o(28.5, 89, 20), o(20, 88.5, 26)],
+               [o(33.5, 101, 8), o(27.5, 102, 21), o(20.8, 101, 25.5)], [o(30, 113, 11), o(24, 115, 22), o(17.5, 112, 25)],
+               [o(25.5, 131, 15), o(21, 122, 22), o(12.5, 124.5, 23.5)]]
+    kit.ribbon(side, curtain, p["hair_wrap"], p["rim"], rim=1.6)
+    tuft = lambda a, b, w, d: kit.spike(side, a, b, w, d, p["hair_wrap"], p["hair_deep"])
+    tuft(o(31, 80, -4), o(46, 85, -8), 6.5, 6)
+    tuft(o(31, 92, -10), o(43, 104, -14), 7, 6)
+    tuft(o(28, 110, -8), o(42, 121, -9), 6, 5)
+    tuft(o(27, 118, 2), o(36, 132, 1), 4.5, 4)
+
+    bang = Part("HAIR_BANG", skin="head")
+    kit.ribbon(bang, [[o(-6, 55, 13), o(0, 53, 15), o(7, 55, 13)], [o(-9.5, 65, 21), o(0, 64, 24), o(11, 65, 21)],
+                      [o(-12.5, 80, 25), o(-1, 80, 29), o(11.5, 80, 25)], [o(-8.5, 92.5, 26), o(-1.5, 93, 30), o(6, 91.5, 26)],
+                      [o(-3.2, 104.5, 27.5)] * 3], p["bang"], p["rim"])
+    kit.spike(bang, o(2, 93, 27), o(2.6, 103, 27), 2, 1.2, p["hair_tip"], p["hair_tip"])
+    kit.tube(bang, [(*o(6, 52, 2), 1.3), (*o(9.5, 42, 4), 1.5), (*o(5, 37, 6), 1.5), (*o(-3.5, 43, 8), 0)], p["hair_dark"], 4)
+
+    strand = Part("HAIR_STRAND_R", skin="hair_r")
+    kit.ribbon(strand, [[o(25, 112, 14), o(20, 113, 22), o(15, 112, 20)], [o(24, 127, 18), o(18.5, 128, 24), o(13.5, 127, 21)],
+                        [o(24, 140, 22), o(18.8, 141, 27), o(14.5, 140, 24)], [o(26.5, 154, 27), o(21, 154, 30.5), o(16, 154, 28)]],
+               p["strand"], p["hair_dark"])
+    tip = Part("HAIR_TIP_R", "cut", "hair_r")
+    r = p["tip"]
+    grid = lambda pts, n: [r.uv(max(0, min(12, (q[0] - 16) * 12 / 10.5)), (row(q[2]) - 154) * 16 / 12) for q in pts]
+    for flip in (1, -1):
+        pts = [o(16, 154, 28), o(26.5, 154, 27), o(27.5, 166, 29), o(17, 166, 30)][::flip]
+        b = len(tip.verts)
+        tip.verts += pts
+        tip.face(range(b, b + 4), grid)
+    horn = Part("HORN_R", skin="head")
+    kit.tube(horn, [(*o(21, 68, 2), 8), (*o(30, 57, 6), 10.5), (*o(26, 45, 2), 9), (*o(16, 40, -7), 6.5), (*o(14, 34, -14), 4),
+                    (*o(17.5, 23, -17), 0)], n=6, region=p["horn"])
+    return [cap, *kit.pair(side), bang, *kit.pair(strand), *kit.pair(tip), *kit.pair(horn)]
+
+
+def body_parts(p):
+    trunk = Part("TRUNK", skin="hips>spine>chest>neck")
+    rows = [(238, 24, 16, 17), (229, 24.6, 16.5, 16), (215, 25.2, 16, 14.5), (204, 26.4, 17.5, 14.5), (195, 28.5, 24, 15.5), (182, 30.3, 30, 16.5),
+            (168, 31, 27, 17), (156, 30.5, 18.5, 17)]
+    trunk.loft([ring_z(FLOOR - y, a, f, b, 12) for y, a, f, b in rows], p["trunk"])
+    shrug = Part("SHRUG", skin="chest>neck")
+    shell = [(166, 30.6, 28.8, 18.4), (157, 32.6, 21.5, 18.8), (146.5, 31, 15.5, 16), (141, 20, 12.5, 13), (137, 12.6, 11.2, 11.2)]
+    shrug.loft([ring_z(FLOOR - y, a, f, b, 12) for y, a, f, b in shell], p["shrug"])
+    choker = Part("CHOKER", skin="neck").loft([ring_z(FLOOR - y, a, f, b, 10) for y, a, f, b in ((139.5, 13.8, 12.6, 12.4), (127, 12.4, 11.4, 11.4))],
+                                              lambda pts, n: (p["black_light"] if n[0] < -.6 else p["black"])(pts, n), cap_end=p["skin_mid"])
+    shorts = Part("SHORTS", skin="hips")
+    rows = [(297, 30, 15, 17), (286, 53, 26.5, 31), (270, 48, 25.5, 31), (255, 38.5, 22.5, 28), (244, 31, 19, 23), (231.5, 25.8, 17.4, 17.4)]
+    shorts.loft([ring_z(FLOOR - y, a, f, b, 12) for y, a, f, b in rows], p["shorts"], cap_start=p["denim_dark"])
+    out = [trunk, shrug, choker, shorts]
+
+    cuff = Part("CUFF_R", skin="hips>upper_leg_r")
+    cuff.loft([tilted(30.5, 29, 29, 32, 298.5, 311), tilted(28.5, 27.2, 28, 32.2, 282, 296)], p["cuff_r"])
+    cuff.loft([tilted(28.5, 24, 24, 28, 282, 296), tilted(30.5, 28.4, 28.4, 31.4, 298.5, 311)], p["denim_dark"])
+    fringe = Part("FRINGE_R", "cut", "hips>upper_leg_r")
+    f = p["fringe"]
+    top, low = tilted(30.5, 28.6, 28.6, 31.6, 298, 310.5), tilted(30.7, 29, 29, 32, 306.5, 319)
+    turn = lambda q, m: math.degrees(math.atan2(q[0] - 30.5, -q[1])) + 360 * round((m - math.degrees(math.atan2(q[0] - 30.5, -q[1]))) / 360)
+    def worn(pts, n):
+        m = math.degrees(math.atan2(sum(q[0] for q in pts) / len(pts) - 30.5, -sum(q[1] for q in pts) / len(pts)))
+        return [f.uv(turn(q, m), 0 if q in top else 9) for q in pts]
+    fringe.loft([low, top], worn)
+
+    leg = Part("LEG_R", skin="hips>upper_leg_r>lower_leg_r>foot_r")
+    rows = [(553, 27.6, 9.6, 11, 11.5, -1), (524, 27.8, 9.8, 10, 11.5, -1.5), (452, 28.4, 19, 15, 23, 0), (421, 23, 17, 16.5, 17, 0),
+            (407, 21.4, 16, 17, 14.5, 0), (394, 21.4, 16.2, 17.5, 15.5, 0), (374, 24.6, 20, 20, 19.5, 0), (337, 28.6, 25, 24.5, 26, 0),
+            (318, 30, 27, 26, 28.5, 0), (296, 29.5, 26, 24, 28, 0)]
+    kit.limb(leg, [(FLOOR - y, cx, a, f, b, cy) for y, cx, a, f, b, cy in rows], p["leg_r"], n=8)
+    foot = kit.claw_foot(Part("FOOT_R", skin="foot_r"), 28, 42, p["wing"], p["wing_dark"], p["night"], 4)
+    for part, name in ((cuff, "cuff_l"), (fringe, None), (leg, "leg_l"), (foot, None)):
+        out += [part, part.mirrored().repaint(p[name]) if name and part is not cuff else part.mirrored()]
+    left = next(q for q in out if q.name == "CUFF_L")
+    half = len(left.faces) // 2
+    paint = Part("x", verts=left.verts, faces=left.faces[:half]).repaint(p["cuff_l"])
+    left.uvs[:half] = paint.uvs
+
+    sleeve = Part("SLEEVE_R", skin="chest>upper_arm_r>lower_arm_r")
+    rows = [(25, 11.5, 13), (36, 11.8, 12.5), (72, 10.6, 11), (102, 13, 13), (112, 14.2, 14), (134, 17.5, 17.5), (158, 19.5, 19), (169, 16.5, 16.5),
+            (173, 10.4, 10.4), (191, 20, 19)]
+    kit.wrapped_sleeve(sleeve, rows, FLOOR - 153, 0, p["sleeve"], p["crimson"])
+    hand = kit.mitten(Part("HAND_R", skin="hand_r"), 184, FLOOR - 153, 38, p["skin"], p["skin_mid"])
+    return out + kit.pair(sleeve) + kit.pair(hand)
+
+
+def dragon_parts(p):
+    bones, skin = Part("WING_R", skin="wing_1_r>wing_2_r"), Part("WING_SKIN_R", "cut", "wing_1_r>wing_2_r")
+    kit.wing(bones, skin, [h(10, 172, -17), h(58, 161, -30), h(70, 122, -36), h(103, 130, -38), h(130, 154, -34)],
+             [[h(97, 176, -36), h(110, 217, -30)], [h(68, 186, -33), h(70, 211, -28)]], h(16, 200, -16), p["wing_dark"], p["membrane"], 2.6)
+    tail = Part("TAIL", skin="tail_1>tail_2>tail_3>tail_4")
+    kit.tube(tail, [(*h(*q[:3]), q[3]) for q in ((0, 262, -20, 9), (15, 266, -40, 8.5), (35, 252, -50, 7.6), (47, 238, -50, 6.6), (58, 250, -48, 5.2),
+                                                  (62, 278, -46, 3.8), (60, 300, -46, 2.2))], n=6, region=p["tail"])
+    kit.spike(tail, h(60, 297, -46), h(55, 322, -46), 7, 2.4, p["scale_mid"], p["wing_dark"])
+    return [*kit.pair(bones), *kit.pair(skin), tail]
+
+
+def trinkets(p):
+    g, m, d = p["gold"], p["gold_mid"], p["gold_dark"]
+    shine = lambda pts, n: (m if n[2] < -.2 else g)(pts, n)
+    hips, neck, head, chest = Part("BELT_GOLD", skin="hips"), Part("CHOKER_GOLD", skin="neck"), Part("HEAD_GOLD", skin="head"), Part("BADGE", skin="chest")
+    kit.frame(hips, [h(-7.8, 234, 20.5), h(8, 234, 20.5), h(8, 248.5, 21.8), h(-7.8, 248.5, 21.8)], 2, 2, g, d)
+    for x, lean in ((-20.5, -3), (-15, -2.4), (16.5, 1.6), (22.3, 2.2)):
+        k = math.sqrt(max(0, 1 - (x / 31) ** 2))
+        kit.bar(hips, h(x, 233, 17.5 * k + 3), h(x + lean, 246.5, 20 * k + 3), 2.6, 2, g, d)
+    for i in range(8):
+        t = i / 7
+        x, y, z = -24 - 25 * math.sin(t * 2.2), 246 + 15 * math.sin(t * math.pi) , 18 - 40 * t
+        kit.bar(hips, h(x - 1.5, y, z), h(x + 1.5, y, z), 3.2, 3, g if i % 2 else m, m)
+    kit.stud(neck, h(-11.5, 132.5, 8.5), (-6, -6, .5), 2.6, m, d)
+    kit.stud(neck, h(7.5, 133.5, 11.6), (1.5, -3.5, 0), 2.6, m, d)
+    kit.stud(neck, h(13, 132.5, 6.5), (5, -3.5, 0), 2.6, m, d)
+    kit.bar(neck, h(-3.6, 129.5, 13.4), h(-4.6, 139, 15), 2.8, 1.6, g, d)
+    kit.frame(neck, [h(-5, 138, 16), h(.2, 147.5, 18.5), h(-10, 155.5, 21.5), h(-14.6, 146, 18.5)], 2.1, 1.8, g, d)
+    kit.frame(head, [h(-22.2, 63.5, 18.8), h(-18.3, 72.5, 25), h(-27.5, 70.5, 18)], 2.2, 1.4, g, d)
+    kit.bar(head, h(-28, 74, 17.5), h(-20.5, 78.5, 24.5), 2.8, 1.6, g, m)
+    for x, y, z in ((-37, 107, 2), (-32.5, 107, 4), (39, 107, 2)):
+        kit.bar(head, h(x, y - .5, z), h(x, y + 6, z), 2.2, 2, shine, m)
+    for s in (-1, 1):
+        kit.bar(head, h(s * 41.5, 110.5, 0), h(s * 41, 119.5, 0), 2.2, 2, shine, m)
+    # Black patch with a white club, pinned where shrug and top meet.
+    badge = [h(18 + a, 161.5 + b, 31) for a, b in ((-8, 2), (-5.5, -5), (1, -7.5), (6, -4), (8.5, 2), (4, 6.5), (-4, 6.5))]
+    chest.slab(badge, 4, p["black"], p["black_light"])
+    for a, b, w, t in ((0, -3.6, 5, 3), (0, -.8, 9, 3.4), (.2, 2.4, 3, 3.6)):
+        o = len(chest.verts)
+        chest.verts += [h(18 + a + u * w / 2, 161.5 + b + v * t / 2, 31.4) for u, v in ((-1, 1), (1, 1), (1, -1), (-1, -1))]
+        chest.face(range(o, o + 4), p["white" if a == 0 else "grey"])
+    paw = [h(-24 + a, 257.5 + b, 24.6 - abs(a) * .1) for a, b in ((-5, -1), (-3, -5), (-1, -2.5), (1, -5.5), (2.4, -2.5), (4.6, -4), (5, 1.5), (0, 5), (-4, 3))]
+    hips.slab(paw, 2.4, p["badge"], p["gold_dark"])
+    bow = Part("BOW", skin="hips>upper_leg_r")
+    for a, b in ((-9, -4), (7, -8), (10, 3), (-6, 8)):
+        n = math.hypot(a, b)
+        u, v = -b / n * 2.4, a / n * 2.4
+        o = lambda x, y: h(40.5 + x, 285 + y, 27 - (x + 9) * .35)
+        k = len(bow.verts)
+        bow.verts += [o(u * .4, v * .4), o(-u * .4, -v * .4), o(a - u, b - v), o(a * .86, b * .86), o(a + u, b + v)]
+        for idx in ((0, 1, 2, 3, 4), (4, 3, 2, 1, 0)):
+            bow.face([k + i for i in idx], p["black"])
+        kit.stud(bow, o(a * .66, b * .66), (0, -.5, 0), 1.1, p["orange"], p["orange"])
+    kit.stud(bow, h(40.5, 285, 24.5), (0, -3, 0), 2.6, p["black_light"], p["black"])
+    rings = Part("WING_GOLD_L", skin="wing_2_l")
+    for x, y in ((-85, 125), (-94, 127.5)):
+        kit.bar(rings, h(x - 1.4, y - 5, -32), h(x + 1.6, y + 4.5, -32), 2.8, 8, g, m)
+    low = Part("WING_GOLD_R", skin="wing_2_r")
+    for x, y in ((104.5, 200), (106.5, 207)):
+        kit.bar(low, h(x - 4, y + 1, -27), h(x + 4, y - 1, -27), 2.4, 7, g, m)
+    return [hips, neck, head, chest, bow, rings, low]
+
+
+J = lambda x, y, back=0.0: (x, back, FLOOR - y)
+SKELETON = Skeleton.humanoid(
+    hips=J(0, 268, 2), spine=J(0, 232, 1), chest=J(0, 200, 1), neck=J(0, 143, 1), head=J(0, 127, 2), top=J(0, 49, 2),
+    shoulder=J(35, 153), elbow=J(107, 153, .5), wrist=J(186, 153), hand=J(222, 153),
+    hip=J(27, 296), knee=J(21.5, 402), ankle=J(27.6, 546, 0), toe=J(28, 574, -28), scale=K, head_radius=44)
+SKELETON.add("hair_r", "head", h(20, 113, 20), h(21, 162, 29), sway=.5, mirror=True)
+SKELETON.chain("wing", "chest", [h(12, 171, -18), h(58, 161, -30), h(118, 176, -34)], sway=.8, firm=True, mirror=True)
+SKELETON.chain("tail", "hips", [h(0, 262, -20), h(20, 262, -44), h(47, 238, -50), h(62, 278, -46), h(55, 322, -46)], sway=.7, firm=True)
+
+
+def build():
+    """Returns (parts, atlases). Parts are in metres, feet on z = 0."""
+    atlases, p, home = build_textures()
+    parts = head_parts(p, home) + hair_parts(p) + body_parts(p) + dragon_parts(p) + trinkets(p)
+    kit.scale(parts, K)
+    return parts, atlases

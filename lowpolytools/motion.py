@@ -221,7 +221,7 @@ def lean_of(pose: Pose, bones) -> tuple[float, float]:
 
 
 def sway_angles(turn_at: Callable[[float], Pose], t: float, seconds: float, amount: float, holders,
-                root: bool = True) -> Angles:
+                root: bool = True, firm: bool = False) -> Angles:
     """Follow-through for hair and cloth: it lags behind the bones that hold it, and its root bone hangs with gravity."""
     late = .16 / seconds
     now, before = turn_at(t % 1), turn_at((t - late) % 1)
@@ -229,7 +229,7 @@ def sway_angles(turn_at: Callable[[float], Pose], t: float, seconds: float, amou
     breeze = 2.0 * math.sin(TAU * t)
     clamp = lambda v: max(-14.0, min(14.0, v))
     lag = clamp((x0 - x + (before.lift - now.lift) * 60) + breeze), clamp((y0 - y + (before.shift - now.shift) * 90) + breeze * .5)
-    hang = (-.6 * x, -.6 * y) if root else (0, 0)
+    hang = (-.6 * x, -.6 * y) if root and not firm else (0, 0)
     return lag[0] * amount + hang[0], lag[1] * amount + hang[1], 0.0
 
 

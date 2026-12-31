@@ -92,6 +92,11 @@ class Part:
             self.face((base + j, base + i, base + n + i, base + n + j), side)
         return self
 
+    def repaint(self, paint: Painter) -> "Part":
+        """Paint every face again. For a mirrored part whose drawing differs from the other side."""
+        self.uvs = [paint(pts, normal(pts)) for pts in ([self.verts[i] for i in f] for f in self.faces)]
+        return self
+
     def mirrored(self) -> "Part":
         """The left copy of a right part, across X = 0. UVs are kept, so the painting is mirrored too."""
         right = self.skin

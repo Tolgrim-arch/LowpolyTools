@@ -6,7 +6,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
-BACKGROUND_DISTANCE = 30
+BACKGROUND_DISTANCE = 30   # at most; an even background lets darker, closer tones through
 
 
 def palette(image: Path, n: int) -> list[tuple[tuple[int, int, int], float, float]]:
@@ -30,7 +30,10 @@ def mask(im: Image.Image, height: int = 160) -> list[list[bool]]:
     else:
         edge = sorted([px[x, y][:3] for x in range(w) for y in (0, h - 1)] + [px[x, y][:3] for x in (0, w - 1) for y in range(h)])
         ground = edge[len(edge) // 2]
-        solid = [[max(abs(a - b) for a, b in zip(px[x, y], ground)) > BACKGROUND_DISTANCE for x in range(w)] for y in range(h)]
+        far = lambda p: max(abs(a - b) for a, b in zip(p, ground))
+        noise = sorted(map(far, edge))[int(len(edge) * .9)]
+        limit = min(max(2.5 * noise, 9), BACKGROUND_DISTANCE)
+        solid = [[far(px[x, y]) > limit for x in range(w)] for y in range(h)]
     seen, best = [[False] * w for _ in range(h)], []
     for y in range(h):
         for x in range(w):
@@ -108,3 +111,14 @@ def trace(image: Path, box: tuple[int, int, int, int] | None, out: Path, rows: i
                 start = None
         result.append({"y": round(t + j * s, 1), "spans": spans})
     return result
+
+
+def has_colour(images: list[Image.Image], colour, distance: int = 26, share: float = .0004) -> bool:
+    """Whether a tone covers a visible area of any of the pictures."""
+    for im in images:
+        small = im.convert("RGB")
+        small.thumbnail((500, 500), Image.NEAREST)
+        near = sum(n for n, p in small.getcolors(1 << 24) if max(abs(a - b) for a, b in zip(p, colour)) <= distance)
+        if near >= share * small.width * small.height:
+            return True
+    return False

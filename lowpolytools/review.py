@@ -50,7 +50,7 @@ VISUAL = {
 def fingerprint(character, parts, atlases) -> str:
     digest = hashlib.sha256()
     skeleton = character.SKELETON
-    digest.update(repr([(n, b.parent, b.head, b.tail, b.sway, b.clear) for n, b in skeleton.bones.items()]).encode())
+    digest.update(repr([(n, b.parent, b.head, b.tail, b.sway, b.clear, b.firm) for n, b in skeleton.bones.items()]).encode())
     for part in parts:
         digest.update(repr([sorted((b, round(w, 4)) for b, w in v.items()) for v in skeleton.weights(part)]).encode())
     for name, clip in sorted(clips_for(character).items()):
@@ -78,12 +78,13 @@ def measure(character, parts, atlases, gltf: dict | None = None) -> dict[str, di
     add("feet_on_floor", abs(floor) < .005, f"lowest point {floor:.4f} m")
     planes = {p.texture for p in parts if p.name in ("EYES", "MOUTH")}
     add("separate_eyes_and_mouth", planes == {"eyes", "mouth"}, f"planes with their own texture: {sorted(planes)}")
-    vivid = []
+    vivid, traced = [], getattr(character, "VIVID", ())   # tones copied from the reference; review() looks for them there
     for name, (r, g, b, _) in character.C.items():
         _, s, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
-        if s > SATURATION_LIMIT and v > .35:
+        if s > SATURATION_LIMIT and v > .35 and name not in traced:
             vivid.append(f"{name} {s:.2f}")
-    add("soft_colours", not vivid, "over the limit: " + ", ".join(vivid) if vivid else f"all at or under {SATURATION_LIMIT}")
+    add("soft_colours", not vivid, "over the limit: " + ", ".join(vivid) if vivid else f"all at or under {SATURATION_LIMIT}" +
+        (f", except {len(traced)} copied from the reference" if traced else ""))
     bad = [p.name for p in parts if any(not 0 <= c <= 1 for f in p.uvs for uv in f for c in uv)]
     add("uvs_in_atlas", not bad, f"outside: {bad}" if bad else "all inside")
     out.update(_measure_rig(character, parts))
@@ -282,7 +283,36 @@ def sheet(images: list[tuple[str, Image.Image]], path: Path, height: int = 900) 
     return path
 
 
-def review(character, folder: Path, reference: Path | None, brief: str = "") -> dict:
+def look(character, names: list[str], pose: str, references: list[Path], wires: bool, zoom: float, height: int, out: Path) -> Path:
+    """Quick renders of the character as built, for the many small rounds before a review."""
+    import tempfile
+    from . import blender
+    parts, atlases = character.build()
+    with tempfile.TemporaryDirectory() as work:
+        rig = blender.load(character, parts, atlases, Path(work))
+        poses = {**clips_for(character), **TEST_POSES, **getattr(character, "POSES", {})}
+        rows = {r[0]: (*r, 0, None)[:4] for r in character.REFERENCE_VIEWS}
+        images = []
+        for name in names:
+            _, crop, number, own = rows.get(name, (name, None, 0, None))
+            chosen, _, moment = (pose or (own if references else "") or "").partition("@")
+            blender.rest_pose(rig)
+            if chosen:
+                blender.apply_pose(rig, character.SKELETON, poses[chosen], float(moment or 0))
+            width = round(height * .8)
+            if references and crop:
+                with Image.open(references[number]) as im:
+                    w, h = im.size
+                    picture = im.convert("RGB").crop((int(crop[0] * w), int(crop[1] * h), int(crop[2] * w), int(crop[3] * h)))
+                images.append((f"reference: {name}", picture))
+                width = round(height * picture.width / picture.height)
+            with Image.open(blender.render(name, character, Path(work) / "look.png", (width, height), zoom=zoom)) as im:
+                shot = im.convert("RGB")
+            images.append((f"{name} {pose}", blender.wires(shot, name, character, rig) if wires else shot))
+        return sheet(images, out, height)
+
+
+def review(character, folder: Path, references: list[Path], brief: str = "") -> dict:
     from . import blender, expressions, reference as ref_tools, speech
 
     parts, atlases = topology.model(character)
@@ -297,17 +327,27 @@ def review(character, folder: Path, reference: Path | None, brief: str = "") -> 
     sizes = {"front": (900, 900), "face": (360, 900), "back": (900, 900)}
     shots = {view: shot(view, sizes.get(view, (640, 900))) for view in blender.VIEWS if not view.startswith("head")}
     sheets, match = [], {}
-    if reference:
-        ref = Image.open(reference).convert("RGB")
-        w, h = ref.size
+    pictures = [Image.open(r).convert("RGB") for r in references]
+    if references:
         images = []
-        for view, (l, t, r, b) in character.REFERENCE_VIEWS:
-            crop = ref.crop((int(l * w), int(t * h), int(r * w), int(b * h)))
-            images += [(f"reference: {view}", crop), (f"model: {view}", shots[view])]
-            if "face" not in view:   # close-ups are cut by the frame: only whole figures can be matched
-                match[view] = ref_tools.silhouette_match(crop, shots[view])
+        for row in character.REFERENCE_VIEWS:   # (view, crop[, picture number[, name of a pose in POSES]])
+            view, (l, t, r, b), number, pose = (*row, 0, None)[:4] if len(row) < 4 else row
+            if number >= len(pictures):
+                raise SystemExit(f"{character.NAME} compares with {number + 1} pictures: pass --reference once for each, in order")
+            w, h = pictures[number].size
+            crop = pictures[number].crop((int(l * w), int(t * h), int(r * w), int(b * h)))
+            if pose or view not in shots:
+                if pose:
+                    blender.apply_pose(rig, character.SKELETON, character.POSES[pose], 0)
+                model = shot(view, (round(900 * crop.width / crop.height), 900))
+                blender.rest_pose(rig)
+            else:
+                model = shots[view]
+            images += [(f"reference: {view}", crop), (f"model: {view}", model)]
+            if view in blender.VIEWS and "face" not in view:   # close-ups are cut by the frame: only whole figures can be matched
+                match[view] = ref_tools.silhouette_match(crop, model)
         sheets.append(sheet(images, folder / "compare.png"))
-    rest = [v for v in shots if not reference or v not in dict(character.REFERENCE_VIEWS)]
+    rest = [v for v in shots if not references or v not in {r[0] for r in character.REFERENCE_VIEWS if len(r) < 4}]
     sheets.append(sheet([(v, shots[v]) for v in rest], folder / "other_views.png"))
 
     sheets.append(sheet([(v, shot(v, (640, 640))) for v in blender.VIEWS if v.startswith("head")], folder / "head.png", 640))
@@ -360,6 +400,10 @@ def review(character, folder: Path, reference: Path | None, brief: str = "") -> 
         low = min(match.values())
         checks["silhouette_match"] = {"pass": low >= SILHOUETTE_MATCH, "detail": ", ".join(
             f"{v} {m:.0%}" for v, m in match.items()) + f" (at least {SILHOUETTE_MATCH:.0%})"}
+    if getattr(character, "VIVID", ()):
+        absent = [n for n in character.VIVID if not ref_tools.has_colour(pictures, character.C[n][:3])]
+        checks["vivid_colours_from_reference"] = {"pass": not absent, "detail": f"not in the pictures: {absent}" if absent else
+                                                  f"{', '.join(character.VIVID)}: all found in the pictures"}
     checks.update(measure_motion(character, rig, parts))
     checks["no_clashes"] = measure_clashes(character, rig, parts)
     count, wasted = sum(p.triangles() for p in parts), topology.waste(character, parts, blender.sample_poses(rig, character))
@@ -373,7 +417,7 @@ def review(character, folder: Path, reference: Path | None, brief: str = "") -> 
     checks["glb_plays_the_same"] = measure_glb_motion(character, glb, rig)
     glb.unlink()
     result = {"character": character.NAME, "fingerprint": fingerprint(character, parts, atlases),
-              "reference": reference.name if reference else None, "brief": brief, "sheets": [s.name for s in sheets],
+              "reference": ", ".join(r.name for r in references) or None, "brief": brief, "sheets": [s.name for s in sheets],
               "measured": checks,
               "visual": {k: {"question": q, "verdict": "pending", "note": ""} for k, q in VISUAL.items()}}
     (folder / "review.json").write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

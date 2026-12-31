@@ -21,6 +21,9 @@ MOODS = {"calm": ("neutral", "closed"), "joy": ("happy", "grin"), "smug": ("smug
          "sad": ("sad", "frown"), "angry": ("angry", "frown"), "furious": ("angry", "shout"),
          "surprised": ("surprised", "oh"), "sulky": ("smug", "pout"), "relaxed": ("blink", "smile")}
 
+# Height of the outer end, middle and inner end of the brow above the eye centre.
+BROWS = {"neutral": (15.5, 19, 16.5), "smug": (20, 15.5, 9), "blink": (11.5, 14.5, 11.5), "happy": (17.5, 23.5, 19.5), "surprised": (22.5, 29, 24.5), "sad": (11.5, 17.5, 25), "angry": (21, 12.5, 4.5), "wink": (17, 21.5, 18)}
+
 
 def _cell(names, cell, columns, name):
     i = names.index(name)
@@ -34,6 +37,22 @@ def offset(plane: str, name: str, default: str) -> tuple[float, float]:
     x, y = _cell(names, cell, columns, name)
     x0, y0 = _cell(names, cell, columns, default)
     return (x - x0) / size[0], (y - y0) / size[1]
+
+
+def clip_polygon(shape, window) -> list[tuple[float, float]]:
+    """The part of a convex shape inside a convex window (Sutherland-Hodgman)."""
+    area = sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(window, [*window[1:], window[0]]))
+    out = list(shape)
+    for a, b in zip(window, [*window[1:], window[0]]):
+        side = lambda p: ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])) * (1 if area > 0 else -1)
+        points, out = out, []
+        for p, q in zip(points, [*points[1:], *points[:1]]):
+            u, v = side(p), side(q)
+            if u >= 0:
+                out.append(p)
+            if u * v < 0:
+                out.append(tuple(m + (n - m) * u / (u - v) for m, n in zip(p, q)))
+    return out
 
 
 @dataclass
@@ -50,6 +69,9 @@ class Eye:
     fold: list = field(default_factory=list)
     brow: list | None = None          # brow of the "smug" cell; without it, one is drawn from brow_x
     brow_x: tuple[float, float, float] = (0, 0, 0)  # outer, middle, inner
+    under: list = field(default_factory=list)   # [(polygon, colour)] make-up and shadows, behind the eye
+    over: list = field(default_factory=list)    # [(polygon, colour)] on the iris: reflections, slit pupil. Cut by the lids
+    wedge: list = field(default_factory=list)   # polygons in the ink colour that stay put: corner of the lashes
 
 
 @dataclass
@@ -63,6 +85,7 @@ class FaceDrawing:
     smirk: tuple[list, list] | None = None   # traced mouth and tongue
     unit: float = 1.0                 # size of the drawing: line widths and brow heights follow it
     lids_drawn_as: str = "neutral"    # expression in which the lids were traced
+    traced_brows: bool = False        # every mood bends the traced brow, instead of drawing its own
     pupil: bool = False
     ink: tuple = (22, 24, 34, 255)
     white: tuple = (255, 255, 255, 255)
@@ -101,6 +124,8 @@ class FaceDrawing:
         k = self.unit
         for eye in self.eyes:
             tall = max(p[1] for p in eye.white) - min(p[1] for p in eye.white)
+            for shape, colour in eye.under:
+                r.poly(shape, colour)
             shut = name in ("blink", "happy") or name == "wink" and eye is self.eyes[1]
             if shut:
                 x0, x1 = min(p[0] for p in eye.white), max(p[0] for p in eye.white)
@@ -125,13 +150,20 @@ class FaceDrawing:
         small = {"surprised": .84, "angry": .88}.get(name, 1)
         cy += tall * .1 if self.lids_drawn_as == "smug" and lift else 0
         r.disc(cx, cy, rx * small, ry * small, self.iris, clip=shape)
-        if self.pupil:
+        if eye.over:
+            for part, colour in eye.over:
+                cut = clip_polygon([(cx + (x - cx) * small, cy + (y - cy) * small) for x, y in part], shape)
+                if len(cut) > 2:
+                    r.poly(cut, colour)
+        elif self.pupil:
             r.disc(cx, cy + ry * .12, rx * .5 * small, ry * .55 * small, self.pupil_colour, clip=shape)
             r.disc(cx - rx * .38, cy - ry * .42, rx * .3, ry * .24, self.glint, clip=shape)
             r.disc(cx + rx * .4, cy + ry * .5, rx * .16, ry * .12, self.glint, clip=shape)
         else:
             r.disc(cx, cy + .5 * k, rx * .42, ry * .42, self.glint, clip=shape)
         r.poly([(x, y - lift) for x, y in eye.lid], self.ink)
+        for part in eye.wedge:
+            r.poly(part, self.ink)
         if lift > 0:   # keep the inner corner attached to the raised lid
             low = max(p[1] for p in eye.lid)
             r.line([(eye.inner, low - 1.5 * k - lift), (eye.inner, low)], self.ink, 1.8 * k)
@@ -143,12 +175,20 @@ class FaceDrawing:
 
     def _brow(self, r, eye: Eye, name: str, tall: float) -> None:
         k = self.unit
-        if name == "smug" and eye.brow:
+        if name == self.lids_drawn_as and eye.brow or name == "smug" and eye.brow and not self.traced_brows:
             r.poly(eye.brow, self.ink)
             return
-        # Height of the outer end, middle and inner end above the eye centre.
-        heights = {"neutral": (15.5, 19, 16.5), "smug": (20, 15.5, 9), "blink": (11.5, 14.5, 11.5),
-                   "happy": (17.5, 23.5, 19.5), "surprised": (22.5, 29, 24.5), "sad": (11.5, 17.5, 25), "angry": (21, 12.5, 4.5), "wink": (17, 21.5, 18)}[name]
+        heights = BROWS[name]
+        if self.traced_brows and eye.brow:
+            home = BROWS[self.lids_drawn_as]
+            x0, x2 = eye.brow_x[0], eye.brow_x[2]
+            def moved(x, y):
+                t = min(max((x - x0) / (x2 - x0), 0), 1)
+                shift = [p - q for p, q in zip(heights, home)]
+                rise = shift[0] + (shift[1] - shift[0]) * t * 2 if t < .5 else shift[1] + (shift[2] - shift[1]) * (2 * t - 1)
+                return x, y - rise * k
+            r.poly([moved(x, y) for x, y in eye.brow], self.ink)
+            return
         extra = max(0, tall / 2 - 8.5 * k)
         a, b, c = (eye.centre[1] - h * k - extra * .95 for h in heights)
         (x0, x1, x2) = eye.brow_x

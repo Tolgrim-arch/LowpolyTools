@@ -23,6 +23,7 @@ class Bone:
     tail: Point
     sway: float = 0.0   # how much it trails behind the body: hair, coat, tail
     clear: str = ""     # "front" or "back": swings out so the leg of its side never pokes through it
+    firm: bool = False  # with sway: a wing or an animal tail, which trails but holds itself up instead of hanging
 
 
 @dataclass
@@ -49,18 +50,21 @@ class Skeleton:
         return s
 
     def add(self, name: str, parent: str | None, head: Point, tail: Point, sway: float = 0.0, mirror: bool = False,
-            clear: str = "") -> None:
+            clear: str = "", firm: bool = False) -> None:
         k = self.scale
-        self.bones[name] = Bone(parent, tuple(c * k for c in head), tuple(c * k for c in tail), sway, clear)
+        self.bones[name] = Bone(parent, tuple(c * k for c in head), tuple(c * k for c in tail), sway, clear, firm)
         if mirror:
             flip = lambda p: (-p[0], p[1], p[2])
             other = parent[:-1] + "l" if parent and parent.endswith("_r") else parent
-            self.add(name[:-1] + "l", other, flip(head), flip(tail), sway, clear=clear)
+            self.add(name[:-1] + "l", other, flip(head), flip(tail), sway, clear=clear, firm=firm)
 
-    def chain(self, name: str, parent: str, points: list[Point], sway: float = 0.0) -> None:
-        """name_1, name_2... through the points."""
+    def chain(self, name: str, parent: str, points: list[Point], sway: float = 0.0, firm: bool = False,
+              mirror: bool = False) -> None:
+        """name_1, name_2... through the points. With mirror: name_1_r, name_1_l..."""
+        end = "_r" if mirror else ""
         for i in range(len(points) - 1):
-            self.add(f"{name}_{i + 1}", parent if i == 0 else f"{name}_{i}", points[i], points[i + 1], sway)
+            self.add(f"{name}_{i + 1}{end}", parent if i == 0 else f"{name}_{i}{end}", points[i], points[i + 1], sway, mirror,
+                     firm=firm)
 
     def find_soles(self, parts) -> None:
         """Points of each foot that touch the floor, from the shoes as modelled. They keep every clip grounded."""

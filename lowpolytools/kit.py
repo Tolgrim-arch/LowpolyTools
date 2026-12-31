@@ -233,3 +233,179 @@ def combed(region, centre, locks, light, dark):
     for x, z, width in locks:
         region.poly([(x - width / 2, z), (x + width / 2, z), centre], dark)
     return lambda pts, n: [region.uv(q[0], q[2]) for q in pts] if n[1] > .05 else light(pts, n)
+
+
+def _frames(spine):
+    """Two axes across a 3D path at each point, carried along it so that the tube does not twist."""
+    unit = lambda v: tuple(c / (math.sqrt(sum(q * q for q in v)) or 1) for c in v)
+    cross = lambda a, b: (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
+    ways = []
+    for i in range(len(spine)):
+        a, b = spine[max(i - 1, 0)], spine[min(i + 1, len(spine) - 1)]
+        ways.append(unit(tuple(q - p for p, q in zip(a, b))))
+    d = ways[0]
+    u = unit(cross((0, 1, 0) if abs(d[1]) < .9 else (0, 0, 1), d))
+    out = []
+    for d in ways:
+        k = sum(p * q for p, q in zip(u, d))
+        u = unit(tuple(p - k * q for p, q in zip(u, d)))
+        out.append((u, cross(d, u)))
+    return out
+
+
+def tube(part: Part, spine, paint=None, n: int = 6, region=None, start=None, end=None) -> Part:
+    """Horn, tail, wing bone, loose strand: a path in space, [(x, y, z, radius)] or (x, y, z, radius, other radius).
+    Radius 0 closes it to a point. With `region` the drawing runs along it: x from 0 (root) to 1 (tip), y from 0 to n round it."""
+    rings, base = [], len(part.verts)
+    for (x, y, z, *r), (u, v) in zip(spine, _frames([p[:3] for p in spine])):
+        ring = []
+        for i in range(n):
+            a = 2 * math.pi * (i + .5) / n
+            c, s = r[0] * math.cos(a), r[-1] * math.sin(a)
+            ring.append(tuple(o + c * p + s * q for o, p, q in zip((x, y, z), u, v)))
+        rings.append(ring)
+    if region is None:
+        return part.loft(rings, paint, cap_start=start, cap_end=end)
+    size = [0.0]
+    for a, b in zip(spine, spine[1:]):
+        size.append(size[-1] + math.dist(a[:3], b[:3]))
+    part.verts += [p for ring in rings for p in ring]
+    for r in range(len(rings) - 1):
+        for i in range(n):
+            j, a, b = (i + 1) % n, size[r] / size[-1], size[r + 1] / size[-1]
+            corners = [(r, i, a, i), (r, j, a, i + 1), (r + 1, j, b, i + 1), (r + 1, i, b, i)]
+            if spine[r + 1][3] == 0:
+                corners = corners[:2] + [(r + 1, i, b, i + .5)]
+            part.faces.append(tuple(base + q * n + k for q, k, _, _ in corners))
+            part.uvs.append([region.uv(t, f) for _, _, t, f in corners])
+    if start:
+        part.face([base + i for i in reversed(range(n))], start)
+    if end:
+        part.face([base + (len(rings) - 1) * n + i for i in range(n)], end)
+    return part
+
+
+def ribbon(part: Part, rows, paint, back, rim: float = 0.0) -> Part:
+    """Lock of hair as a bent sheet: rows from root to tip, each the same number of points across (outer edge, ridge,
+    inner edge). The ridge gives it volume with few triangles. A row whose points coincide is a tip.
+    `back` paints the inside. rim > 0 folds the first edge back by that much, in the same tone: a drawn outline."""
+    width = len(rows[0])
+    rows = [[tuple(map(float, p)) for p in r] for r in rows]
+    a = normal([rows[0][0], rows[0][-1], rows[1][-1], rows[1][0]])
+    front = rows if a[1] < 0 else [r[::-1] for r in rows]
+    part.loft(front, paint, closed=False)
+    part.loft([[(x, y + .002 * width, z) for x, y, z in r[::-1]] for r in front], back, closed=False)
+    if rim:
+        k = 0 if front is rows else -1
+        s = 1 if rows[len(rows) // 2][0][0] > rows[len(rows) // 2][-1][0] else -1
+        edge = [r[k] for r in front]
+        out = [(x + s * rim, y + rim, z + rim * .5) for x, y, z in edge]
+        pairs = [[o, e] if (s < 0) else [e, o] for e, o in zip(edge, out)]
+        part.loft(pairs, back, closed=False)
+    return part
+
+
+def frame(part: Part, corners, width: float, thickness: float, light, shade) -> Part:
+    """Hollow plate with straight sides (buckle, ring, brooch, hair clip). corners: 3D points, in order; it faces the viewer."""
+    pts = [tuple(map(float, p)) for p in corners]
+    if normal(pts)[1] > 0:
+        pts.reverse()
+    n, middle = len(pts), [sum(p[i] for p in pts) / len(pts) for i in range(3)]
+    inner = []
+    for p in pts:
+        far = math.dist(p, middle)
+        inner.append(tuple(c + (m - c) * min(width * 1.4 / far, .8) for c, m in zip(p, middle)))
+    base = len(part.verts)
+    back = [(x, y + thickness, z) for x, y, z in pts]
+    part.verts += pts + inner + back
+    for i in range(n):
+        j = (i + 1) % n
+        part.face((base + i, base + j, base + n + j, base + n + i), light)
+        part.face((base + j, base + i, base + 2 * n + i, base + 2 * n + j), shade)
+    return part
+
+
+def bar(part: Part, a: Point, b: Point, width: float, thickness: float, light, shade) -> Part:
+    """Small block from a to b, seen from the front: belt loop, earring, hair pin, chain link."""
+    dx, dz = b[0] - a[0], b[2] - a[2]
+    size = math.hypot(dx, dz) or 1
+    u, w = -dz / size * width / 2, dx / size * width / 2
+    pts = [(a[0] + u, a[1], a[2] + w), (a[0] - u, a[1], a[2] - w), (b[0] - u, b[1], b[2] - w), (b[0] + u, b[1], b[2] + w)]
+    if normal(pts)[1] > 0:
+        pts.reverse()
+    base = len(part.verts)
+    part.verts += pts + [(x, y + thickness, z) for x, y, z in pts]
+    part.face(range(base, base + 4), light)
+    for i in range(4):
+        j = (i + 1) % 4
+        part.face((base + j, base + i, base + 4 + i, base + 4 + j), shade)
+    return part
+
+
+def stud(part: Part, at: Point, out: Point, size: float, light, shade) -> Part:
+    """Pointed stud: a square base at `at` and a tip at `at` + `out`."""
+    tip = tuple(p + q for p, q in zip(at, out))
+    (u, v), _ = _frames([at, tip])
+    base = len(part.verts)
+    part.verts += [tuple(p + size * (a * c + b * d) for p, c, d in zip(at, u, v)) for a, b in ((1, 0), (0, 1), (-1, 0), (0, -1))]
+    part.verts.append(tip)
+    for i in range(4):
+        part.face((base + i, base + (i + 1) % 4, base + 4), lambda pts, n: (light if n[2] > -.2 else shade)(pts, n))
+    return part
+
+
+def elf_ear(part: Part, top: Point, low: Point, tip: Point, depth: float, light, shade, dark) -> Part:
+    """Long pointed ear (right side): a leaf with a hollow, from two points on the head to a tip."""
+    mix = lambda a, b, t, dy=0.0: tuple(p + (q - p) * t + (dy if i == 1 else 0) for i, (p, q) in enumerate(zip(a, b)))
+    middle = mix(top, low, .5)
+    fold, heel = mix(middle, tip, .42, depth * .55), mix(low, tip, .22, 0)
+    back = mix(middle, tip, .25, depth)
+    base = len(part.verts)
+    part.verts += [top, low, tip, fold, heel, back, mix(middle, tip, 0, depth * .5)]
+    for idx, paint in (((0, 6, 3), dark), ((6, 1, 3), dark), ((0, 3, 2), light), ((1, 4, 3), shade), ((4, 2, 3), shade),
+                       ((0, 2, 5), light), ((4, 5, 2), shade), ((1, 5, 4), shade)):
+        part.face([base + i for i in idx], paint)
+    return part
+
+
+def claw_foot(part: Part, x: float, size: float, paint, shade, claw, toes: int = 3) -> Part:
+    """Clawed foot on the floor, toes forward. `size` is heel to claw tip; its ankle is about .3 of it wide and .6 high."""
+    s = size
+    rows = [(.24, .03, .16, .07), (.14, 0, .44, .125), (-.04, 0, .56, .135), (-.22, 0, .36, .17), (-.42, .01, .19, .21)]
+    rings = [[(x - w * s, y * s, lo * s), (x + w * s, y * s, lo * s), (x + w * .95 * s, y * s, (lo + hi) * .5 * s),
+              (x + w * .5 * s, y * s, hi * s), (x - w * .5 * s, y * s, hi * s), (x - w * .95 * s, y * s, (lo + hi) * .5 * s)]
+             for y, lo, hi, w in rows]
+    part.loft(rings, paint, cap_start=shade, cap_end=shade)
+    for i in range(toes):
+        a = (i - (toes - 1) / 2) / max((toes - 1) / 2, 1)
+        cx, wide = x + a * .15 * s, .075 * s
+        at = lambda y, z, w, h: [(cx + a * (-.42 - y) * .22 * s + q * w, y * s, z * s + r * h) for q, r in ((-1, 0), (1, 0), (.55, 1), (-.55, 1))]
+        long = .72 - .07 * abs(a)
+        part.loft([at(-.34, 0, wide, .16 * s), at(-.52, 0, wide * 1.05, .17 * s), at(-long + .06, 0, wide * .7, .10 * s)], paint,
+                  cap_end=shade)
+        root = (cx + a * (long - .48) * .22 * s, (-long + .10) * s, .055 * s)
+        tip = (cx + a * (long - .30) * .22 * s, -(long + .10) * s, .004 * s)
+        spike(part, root, tip, .042 * s, .042 * s, claw, claw)
+    return part
+
+
+def wing(bones: Part, skin: Part, arm, fingers, end: Point, paint, region_paint, radius: float) -> None:
+    """Bat or dragon wing (right side), folded or open. arm: [root, elbow, top, ..., tip]; fingers: [[knuckle, end]...] from
+    the outermost in, all of them starting at the elbow; end: where the skin meets the back again.
+    `skin` is a flat sheet: put it on a texture with alpha to give its edge teeth."""
+    r = radius
+    tube(bones, [(*arm[0], r), (*arm[1], r * 1.15), *[(*p, r) for p in arm[2:-1]], (*arm[-1], 0)], paint, 4)
+    for f in fingers:
+        tube(bones, [(*arm[1], r * .8), (*f[0], r * .75), (*f[1], 0)], paint, 4)
+    ends = [f[1] for f in fingers]
+    sheets = [[arm[1], *arm[2:-1], fingers[0][0]], [arm[-2], arm[-1], ends[0], fingers[0][0]]]
+    for a, b in zip(fingers, fingers[1:]):
+        sheets.append([arm[1], a[0], a[1], b[1], b[0]])
+    sheets.append([arm[0], arm[1], fingers[-1][0], ends[-1], end])
+    for s in sheets:
+        if normal(s)[1] > 0:
+            s = s[::-1]
+        for pts in (s, [(x, y + .15 * r, z) for x, y, z in s[::-1]]):
+            base = len(skin.verts)
+            skin.verts += pts
+            skin.face(range(base, base + len(pts)), region_paint)

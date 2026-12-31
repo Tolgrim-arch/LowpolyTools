@@ -16,6 +16,7 @@ FPS = 24
 
 VIEWS = {
     # name: (azimuth in degrees, elevation, distance or None for orthographic, target height share, frame height share)
+    # and, if wanted, roll in degrees (+ leans the figure to the viewer's right) and sideways aim, as a share of the unit.
     "front": (0, 2, 2.6, .52, 1.16),
     "three_quarter": (35, 10, None, .52, 1.18),
     "side": (90, 0, None, .52, 1.18),
@@ -31,7 +32,12 @@ VIEWS = {
 CLOSE_UPS = {v for v in VIEWS if v.startswith(("face", "head"))}
 
 
-def material(name: str, image_path: Path, alpha: bool, pixel: int = 1):
+def views(character) -> dict:
+    """The shared views plus the character's own (a VIEWS dictionary in its module), to match the camera of a reference."""
+    return {**VIEWS, **getattr(character, "VIEWS", {})}
+
+
+def material(name: str, image_path: Path, alpha: bool, hard: bool = False):
     """Unlit: the painted texture is the final colour."""
     mat = bpy.data.materials.new(name)
     mat.use_nodes = True
@@ -42,7 +48,7 @@ def material(name: str, image_path: Path, alpha: bool, pixel: int = 1):
     tex = tree.nodes.new("ShaderNodeTexImage")
     tex.image = bpy.data.images.load(str(image_path))
     tex.image.pack()
-    tex.interpolation = "Closest" if pixel > 1 else "Linear"
+    tex.interpolation = "Closest" if hard else "Linear"
     mapping = tree.nodes.new("ShaderNodeMapping")
     mapping.name = "expression"
     uv = tree.nodes.new("ShaderNodeUVMap")
@@ -79,7 +85,7 @@ def load(character, parts, atlases, work: Path):
     for key, atlas in atlases.items():
         path = work / f"{name}_{key}.png"
         atlas.save(path, pixel)
-        mats[key] = material(f"{name}_{key}", path, key != "body", pixel)
+        mats[key] = material(f"{name}_{key}", path, key != "body", pixel > 1 or atlas.pixelated)
     character.SKELETON.find_soles(parts)
     rig = armature(name, character.SKELETON)
     for part in parts:
@@ -136,7 +142,7 @@ def apply_pose(rig, skeleton, clip, t: float) -> None:
                 holders.append(up)
                 up = skeleton.bones[up].parent
             root = not skeleton.bones[spec.parent].sway
-            angles = sway_angles(clip.pose, t, clip.seconds, spec.sway, holders, root)
+            angles = sway_angles(clip.pose, t, clip.seconds, spec.sway, holders, root, spec.firm)
         spin[bone] = _turn(angles)
     if skeleton.head_radius:
         for side in "rl":
@@ -158,7 +164,7 @@ def apply_pose(rig, skeleton, clip, t: float) -> None:
             else:   # an open coat: its fronts hang outside the legs and fall back with the rest
                 swing = max(.6 * max(need[1]), floor(1), 0)
             spin[bone] = Quaternion((1, 0, 0), swing) @ spin[bone]
-        elif spec.sway and spec.tail[2] < sum(e[2] for e in (skeleton.bones["head"].head, skeleton.bones["head"].tail)) / 2:
+        elif spec.sway and not spec.firm and spec.tail[2] < sum(e[2] for e in (skeleton.bones["head"].head, skeleton.bones["head"].tail)) / 2:
             spin[bone] = _off_the_body(skeleton, placed, spec, spin[bone])
         around = Matrix.Translation(spec.head) @ spin[bone].to_matrix().to_4x4() @ Matrix.Translation(-Vector(spec.head))
         placed[bone] = (placed[spec.parent] if spec.parent else Matrix()) @ around
@@ -401,7 +407,8 @@ def render(view: str, character, path: Path, size=(700, 900), background=(.045, 
     scene.render.film_transparent = background is None
     scene.render.image_settings.color_mode = "RGBA" if background is None else "RGB"
     bg.inputs[0].default_value = (*(background or (0, 0, 0)), 1)
-    azimuth, elevation, distance, target, frame = VIEWS[view]
+    azimuth, elevation, distance, target, frame, *more = views(character)[view]
+    roll, aside = (*more, 0, 0)[:2]
     cam = bpy.data.objects.get("review_camera")
     if cam is None:
         cam = bpy.data.objects.new("review_camera", bpy.data.cameras.new("review_camera"))
@@ -411,13 +418,14 @@ def render(view: str, character, path: Path, size=(700, 900), background=(.045, 
         base, unit = head.head[2], head.tail[2] - head.head[2]
     else:
         base, unit = 0.0, character.HEIGHT
-    aim = Vector((0, 0, base + target * unit))
+    aim = Vector((aside * unit, 0, base + target * unit))
     a, e = math.radians(azimuth), math.radians(elevation)
     far = distance or 6.0
     # Positive azimuth shows the character turned to the viewer's left, as in the reference.
     offset = Vector((math.sin(a) * math.cos(e), -math.cos(a) * math.cos(e), math.sin(e))) * far
     cam.location = aim + offset
-    cam.rotation_euler = (-offset).to_track_quat("-Z", "Y").to_euler()
+    turned = (-offset).to_track_quat("-Z", "Y") @ Quaternion((0, 0, 1), math.radians(roll))
+    cam.rotation_euler = turned.to_euler()
     span = frame * unit / zoom
     aspect = size[0] / size[1]
     if distance:
@@ -465,7 +473,7 @@ def export_glb(path: Path) -> Path:
     """Export for the web and video tools. The materials are written as KHR_materials_unlit."""
     objects = [o for o in bpy.context.scene.objects if o.type == "MESH"]
     rig = objects[0].parent
-    swapped = {}
+    swapped, cut = {}, set()
     for mat in {o.data.materials[0] for o in objects}:
         plain = bpy.data.materials.new(mat.name + "_export")
         plain.use_nodes = True
@@ -477,6 +485,8 @@ def export_glb(path: Path) -> Path:
         tree.links.new(tex.outputs["Color"], shader.inputs["Base Color"])
         if not mat.name.endswith("_body"):
             tree.links.new(tex.outputs["Alpha"], shader.inputs["Alpha"])
+            if tex.interpolation == "Closest":
+                cut.add(mat.name)
         swapped[mat] = plain
     for o in objects:
         o.data.materials[0] = swapped[o.data.materials[0]]
@@ -495,6 +505,8 @@ def export_glb(path: Path) -> Path:
         mat["name"] = mat["name"].removesuffix("_export")
         mat["extensions"] = {"KHR_materials_unlit": {}}
         mat["pbrMetallicRoughness"].update(metallicFactor=0, roughnessFactor=1)
+        if mat["name"] in cut:   # hard edges need no sorting, so cut-out hair and wings never draw in the wrong order
+            mat.update(alphaMode="MASK", alphaCutoff=.5)
     gltf["extensionsUsed"] = sorted(set(gltf.get("extensionsUsed", [])) | {"KHR_materials_unlit"})
     text = json.dumps(gltf, separators=(",", ":")).encode()
     text += b" " * (-len(text) % 4)
