@@ -287,7 +287,7 @@ class Readme(unittest.TestCase):
         root = Path(__file__).resolve().parent.parent
         text = (root / "README.md").read_text(encoding="utf-8")
         version = re.search(r'^version = "(.+?)"', (root / "pyproject.toml").read_text(), re.M)[1]
-        commands = re.findall(r"^([a-z]+)\b.*?\s{2,}", main.__doc__, re.M)
+        commands = re.findall(r"^([a-z]+)\b.*? {2,}", main.__doc__, re.M)
         characters = [p.stem for p in (root / "lowpolytools/characters").glob("[a-z]*.py")]
         self.assertTrue(commands and characters and motion.CLIPS)
         self.assertIn(version, text)
