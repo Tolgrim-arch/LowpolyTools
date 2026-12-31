@@ -280,5 +280,24 @@ class Expressions(unittest.TestCase):
                 self.assertTrue(all(-1 < u < 1 and -1 < v < 1 for u, v in table[plane].values()))
 
 
+class Readme(unittest.TestCase):
+    def test_it_keeps_up_with_the_tool(self):
+        import re
+        from lowpolytools import __main__ as main, motion
+        root = Path(__file__).resolve().parent.parent
+        text = (root / "README.md").read_text(encoding="utf-8")
+        version = re.search(r'^version = "(.+?)"', (root / "pyproject.toml").read_text(), re.M)[1]
+        commands = re.findall(r"^([a-z]+)\b.*?\s{2,}", main.__doc__, re.M)
+        characters = [p.stem for p in (root / "lowpolytools/characters").glob("[a-z]*.py")]
+        self.assertTrue(commands and characters and motion.CLIPS)
+        self.assertIn(version, text)
+        for name in commands:
+            self.assertIn(f"lowpolytools {name}", text)
+        for name in [*motion.CLIPS, *characters]:
+            self.assertIn(f"`{name}`", text)
+        for link in re.findall(r"\]\(([^)#:]+)\)", text):
+            self.assertTrue((root / link).exists(), link)
+
+
 if __name__ == "__main__":
     unittest.main()

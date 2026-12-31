@@ -1,41 +1,168 @@
 # LowpolyTools
 
-CLI and agent plugin (Claude Code, Gemini CLI, Codex) for building low-poly anime characters that can be reused in YouTube, Instagram and TikTok videos. The style is an anime illustration turned into a low-poly figure: flat painted textures, unlit materials, and drawn eyes and mouth on separate planes.
+LowpolyTools es una herramienta de línea de comandos y un plugin con SKILLS para que agentes de IA (Claude Code, Gemini CLI, Codex y otros) creen personajes low-poly de estilo anime. Los personajes salen listos para usarse en videos de YouTube, Instagram y TikTok: con esqueleto, animaciones, expresiones y boca que se mueve al hablar.
 
-## Install
+![Los tres personajes de ejemplo saludando: sushi_ben, kai y ember](docs/images/personajes.png)
+
+*Los tres saludan con la misma animación. De izquierda a derecha: `sushi_ben`, recreado desde una imagen; `kai`, diseñado solo con palabras; y `ember`, recreado en pixel art desde dos imágenes.*
+
+**Versión actual: 0.6.0.** [Qué sabe hacer](#qué-sabe-hacer) · [Instalación](#instalación) · [Uso](#uso) · [Evolución](#evolución) · [Qué falta por probar](#qué-falta-por-probar)
+
+## Cómo funciona
+
+1. El agente mide la imagen de referencia: colores, proporciones y silueta. También puede partir de una descripción.
+2. Describe el personaje en un archivo de Python, con las piezas que ofrece la herramienta.
+3. LowpolyTools lo construye en Blender, lo renderiza junto a la referencia y lo somete a una revisión.
+4. Si la revisión no pasa, no se entrega. Si pasa, se obtienen un `.glb`, un `.blend` y un `expressions.json`.
+
+## Qué sabe hacer
+
+### Modelar
+
+- Piezas reutilizables para cabeza, mandíbula, orejas, nariz, cuello, manos, zapatos, mechones de cabello, ropa por capas, alas, colas, cuernos, garras y accesorios.
+- Humanoides siempre en T-Pose, con un esqueleto común adaptado a las proporciones de cada personaje.
+- `trim` quita los triángulos que nunca se ven en ninguna animación ni pose de prueba.
+
+| Personaje | Triángulos | Huesos |
+|---|---|---|
+| `sushi_ben` | 2902 | 36 |
+| `kai` | 1601 | 20 |
+| `ember` | 2988 | 32 |
+
+![Vistas de ember](examples/ember/review/other_views.png)
+
+### Pintar
+
+- Texturas de colores planos con sombras pintadas y materiales sin iluminación (unlit).
+- Dos acabados: ilustración limpia o pixel art. Cada personaje usa uno solo, también en la cara.
+
+### Expresar y hablar
+
+- Ojos y boca en planos separados, que se controlan por su cuenta.
+- 8 expresiones de ojos, 12 bocas y 10 estados de ánimo que las combinan.
+- La boca se mueve a partir de un texto en español o inglés, o al ritmo de una grabación de ese texto.
+
+![Expresiones de ember en pixel art](examples/ember/review/expressions.png)
+
+### Animar
+
+- 12 animaciones que sirven para cualquier humanoide: `idle`, `walk`, `run`, `wave`, `talk`, `point`, `cheer`, `think`, `no`, `nod`, `bow` y `sit`.
+- Movimiento secundario (spring bones y jiggle) en cabello, orejas, colas, busto, glúteos, ropa y accesorios. Se ajustan la rigidez, la elasticidad, la amortiguación, la gravedad y el límite.
+- Video vertical, cuadrado u horizontal, con fondo de color o transparente.
+- Un [reproductor para three.js](web/lowpoly-character.js), con sombreado toon opcional.
+
+![Poses de prueba de sushi_ben](examples/sushi_ben/review/poses.png)
+
+### Revisar antes de entregar
+
+- Más de 20 comprobaciones medidas por personaje: parecido de la silueta, barbilla ancha, ropa atravesada o estirada, piezas flotando, pies hundidos en el suelo, triángulos inútiles, píxeles de distinto tamaño o un `.glb` que no se mueve igual que el modelo, entre otras.
+- Además, el agente debe mirar los renders y escribir su veredicto. `finish` se niega a entregar mientras falte algo.
+
+## Instalación
+
+### Herramienta de línea de comandos
 
 ```bash
-pip install -e ".[blender]"      # the CLI; bpy needs the Python version of the current Blender release
+git clone https://github.com/Tolgrim-arch/LowpolyTools
+cd LowpolyTools
+pip install -e ".[blender]"
+lowpolytools list
 ```
 
-| Agent | Command |
+- `bpy` es Blender como módulo de Python, y cada versión exige una versión concreta de Python. Se ha probado `bpy` 5.3.1 con Python 3.13.
+- Para crear videos hace falta tener instalado `ffmpeg`.
+
+### Plugin para agentes
+
+| Agente | Cómo |
 |---|---|
 | Claude Code | `/plugin install lowpolytools --marketplace Tolgrim-arch/LowpolyTools` |
 | Gemini CLI | `gemini extensions install https://github.com/Tolgrim-arch/LowpolyTools` |
-| Codex | open the repository: it reads `AGENTS.md` and `.agents/plugins/marketplace.json` |
+| Codex | Abrir el repositorio: lee `AGENTS.md` y `.agents/plugins/marketplace.json` |
 
-These read the default branch, so they work once this version is merged. Installing from a local folder has been tested in the three of them; installing from the GitHub address has not, because it needs the merge.
+El plugin aporta las SKILLS. La herramienta de línea de comandos se instala aparte, como se indica arriba.
 
-## Use
+## Uso
+
+### Pedírselo a un agente
+
+> Recrea el personaje de esta imagen con LowpolyTools.
+
+### Usar un personaje que ya existe
 
 ```bash
-lowpolytools palette reference.jpg                         # flat colours and their saturation
-lowpolytools trace reference.jpg --box 0,0,400,600        # enlarged crop with a pixel grid, and the outline by rows
-lowpolytools review sushi_ben --reference reference.jpg   # renders next to the reference, opens a review
-lowpolytools look ember --pose wave@0.4 --zoom 3         # one quick render: any view, clip, moment or test pose
-lowpolytools status sushi_ben                             # what still stops delivery
-lowpolytools finish sushi_ben                             # GLB, .blend and expressions.json, only if the review passed
-lowpolytools trim kai                                     # leave out faces that are never seen
-lowpolytools springs sushi_ben                            # how hair, cloth and soft parts swing
-lowpolytools clips                                        # idle, walk, run, wave, talk, point, cheer, think, no, nod, bow, sit
-lowpolytools animate kai --clip wave,talk --say "¡Hola!" --out kai.mov   # transparent video, speaking
+# Video con fondo transparente: saluda y luego habla
+lowpolytools animate kai --clip wave,talk --say "¡Hola! Bienvenidos" --out kai.mov
+
+# Video vertical con fondo de color y tu propia grabación
+lowpolytools animate ember --clip talk --say "Texto de la grabación" --audio voz.wav --background "#dfe6ea" --out ember.mp4
 ```
 
-## Contents
+Los modelos entregados están en [`examples/`](examples).
 
-- `skills/lowpoly-character`: how to build a character. `skills/lowpoly-animation`: rig, clips, speech and video. `skills/lowpoly-review`: how to judge it.
-- `lowpolytools/`: body, hair and clothing pieces (`kit`), painting, expressions, skeleton and weights (`rig`), clips (`motion`), speech, video (`animate`), Blender export and the review gate.
-- `lowpolytools/characters/`: `sushi_ben`, traced from a picture; `kai`, designed from words; and `ember`, pixel-art textures, wings and tail, traced from two pictures of a model by PolinaDev (character of Bibcher; the design belongs to its authors). Results in `examples/`.
-- `web/lowpoly-character.js`: plays a delivered character in three.js, frame by frame, with optional toon light.
-- `docs/friction.md`: problems met while making characters, and what changed in the tool.
-- `docs/research/external-repos.md`: what was learned from other projects.
+### Crear un personaje
+
+```bash
+lowpolytools palette referencia.jpg                          # colores planos principales
+lowpolytools trace referencia.jpg --box 0,0,400,600          # recorte ampliado con cuadrícula y contorno por filas
+lowpolytools look kai --pose wave@0.4 --view front,face      # render rápido de cualquier vista, pose o momento
+lowpolytools trim kai                                        # quita las caras que nunca se ven
+lowpolytools springs sushi_ben                               # cuánto se mueven cabello, ropa y partes blandas
+lowpolytools review sushi_ben --reference referencia.jpg     # renderiza, mide y abre la revisión
+lowpolytools status sushi_ben                                # qué impide todavía la entrega
+lowpolytools finish sushi_ben                                # entrega .glb, .blend y expressions.json
+```
+
+`lowpolytools clips` muestra las animaciones, y `lowpolytools COMANDO -h` las opciones de cada comando. La guía completa para crear un personaje está en [`skills/lowpoly-character`](skills/lowpoly-character/SKILL.md).
+
+## Evolución
+
+El mismo personaje en el primer intento y ahora:
+
+![sushi_ben en el primer intento, a la izquierda, y en la versión actual, a la derecha](docs/images/antes_despues.png)
+
+| | Primer intento | 0.6.0 |
+|---|---|---|
+| Construcción | Primitivas unidas | Formas trazadas sobre la referencia |
+| Esqueleto y animaciones | Ninguno | Esqueleto humanoide y 12 animaciones |
+| Expresiones | Una cara fija | 8 ojos, 12 bocas y 10 estados de ánimo |
+| Habla y video | No | Sí |
+| Movimiento secundario | No | Sí |
+| Control de calidad | No | Obligatorio para entregar |
+| Personajes | 1 | 3 |
+
+| Versión | Qué aportó |
+|---|---|
+| Primer intento | Un `sushi_ben` hecho con primitivas, sin esqueleto ni expresiones. Se descartó por no parecerse a la referencia. |
+| 0.2 | Motor nuevo sobre Blender, texturas pintadas, ojos y boca en planos separados, revisión obligatoria y plugin para tres agentes. |
+| 0.3 | Esqueleto, 11 animaciones, habla, video, reproductor web y piezas reutilizables. `kai` se construyó solo con ellas. |
+| 0.4 | Limpieza de triángulos, poses de prueba, animación de sentarse, estados de ánimo y ropa por capas que no se atraviesa. |
+| 0.4.1 | Mandíbulas y barbillas más finas, orejas con forma real, y ambas cosas medidas en la revisión. |
+| 0.5 | Movimiento secundario ajustable: spring bones y jiggle. |
+| 0.6 | Pixel art en texturas y cara, varias imágenes de referencia, alas, colas, cuernos y garras, `look`, y ojos y boca que siguen la forma de la cabeza. `ember` fue la prueba. |
+
+Cada personaje sirve para encontrar fallos de la herramienta. Todos quedan anotados, con su causa y su solución, en el [registro de fricciones](docs/friction.md) (en inglés).
+
+## Qué falta por probar
+
+- **Instalar el plugin desde GitHub** en Claude Code, Gemini CLI y Codex. Solo se ha probado desde una carpeta local.
+- **Que Gemini o Codex creen un personaje por su cuenta.** Los tres ejemplos los hizo Claude.
+- **Pruebas automáticas en GitHub.** Hay 29 pruebas, pero se ejecutan a mano con `python -m unittest discover tests`.
+- **Diferencias conocidas de `ember`** con su referencia: el pecho es más plano, los cuernos más verticales y las alas no tienen el borde dentado.
+
+## Contenido del repositorio
+
+| Ruta | Qué contiene |
+|---|---|
+| [`lowpolytools/`](lowpolytools) | El código de la herramienta. Los personajes están en `lowpolytools/characters/`. |
+| [`skills/`](skills) | Guías para los agentes: crear, animar y revisar personajes. |
+| [`examples/`](examples) | Los personajes entregados y las imágenes de su revisión. |
+| [`web/`](web) | El reproductor para three.js. |
+| [`docs/friction.md`](docs/friction.md) | Problemas encontrados y qué cambió en la herramienta. |
+| [`docs/research/`](docs/research/external-repos.md) | Qué se aprendió de otros proyectos. |
+
+## Créditos y licencia
+
+- `ember` se basa en un modelo de PolinaDev, personaje de Bibcher. El diseño pertenece a sus autores.
+- `sushi_ben` recrea un personaje a partir de una imagen de referencia. El diseño pertenece a sus autores.
+- El código se publica con la licencia [GPL-2.0](LICENSE).

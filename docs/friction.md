@@ -4,6 +4,8 @@ What went wrong while making characters, and what changed in LowpolyTools so tha
 
 | Friction | Cause | Change in the tool |
 |---|---|---|
+| The README did not say what the tool could do, and nobody noticed (reported by the user) | Nothing tied it to the code | Rewritten in Spanish; a test fails when it misses the version, a command, a clip or a character, or has a broken link |
+| `trace` left a crop of the private reference in the repository folder, one `git add` away from being public | It writes `trace.png` where it is run | `.gitignore` leaves out `trace`, `look` and `compare` images at the root |
 | Eyes, brows and mouth with smooth vector edges over a pixel-art face: dirty and inconsistent (rejected by the user) | `FaceDrawing` only drew smooth shapes, and the review judged texture and expressions apart | `PixelFace`: every expression dot by dot on the face's own grid; `one_pixel_size` fails a character that mixes finishes or dot sizes |
 | Mouth and eyes hung in the air beyond the cheek when the head turned, on all three characters | The planes were grids of their own over a faceted head: they either sank into it or, pushed out, floated up to 10% of the face away | `Face.plane` cuts the head's own facets, so both bend at the same places; `drawing_on_the_skin` measures sinking and floating |
 | Eyes, brows and mouth were bitten by the skin, seen only in a large render | A grid follows the round shape, not the facets | The same |
