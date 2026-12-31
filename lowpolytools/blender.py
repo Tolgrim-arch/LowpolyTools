@@ -10,7 +10,7 @@ import bpy
 from mathutils import Matrix, Quaternion, Vector
 
 from . import expressions
-from .motion import CLIPS, sway_angles
+from .motion import CLIPS, TEST_POSES, clips_for, sway_angles
 
 FPS = 24
 
@@ -24,8 +24,11 @@ VIEWS = {
     "face": (0, 0, 2.2, -.09, 2.39),
     "face_three_quarter": (35, 5, None, .30, 2.0),
     "head": (0, 0, 2.2, .46, 1.55),
+    "head_three_quarter": (35, 5, None, .5, 1.7),
+    "head_side": (90, 0, None, .5, 1.7),
+    "head_back": (150, 5, None, .5, 1.7),
 }
-CLOSE_UPS = {"face", "face_three_quarter", "head"}
+CLOSE_UPS = {v for v in VIEWS if v.startswith(("face", "head"))}
 
 
 def material(name: str, image_path: Path, alpha: bool, pixel: int = 1):
@@ -144,14 +147,19 @@ def apply_pose(rig, skeleton, clip, t: float) -> None:
         if spec.clear:
             # Only what the pose adds counts: at rest the cloth hangs where it was modelled.
             need = {way: [min(max(0, _clear_of_leg(skeleton, placed, spec, spin[bone], side, way)
-                              - _clear_of_leg(skeleton, None, spec, Quaternion(), side, way)), math.radians(48)) for side in
+                              - _clear_of_leg(skeleton, None, spec, Quaternion(), side, way)), math.radians(78)) for side in
                           (bone[-1], "l" if bone[-1] == "r" else "r")] for way in (1, -1)}
-            # The cloth is one piece: a leg also lifts the panel beside it, and drags the opposite one along.
-            way = 1 if spec.clear == "back" else -1
-            own, dragged = max(need[way][0], .85 * need[way][1]), max(need[-way])
-            if spec.clear == "front":
-                own -= .6 * dragged
-            spin[bone] = Quaternion((1, 0, 0), own * way) @ spin[bone]
+            # The cloth is one piece: a leg also lifts the panel beside it, and drags the front ones along.
+            floor = lambda way: _clear_of_floor(skeleton, placed, spec, spin[bone], way) if clip.grounded else 0
+            if spec.clear == "back":
+                swing = max(need[1][0], .85 * need[1][1], floor(1))
+            elif _covers_legs(skeleton, spec):
+                swing = -max(need[-1][0], .85 * need[-1][1], floor(-1))
+            else:   # an open coat: its fronts hang outside the legs and fall back with the rest
+                swing = max(.6 * max(need[1]), floor(1), 0)
+            spin[bone] = Quaternion((1, 0, 0), swing) @ spin[bone]
+        elif spec.sway and spec.tail[2] < sum(e[2] for e in (skeleton.bones["head"].head, skeleton.bones["head"].tail)) / 2:
+            spin[bone] = _off_the_body(skeleton, placed, spec, spin[bone])
         around = Matrix.Translation(spec.head) @ spin[bone].to_matrix().to_4x4() @ Matrix.Translation(-Vector(spec.head))
         placed[bone] = (placed[spec.parent] if spec.parent else Matrix()) @ around
     soles = []
@@ -184,6 +192,38 @@ def apply_blend(rig, skeleton, clips, plan: list[tuple[float, str]], t: float, f
         bone.location = bone.location.lerp(at, k)
 
 
+def _covers_legs(skeleton, spec) -> bool:
+    """A front panel in front of the legs, as in a skirt, rather than at their sides."""
+    leg = skeleton.bones["upper_leg_r"]
+    return abs(spec.tail[0]) < abs(leg.head[0]) + .22 * (leg.head[2] - leg.tail[2])
+
+
+def _off_the_body(skeleton, placed, spec, spin) -> Quaternion:
+    """Swing long hair outwards until its tip is a little farther from the torso than it was modelled."""
+    chest = placed["chest"].inverted()
+    facing = (chest @ placed["head"]).to_3x3() @ Vector((0, math.copysign(1, spec.tail[1]), 0))
+    out = Vector((facing.x, facing.y, 0)).normalized()
+    axis = (placed[spec.parent].inverted() @ placed["chest"]).to_3x3() @ Vector((0, 0, -1)).cross(out)
+    hang = Vector(spec.tail) - Vector(spec.head)
+    for degrees in range(0, 91, 2):
+        turned = Quaternion(axis, math.radians(degrees)) @ spin
+        tip = chest @ placed[spec.parent] @ (Vector(spec.head) + turned @ hang)
+        if tip.dot(out) >= 1.08 * abs(spec.tail[1]):
+            return turned
+    return spin
+
+
+def _clear_of_floor(skeleton, placed, spec, spin, way: int) -> float:
+    """Swing that lays a long coat on the floor instead of through it when the character sits or squats."""
+    floor = min((placed[f"foot_{s}"] @ Vector(p)).z for s in "rl" for p in skeleton.soles[s])
+    above = (placed[spec.parent] @ Vector(spec.head)).z - floor
+    hang = placed[spec.parent].to_3x3() @ (spin @ (Vector(spec.tail) - Vector(spec.head)))
+    length = math.hypot(hang.y, hang.z) * 1.12
+    if above >= length:
+        return -math.pi
+    return math.acos(max(above, 0) / length) - math.atan2(way * hang.y, -hang.z)
+
+
 def _clear_of_leg(skeleton, placed, spec, spin, side: str, sign: int) -> float:
     """Extra swing about X, in radians, that keeps a cloth panel in front of, or behind, one leg."""
     thigh, shin = skeleton.bones[f"upper_leg_{side}"], skeleton.bones[f"lower_leg_{side}"]
@@ -194,14 +234,18 @@ def _clear_of_leg(skeleton, placed, spec, spin, side: str, sign: int) -> float:
     tip = root + spin @ (Vector(spec.tail) - root)
     length, need = (tip - root).length, 0.0
     lean = lambda p: math.atan2(sign * (p.y - root.y), root.z - p.z)
-    margin = .07 * length
-    for a, b in ((hip, knee), (knee, ankle)):
-        for i in range(1, 7):
-            p = a.lerp(b, i / 6)
-            p.y += sign * margin
-            down = math.hypot(p.y - root.y, p.z - root.z)
-            if p.z < root.z and .2 * length < down < length * 1.12:
-                need = max(need, lean(p) - lean(tip))
+    margin = .10 * length
+    # A panel made of two bones must also clear what its lower half will meet.
+    reach = length + sum(math.dist(b.head, b.tail) for b in skeleton.bones.values()
+                         if b.clear and math.dist(b.head, spec.tail) < 1e-6)
+    points = [a.lerp(b, i / 6) for a, b in ((hip, knee), (knee, ankle)) for i in range(1, 7)]
+    sole = (to_parent @ placed[f"foot_{side}"]) if placed else Matrix()
+    points += [sole @ Vector(p) for p in skeleton.soles[side]]
+    for p in points:
+        p.y += sign * margin
+        down = math.hypot(p.y - root.y, p.z - root.z)
+        if p.z < root.z and .2 * length < down < reach * 1.12:
+            need = max(need, lean(p) - lean(tip))
     return need
 
 
@@ -212,23 +256,32 @@ def _open_arm(skeleton, spin, side: str) -> None:
         around = Matrix.Translation(spec.head) @ spin[bone].to_matrix().to_4x4() @ Matrix.Translation(-Vector(spec.head))
         return (place(spec.parent) if spec.parent else Matrix()) @ around
     head, original = skeleton.bones["head"], spin[f"upper_arm_{side}"]
+    bent = spin[f"lower_arm_{side}"]
     middle = place("head") @ ((Vector(head.head) + Vector(head.tail)) / 2)
     hand = skeleton.bones[f"hand_{side}"]
     sign, reach = 1 if side == "r" else -1, skeleton.head_radius + .25 * (Vector(hand.tail) - Vector(hand.head)).length
 
     def clear(degrees):
-        spin[f"upper_arm_{side}"] = Quaternion((0, 1, 0), math.radians(sign * degrees)) @ original
+        turn = math.radians(sign * degrees)
+        if low_hand:   # unbend the elbow until the hand is off the face
+            spin[f"lower_arm_{side}"] = Quaternion((0, 0, 1), turn) @ bent
+        else:
+            spin[f"upper_arm_{side}"] = Quaternion((0, 1, 0), turn) @ original
         arm = place(f"lower_arm_{side}")
         elbow, wrist = (arm @ Vector(p) for p in (skeleton.bones[f"lower_arm_{side}"].head, hand.head))
         tip = place(f"hand_{side}") @ Vector(hand.tail)
-        if tip.z < middle.z:   # a hand at the chin is there on purpose
-            return True
+        if tip.z < middle.z:   # a hand at the chin is there on purpose: keep it off the skin
+            return all((wrist.lerp(tip, i / 2) - middle).length > 1.0 * skeleton.head_radius for i in range(3))
         points = [elbow.lerp(wrist, i / 4) for i in range(5)] + [wrist.lerp(tip, i / 3) for i in range(1, 4)]
         return all((p - middle).length > reach for p in points)
 
+    low_hand = (place(f"hand_{side}") @ Vector(hand.tail)).z < middle.z
     if clear(0):
         return
     low, high = 0.0, 60.0
+    if not clear(high):
+        clear(0)
+        return
     for _ in range(7):
         half = (low + high) / 2
         low, high = (low, half) if clear(half) else (half, high)
@@ -273,6 +326,21 @@ def deformed(rig) -> dict[str, list[Vector]]:
     bpy.context.view_layer.update()
     graph = bpy.context.evaluated_depsgraph_get()
     return {o.name: [v.co.copy() for v in o.evaluated_get(graph).data.vertices] for o in rig.children}
+
+
+def sample_poses(rig, character, per_clip: int = 5) -> list[dict]:
+    """The rest pose, moments of every clip and the test poses, as {part: vertices}."""
+    rest_pose(rig)
+    out = [deformed(rig)]
+    for clip in clips_for(character).values():
+        for i in range(per_clip):
+            apply_pose(rig, character.SKELETON, clip, i / per_clip)
+            out.append(deformed(rig))
+    for clip in TEST_POSES.values():
+        apply_pose(rig, character.SKELETON, clip, 0)
+        out.append(deformed(rig))
+    rest_pose(rig)
+    return out
 
 
 def _box(points) -> tuple[float, ...]:
@@ -362,6 +430,29 @@ def render(view: str, character, path: Path, size=(700, 900), background=(.045, 
     scene.render.filepath = str(path)
     bpy.ops.render.render(write_still=True)
     return path
+
+
+def pixels(view: str, character, path: Path) -> bytes:
+    from PIL import Image
+    with Image.open(render(view, character, path, (450, 560), samples=4)) as im:
+        return im.convert("L").tobytes()
+
+
+def wires(image, view: str, character, rig):
+    """Draw the edges of the faces that look at the camera over a render of the same view."""
+    from bpy_extras.object_utils import world_to_camera_view
+    from PIL import ImageDraw
+    scene, cam = bpy.context.scene, bpy.data.objects["review_camera"]
+    bpy.context.view_layer.update()
+    draw, look = ImageDraw.Draw(image), cam.matrix_world.to_quaternion() @ Vector((0, 0, 1))
+    points = deformed(rig)
+    for obj in rig.children:
+        flat = [world_to_camera_view(scene, cam, p) for p in points[obj.name]]
+        flat = [(p.x * image.width, (1 - p.y) * image.height) for p in flat]
+        for face in obj.data.polygons:
+            if face.normal.dot(look) > .02:
+                draw.polygon([flat[i] for i in face.vertices], outline=(20, 200, 190))
+    return image
 
 
 def read_glb(path: Path) -> tuple[dict, bytes]:

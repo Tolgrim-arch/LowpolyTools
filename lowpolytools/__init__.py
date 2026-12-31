@@ -1,2 +1,2 @@
 """LowpolyTools: scripted low-poly anime characters, painted flat, for AI agents."""
-__version__ = "0.3.0"
+__version__ = "0.4.0"

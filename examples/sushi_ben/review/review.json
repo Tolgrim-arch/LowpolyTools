@@ -1,13 +1,16 @@
 {
   "character": "sushi_ben",
-  "fingerprint": "7612df93c146833cdf2f792a62b87821a70cac2bcb69fff77afcbe3070d99730",
+  "fingerprint": "65bd9529be4c4207be2a95af1bae1bd3242838ffd2b5ce54af51053e4d9db301",
   "reference": "sushi_ben.jpg",
   "brief": "",
   "sheets": [
     "compare.png",
     "other_views.png",
+    "head.png",
     "expressions.png",
     "speech.png",
+    "poses.png",
+    "wires.png",
     "clips_1.png",
     "clips_2.png",
     "clips_3.png"
@@ -15,7 +18,7 @@
   "measured": {
     "triangles": {
       "pass": true,
-      "detail": "2797 of 3000"
+      "detail": "2831 of 3000"
     },
     "feet_on_floor": {
       "pass": true,
@@ -35,7 +38,19 @@
     },
     "skin": {
       "pass": true,
-      "detail": "28 bones, every vertex weighted"
+      "detail": "32 bones, every vertex weighted"
+    },
+    "no_folds": {
+      "pass": true,
+      "detail": "every surface unfolds"
+    },
+    "t_pose": {
+      "pass": true,
+      "detail": "arms level, legs vertical, sides mirrored"
+    },
+    "expressions_differ": {
+      "pass": true,
+      "detail": "8 eyes and 12 mouths, all distinct"
     },
     "silhouette_match": {
       "pass": true,
@@ -47,11 +62,19 @@
     },
     "stretch": {
       "pass": true,
-      "detail": "worst edge x2.90, 97% of its limit: COAT in run frame 1"
+      "detail": "worst edge x2.17, 98% of its limit: LAPEL_R in arms_up frame 0"
     },
     "no_jumps": {
       "pass": true,
       "detail": "fastest point 18% of the height per frame: SHOE_L in run frame 6"
+    },
+    "no_clashes": {
+      "pass": true,
+      "detail": "arms clear each other and the head, and legs and hair clear the clothes, in every clip"
+    },
+    "triangles_earn_their_place": {
+      "pass": true,
+      "detail": "104 of 2831 could go: COAT 0 never seen, 48 on straight surfaces; HAIR_TAIL 0 never seen, 12 on straight surfaces; EYES 0 never seen, 12 on straight surfaces; HAIR_LOCK_L 0 never seen, 8 on straight surfaces"
     },
     "unlit_materials": {
       "pass": true,
@@ -59,11 +82,11 @@
     },
     "glb_matches_model": {
       "pass": true,
-      "detail": "2797 triangles in the GLB, 2797 in the model"
+      "detail": "2831 triangles in the GLB, 2831 in the model"
     },
     "clips_in_glb": {
       "pass": true,
-      "detail": "11 clips"
+      "detail": "12 clips"
     },
     "glb_plays_the_same": {
       "pass": true,
@@ -77,9 +100,14 @@
       "note": "Compared front and three-quarter with the reference: same outline of coat, cuffs, ponytail. Ours is slightly wider at the hem."
     },
     "head_shape": {
-      "question": "Jaw, chin and forehead have the reference's shape. It is not a ball.",
+      "question": "In head.png, jaw, chin, forehead and nose hold from the front, three-quarter, side and back. Not a ball or a box.",
       "verdict": "pass",
-      "note": "Narrow chin and flat front match the close-up. The jaw is a little wider than in the reference."
+      "note": "Narrow chin, flat front, small nose in profile and a covered nape. The jaw is a little wider than in the reference."
+    },
+    "ears": {
+      "question": "Ears have a rim and a hollow, sit between eyes and mouth, and join the head without gaps.",
+      "verdict": "pass",
+      "note": "Rim and hollow show in side and three-quarter views, tucked under the hair as in the reference."
     },
     "hair": {
       "question": "Hair is built from blocks and triangular locks with sharp tips, placed as in the reference.",
@@ -114,22 +142,32 @@
     "expressions": {
       "question": "Every eye and mouth cell reads as its name and fits the face.",
       "verdict": "pass",
-      "note": "Looked at the eight cells: each eye and mouth reads as its name, brows differ between them."
+      "note": "Ten moods and the vowels: brows and lids change; the fringe covers part of one brow, as in the reference."
     },
     "side_back": {
       "question": "Side and back hold up: no holes, no parts showing through, nothing floating.",
       "verdict": "pass",
-      "note": "Side and back sheets show no cracks or holes; the faint lines on the coat edges are gone."
+      "note": "Side and back sheets show no holes. With arms down, small brown lapel edges are still visible at the shoulder from behind."
+    },
+    "topology": {
+      "question": "In wires.png, points sit where the outline turns or a joint bends, and nowhere else.",
+      "verdict": "pass",
+      "note": "Rings follow joints, waist and hems. 48 triangles of the coat are on straight stretches, kept because the cloth bends there."
+    },
+    "test_poses": {
+      "question": "In poses.png, shoulders, elbows, hips and knees hold at the extremes, and clothes follow.",
+      "verdict": "pass",
+      "note": "Arms up, squat, kick, twist and sit hold. Lapels are at 98% of the stretch limit with arms up. Seated coat folds on the floor."
     },
     "deformation": {
       "question": "In every clip, joints bend without collapsing and no part comes through another.",
       "verdict": "pass",
-      "note": "Looked at the 11 clips: coat opens for the back leg, sleeves stay whole. When thinking, the wide cuffs touch."
+      "note": "All 12 clips: legs stay inside the coat, the ponytail stays off the back, and no shirt shows from behind."
     },
     "motion": {
       "question": "Each clip reads as its name at a glance, with weight, and hair and cloth follow.",
       "verdict": "pass",
-      "note": "Walk, run, wave, point, cheer, think and bow are recognisable without the label; coat and ponytail follow."
+      "note": "Walk, run, wave, point, cheer, think, sit and bow read without the label; coat and ponytail follow."
     },
     "speech": {
       "question": "In the speech strip the mouth opens on vowels, closes on m, b, p and pauses, and fits the face.",

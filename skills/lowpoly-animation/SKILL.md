@@ -13,7 +13,7 @@ Every character built with `Skeleton.humanoid()` plays the same clips. Do not an
 2. Give each `Part` a `skin`:
    - rigid part: one bone, `"head"`. Shoes must be `foot_r`, because their soles keep every clip on the floor.
    - limb or garment that bends: the bones in order, `"upper_arm_r>lower_arm_r"`, `"hips>upper_leg_r"`.
-   - skirt or coat: `rig.panels(...)`.
+   - skirt or coat: `rig.panels(...)`. If it reaches the knee, give it two bones per panel (`knee=`), so that it folds when the character sits.
 3. Hair, tails and coats: `SKELETON.chain(...)` or `.add(..., sway=.5)`. They trail behind and hang by themselves. For a coat, add `clear="back"` or `clear="front"` so that legs push the cloth instead of coming through it.
 
 ## A new clip
@@ -29,6 +29,7 @@ lowpolytools animate NAME --clip wave,talk --say "¡Hola! Bienvenido." --audio v
 
 - `.mov` and `.webm` are transparent, ready to lay over a background. `.mp4` needs `--background '#dfe6ea'`.
 - `--say` moves the mouth. With `--audio`, the recording sets the timing: its text must be what it says. This follows loudness and spelling, not real phonemes, so check long sentences.
+- `expressions.json` lists `moods` (joy, angry, sad, wink...): pairs of eyes and mouth that work together.
 - Blinks are added alone. A `.json` with the timing is written next to the video.
 - Try it first with `--size 270x480`.
 
@@ -36,4 +37,4 @@ For editors that render web pages, use `web/lowpoly-character.js` with the deliv
 
 ## Check
 
-Run the `lowpoly-review` skill. It plays all clips and fails on feet through the floor, stretched parts, jumps, or a GLB that moves differently from the model. Then look at the `clips_N.png` sheets: a program does not notice an arm through a body or a wave that looks like a salute.
+Run the `lowpoly-review` skill. It plays all clips and fails on feet or cloth through the floor, stretched parts, jumps, arms through each other or the head, legs through a coat, long hair through the back, or a GLB that moves differently from the model. Then look at the `clips_N.png` sheets: a program does not notice an arm through a body or a wave that looks like a salute.

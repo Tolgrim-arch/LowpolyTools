@@ -16,6 +16,7 @@ from lowpolytools.__main__ import expression_table, load, names
 from lowpolytools.geometry import Part, normal
 from lowpolytools.motion import CLIPS
 from lowpolytools.reference import silhouette_match
+from lowpolytools.topology import folds, model, spare_points
 from lowpolytools.review import VISUAL, blockers, fingerprint, measure
 
 
@@ -87,11 +88,27 @@ class Reference(unittest.TestCase):
         self.assertLess(silhouette_match(figure((200, 200), tall), figure((200, 200), wide)), .3)
 
 
+class Topology(unittest.TestCase):
+    def tube(self, heights):
+        rings = [[(x * .1, y * .1, z) for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for z in heights]
+        return Part("P", skin="a").loft(rings, lambda pts, n: [(.5, .5)] * len(pts))
+
+    def test_a_ring_on_a_straight_stretch_is_spare_unless_a_joint_uses_it(self):
+        part = self.tube((0, .5, 1))
+        self.assertEqual(sorted(spare_points(part, [{"a": 1}] * 12, 1)), [4, 5, 6, 7])
+        joint = [{"a": 1}] * 8 + [{"b": 1}] * 4
+        self.assertEqual(spare_points(part, joint, 1), [])
+
+    def test_rings_in_the_wrong_order_count_as_folds(self):
+        self.assertEqual(folds(self.tube((0, .5, 1)), 1), 0)
+        self.assertGreater(folds(self.tube((0, 1, .5)), 1), 0)
+
+
 class Characters(unittest.TestCase):
     def test_every_character_passes_the_measured_checks(self):
         for name in names():
             character = load(name)
-            for check, result in measure(character, *character.build()).items():
+            for check, result in measure(character, *model(character)).items():
                 self.assertTrue(result["pass"], f"{name}: {check}: {result['detail']}")
 
 

@@ -54,7 +54,6 @@ def build():
     face = body.region((180, 20, 340, 180), (0, 0, 200, 200), C["skin"])
     face.poly([(0, 0), (200, 0), (200, 78), (168, 92), (150, 76), (120, 94), (96, 78), (70, 94), (44, 78), (24, 92), (0, 78)],
               C["skin_mid"])                                                  # shadow of the fringe
-    face.poly([(96, 151), (104, 151), (100, 155)], C["skin_mid"])             # nose
     front = body.region((180, 200, 500, 500), (-.2, .96, .2, .40), C["hoodie"])
     front.poly([(-.2, .47), (.2, .47), (.2, .40), (-.2, .40)], C["hoodie_dark"])                        # hem
     front.poly([(-.2, .66), (-.13, .62), (-.12, .47), (-.2, .47)], C["hoodie_dark"])                    # side shadow
@@ -66,8 +65,8 @@ def build():
     faces, home = DRAWING.atlases()
 
     head = FACE.mesh(face.project(unh, p["skin"]), p["skin_mid"], p["hair_dark"])
-    ear = Part("EAR_R", skin="head").slab([h(190, 118, .02), h(214, 112, .0), h(212, 140, .0), h(192, 152, .02)], .05,
-                                          p["skin_mid"], p["skin"])
+    kit.nose(head, FACE, 100, 152, 17, p["skin"], p["skin_mid"])
+    ear = kit.ear(Part("EAR_R", skin="head"), (.236, -.005, 1.090), .145, p["skin"], p["skin_mid"])
     parts = [head, FACE.plane("EYES", home["eyes"], .008, 8, 3), FACE.plane("MOUTH", home["mouth"], .007, 4, 3),
              *kit.pair(ear)]
 
@@ -86,7 +85,10 @@ def build():
         lock((s * .160, .17, 1.16), (s * .255, .30, 1.04), .080, .065)
         lock((s * .105, .02, 1.44), (s * .190, .10, 1.60), .080, .070)
     lock((0, .19, 1.32), (0, .37, 1.30), .100, .085)
-    lock((0, .20, 1.13), (0, .30, .98), .095, .060)
+    for s in (-1, 1):
+        lock((s * .085, .205, 1.250), (s * .150, .330, 1.130), .080, .065)
+    for x, tip, low in ((0, 0, .965), (-.095, -.120, .985), (.095, .120, .985)):                        # nape
+        lock((x, .200, 1.13), (tip, .275, low), .070, .050)
     tuft = kit.spike(Part("HAIR_TUFT", skin="tuft"), (0, -.02, 1.43), (.03, .12, 1.63), .085, .075, p["hair"], p["hair_dark"])
 
     torso = kit.limb(Part("HOODIE", skin="hips>spine>chest"), [

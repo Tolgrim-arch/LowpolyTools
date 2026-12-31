@@ -2,6 +2,7 @@
 
   list                                   characters in the package
   review NAME --reference IMAGE          render next to the reference and open a review (needs bpy)
+  trim NAME                              drop faces that are never seen in any clip or test pose
   status NAME                            what still stops delivery
   finish NAME                            deliver GLB, .blend and expressions; refuses until the review passes
   animate NAME --clip talk --say "Hola"  video of the character for editing (transparent with --out x.mov or x.webm)
@@ -19,7 +20,7 @@ import pkgutil
 import sys
 from pathlib import Path
 
-from . import characters
+from . import characters, topology
 from .review import blockers, fingerprint
 
 
@@ -38,6 +39,7 @@ def expression_table(character) -> dict:
     from . import expressions as e
     eyes, mouth = character.DRAWING.default
     return {"default": {"EYES": eyes, "MOUTH": mouth},
+            "moods": e.MOODS,
             "EYES": {n: e.offset("EYES", n, eyes) for n in e.EYES},
             "MOUTH": {n: e.offset("MOUTH", n, mouth) for n in e.MOUTHS}}
 
@@ -47,7 +49,7 @@ def main(argv=None) -> int:
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("list")
-    for cmd in ("review", "status", "finish"):
+    for cmd in ("trim", "review", "status", "finish"):
         q = sub.add_parser(cmd)
         q.add_argument("name")
         q.add_argument("--dir", type=Path, default=Path("output"), help="working folder (default: output)")
@@ -91,6 +93,23 @@ def main(argv=None) -> int:
         return animate.run(load(a.name), a)
 
     character, folder = load(a.name), a.dir / a.name
+    if a.cmd == "trim":
+        from . import blender
+        parts, atlases = character.build()
+        rig = blender.load(character, parts, atlases, folder / "textures")
+        views = ("front", "side", "back", "three_quarter")
+        seen = lambda tag: [blender.pixels(v, character, folder / f"{tag}.png") for v in views]
+        before = seen("trim")
+        saved = topology.trim(character, parts, blender.sample_poses(rig, character))
+        blender.load(character, *topology.model(character), folder / "textures")
+        changed = max(sum(abs(p - q) > 40 for p, q in zip(x, y)) / len(x) for x, y in zip(before, seen("trim")))
+        (folder / "trim.png").unlink()
+        if changed > .0005:
+            topology.untrim(character)
+            print(f"trimming would leave holes ({changed:.2%} of the picture changes): nothing was removed")
+            return 1
+        print(f"{saved} of {sum(p.triangles() for p in parts)} triangles are never seen: left out from now on")
+        return 0
     if a.cmd == "review":
         from .review import review
         if a.reference and not a.reference.is_file():
@@ -105,7 +124,7 @@ def main(argv=None) -> int:
     if not path.is_file():
         print(f"no review yet: run  lowpolytools review {a.name} --reference IMAGE")
         return 1
-    parts, atlases = character.build()
+    parts, atlases = topology.model(character)
     stops = blockers(json.loads(path.read_text(encoding="utf-8")), fingerprint(character, parts, atlases))
     if stops:
         print("not finished:\n  " + "\n  ".join(stops))

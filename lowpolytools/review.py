@@ -11,9 +11,11 @@ import hashlib
 import json
 from pathlib import Path
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageChops, ImageDraw
 
-from .motion import clips_for
+from . import topology
+from .expressions import EYES, MOODS, MOUTHS
+from .motion import TEST_POSES, clips_for
 
 SATURATION_LIMIT = 0.65
 MIN_NOTE = 25
@@ -27,7 +29,8 @@ SPEECH_SAMPLE = "Hola, bienvenido a un nuevo video."
 
 VISUAL = {
     "silhouette": "Outline, proportions and pose match the reference in every view shown.",
-    "head_shape": "Jaw, chin and forehead have the reference's shape. It is not a ball.",
+    "head_shape": "In head.png, jaw, chin, forehead and nose hold from the front, three-quarter, side and back. Not a ball or a box.",
+    "ears": "Ears have a rim and a hollow, sit between eyes and mouth, and join the head without gaps.",
     "hair": "Hair is built from blocks and triangular locks with sharp tips, placed as in the reference.",
     "face": "Eyes, brows and mouth have the reference's drawing and attitude, and do not stick out in profile.",
     "body": "Bust, waist, hips and legs have the reference's shape. No plain tubes.",
@@ -36,6 +39,8 @@ VISUAL = {
     "colours": "Colours match the reference: flat, soft, painted shadows with hard edges.",
     "expressions": "Every eye and mouth cell reads as its name and fits the face.",
     "side_back": "Side and back hold up: no holes, no parts showing through, nothing floating.",
+    "topology": "In wires.png, points sit where the outline turns or a joint bends, and nowhere else.",
+    "test_poses": "In poses.png, shoulders, elbows, hips and knees hold at the extremes, and clothes follow.",
     "deformation": "In every clip, joints bend without collapsing and no part comes through another.",
     "motion": "Each clip reads as its name at a glance, with weight, and hair and cloth follow.",
     "speech": "In the speech strip the mouth opens on vowels, closes on m, b, p and pauses, and fits the face.",
@@ -82,6 +87,12 @@ def measure(character, parts, atlases, gltf: dict | None = None) -> dict[str, di
     bad = [p.name for p in parts if any(not 0 <= c <= 1 for f in p.uvs for uv in f for c in uv)]
     add("uvs_in_atlas", not bad, f"outside: {bad}" if bad else "all inside")
     out.update(_measure_rig(character, parts))
+    folded = [f"{p.name} ({n})" for p in parts if (n := topology.folds(p, character.HEIGHT))]
+    add("no_folds", not folded, "surface doubles back in " + ", ".join(folded) if folded else "every surface unfolds")
+    out["t_pose"] = _measure_t_pose(character.SKELETON)
+    alike = _alike(character.DRAWING)
+    add("expressions_differ", not alike, "hard to tell apart: " + ", ".join(alike) if alike else
+        f"{len(EYES)} eyes and {len(MOUTHS)} mouths, all distinct")
     if gltf is not None:
         unlit = all("KHR_materials_unlit" in m.get("extensions", {}) for m in gltf["materials"])
         add("unlit_materials", unlit, f"{len(gltf['materials'])} materials")
@@ -91,6 +102,96 @@ def measure(character, parts, atlases, gltf: dict | None = None) -> dict[str, di
         missing = set(clips_for(character)) - clips
         add("clips_in_glb", not missing and gltf.get("skins"), f"missing: {sorted(missing)}" if missing else f"{len(clips)} clips")
     return out
+
+
+def _measure_t_pose(skeleton) -> dict:
+    """Arms level and straight, legs vertical, and both sides alike: what clips and other rigs expect."""
+    b, wrong = skeleton.bones, []
+    for name in ("upper_arm_r", "lower_arm_r", "hand_r"):
+        d = [q - p for p, q in zip(b[name].head, b[name].tail)]
+        if abs(d[2]) > .12 * d[0] or abs(d[1]) > .15 * d[0]:
+            wrong.append(f"{name} is not level")
+    for name in ("upper_leg_r", "lower_leg_r"):
+        d = [q - p for p, q in zip(b[name].head, b[name].tail)]
+        if abs(d[0]) > .12 * -d[2] or abs(d[1]) > .3 * -d[2]:
+            wrong.append(f"{name} is not vertical")
+    for name, bone in b.items():
+        if name.endswith("_r"):
+            other = b.get(name[:-1] + "l")
+            if other and max(abs(p + q if i == 0 else p - q) for i, (p, q) in enumerate(zip(bone.head, other.head))) > 1e-6:
+                wrong.append(f"{name} is not mirrored")
+    return {"pass": not wrong, "detail": "; ".join(wrong) or "arms level, legs vertical, sides mirrored"}
+
+
+def _alike(drawing, least: float = .004) -> list[str]:
+    """Pairs of cells whose drawings differ in too few pixels to be told apart in a video."""
+    from .expressions import EYE_CELL, EYE_COLUMNS, MOUTH_CELL, MOUTH_COLUMNS, _cell
+    atlases, _ = drawing.atlases()
+    out = []
+    for key, names, cell, columns in (("eyes", EYES, EYE_CELL, EYE_COLUMNS), ("mouth", MOUTHS, MOUTH_CELL, MOUTH_COLUMNS)):
+        small = atlases[key].image.resize(atlases[key].size, Image.BOX)
+        flat = Image.new("RGBA", small.size, (240, 210, 190, 255))
+        flat.alpha_composite(small)
+        cells = []
+        for name in names:
+            x, y = _cell(names, cell, columns, name)
+            cells.append(flat.crop((x, y, x + cell[0], y + cell[1])).convert("L"))
+        for i, a in enumerate(cells):
+            for j in range(i):
+                changed = sum(ImageChops.difference(a, cells[j]).histogram()[60:]) / (cell[0] * cell[1])
+                if changed < least:
+                    out.append(f"{names[j]}/{names[i]}")
+    return out
+
+
+def measure_clashes(character, rig, parts) -> dict:
+    """Arms through each other or the head, legs through loose cloth, and long hair through the torso, in every clip."""
+    from . import blender
+    from mathutils.bvhtree import BVHTree
+    side, legs, cloth, hair, torso = {"r": set(), "l": set()}, set(), set(), set(), set()
+    loose = {b for b, spec in character.SKELETON.bones.items() if spec.clear}
+    for part in parts:
+        main = {}
+        for w in character.SKELETON.weights(part):
+            for b, v in w.items():
+                main[b] = main.get(b, 0) + v
+        bone = max(main, key=main.get)
+        if bone[:-2] in ("lower_arm", "hand"):
+            side[bone[-1]].add(part.name)
+        if bone[:-2] in ("lower_leg", "foot", "upper_leg") and part.name.startswith(("LEG", "SHOE")):
+            legs.add(part.name)
+        if loose & set(main):
+            cloth.add(part.name)
+        spec = character.SKELETON.bones[bone]
+        if spec.sway and not spec.clear:
+            hair.add(part.name)
+        elif bone in ("chest", "spine", "hips") or loose & set(main):
+            torso.add(part.name)
+    faces, found = {p.name: p.faces for p in parts}, {}
+    under = getattr(character, "UNDER", ())   # clothes that nobody behind the character should see
+    names = side["r"] | side["l"] | {"HEAD"} | legs | cloth | hair | torso
+    blender.rest_pose(rig)
+    now = blender.deformed(rig)
+    trees = {n: BVHTree.FromPolygons(now[n], faces[n]) for n in names}
+    rest = {(a, b): len(trees[a].overlap(trees[b])) for a in hair for b in torso}   # locks may lie on the clothes
+    for name, clip in clips_for(character).items():
+        for i in range(8):
+            blender.apply_pose(rig, character.SKELETON, clip, i / 8)
+            now = blender.deformed(rig)
+            if under and i % 2 == 0:
+                for part, area in topology.seen_from_behind(now, parts, under, character.HEIGHT).items():
+                    if area > max(.5, found.get((part, "clothes"), (0, ""))[0]):
+                        found[part, "clothes"] = (area, f"{part} shows through the clothes over it in {name} {i}/8")
+            trees = {n: BVHTree.FromPolygons(now[n], faces[n]) for n in names}
+            pairs = [(a, b) for a in side["r"] for b in side["l"]] + [(a, "HEAD") for a in side["r"] | side["l"]]
+            pairs += [(a, b) for a in legs for b in cloth]
+            for a, b in pairs + list(rest):
+                n = len(trees[a].overlap(trees[b])) - rest.get((a, b), 0)
+                if n > found.get((a, b), (0, ""))[0]:
+                    found[a, b] = (n, f"{a} through {b} in {name} {i}/8 ({n})")
+    blender.rest_pose(rig)
+    worst = [t for _, t in sorted(found.values(), reverse=True)]
+    return {"pass": not worst, "detail": "; ".join(worst[:3]) or "arms clear each other and the head, and legs and hair clear the clothes, in every clip"}
 
 
 def _measure_rig(character, parts) -> dict[str, dict]:
@@ -122,7 +223,7 @@ def measure_motion(character, rig, parts) -> dict[str, dict]:
     loose = {b for b, spec in character.SKELETON.bones.items() if spec.sway}
     cloth = {p.name for p in parts if any(loose & set(w) for w in character.SKELETON.weights(p))}
     sink, stretch, step = (0.0, ""), (0.0, "", ""), (0.0, "")
-    for name, clip in clips_for(character).items():
+    for name, clip in {**clips_for(character), **TEST_POSES}.items():
         frames, before = round(clip.seconds * blender.FPS), None
         every = max(1, frames // 16)
         for f in range(0, frames + 1, every):
@@ -184,7 +285,7 @@ def sheet(images: list[tuple[str, Image.Image]], path: Path, height: int = 900) 
 def review(character, folder: Path, reference: Path | None, brief: str = "") -> dict:
     from . import blender, expressions, reference as ref_tools, speech
 
-    parts, atlases = character.build()
+    parts, atlases = topology.model(character)
     folder.mkdir(parents=True, exist_ok=True)
     rig = blender.load(character, parts, atlases, folder / "textures")
     scratch = folder / "scratch.png"
@@ -194,7 +295,7 @@ def review(character, folder: Path, reference: Path | None, brief: str = "") -> 
             return im.convert("RGB")
 
     sizes = {"front": (900, 900), "face": (360, 900), "back": (900, 900)}
-    shots = {view: shot(view, sizes.get(view, (640, 900))) for view in blender.VIEWS if view != "head"}
+    shots = {view: shot(view, sizes.get(view, (640, 900))) for view in blender.VIEWS if not view.startswith("head")}
     sheets, match = [], {}
     if reference:
         ref = Image.open(reference).convert("RGB")
@@ -209,12 +310,17 @@ def review(character, folder: Path, reference: Path | None, brief: str = "") -> 
     rest = [v for v in shots if not reference or v not in dict(character.REFERENCE_VIEWS)]
     sheets.append(sheet([(v, shots[v]) for v in rest], folder / "other_views.png"))
 
-    tests = []
-    for i in range(max(len(expressions.EYES), len(expressions.MOUTHS))):
-        e, m = expressions.EYES[i % len(expressions.EYES)], expressions.MOUTHS[i % len(expressions.MOUTHS)]
-        blender.set_expression(character.NAME, character.DRAWING.default, e, m)
-        tests.append((f"{e} + {m}", shot("head", (300, 330))))
-    sheets.append(sheet(tests, folder / "expressions.png", 330))
+    sheets.append(sheet([(v, shot(v, (640, 640))) for v in blender.VIEWS if v.startswith("head")], folder / "head.png", 640))
+    rows = []
+    looks = [(f"{mood}: {e} + {m}", e, m) for mood, (e, m) in MOODS.items()]
+    looks += [(f"mouth {m}", character.DRAWING.default[0], m) for m in MOUTHS if m not in {m for _, m in MOODS.values()}]
+    for start in range(0, len(looks), 8):
+        tests = []
+        for label, e, m in looks[start:start + 8]:
+            blender.set_expression(character.NAME, character.DRAWING.default, e, m)
+            tests.append((label, shot("head", (300, 330))))
+        rows.append(sheet(tests, folder / f"look_{start}.png", 330))
+    sheets += stack(rows, folder, "expressions")
 
     track, seconds = speech.mouth_track(SPEECH_SAMPLE)
     picks = [i for i in range(1, len(track))][:14]
@@ -226,6 +332,19 @@ def review(character, folder: Path, reference: Path | None, brief: str = "") -> 
     blender.set_expression(character.NAME, character.DRAWING.default)
 
     rows = []
+    for view in ("front", "three_quarter"):
+        frames = []
+        for name, clip in {**TEST_POSES, "sit": clips_for(character)["sit"]}.items():
+            blender.apply_pose(rig, character.SKELETON, clip, 0)
+            frames.append((f"{name} {view}", shot(view, (420, 500), zoom=.8)))
+        rows.append(sheet(frames, folder / f"pose_{view}.png", 500))
+    sheets += stack(rows, folder, "poses")
+    blender.rest_pose(rig)
+    sheets.append(sheet([(v, blender.wires(shot(v, (900, 1100)), v, character, rig)) for v in ("front", "back")] +
+                        [(v, blender.wires(shot(v, (900, 1100)), v, character, rig)) for v in ("head_three_quarter", "head_side")],
+                        folder / "wires.png", 1100))
+
+    rows = []
     for name, clip in clips_for(character).items():
         frames = []
         for view in ("front", "side"):
@@ -233,7 +352,7 @@ def review(character, folder: Path, reference: Path | None, brief: str = "") -> 
                 blender.apply_pose(rig, character.SKELETON, clip, i / 5)
                 frames.append((f"{name} {view} {i}/5", shot(view, (240, 300), samples=3, zoom=.7)))
         rows.append(sheet(frames, folder / f"clip_{name}.png", 300))
-    sheets += stack(rows, folder)
+    sheets += stack(rows, folder, "clips")
     scratch.unlink()
 
     checks = measure(character, parts, atlases)
@@ -242,6 +361,11 @@ def review(character, folder: Path, reference: Path | None, brief: str = "") -> 
         checks["silhouette_match"] = {"pass": low >= SILHOUETTE_MATCH, "detail": ", ".join(
             f"{v} {m:.0%}" for v, m in match.items()) + f" (at least {SILHOUETTE_MATCH:.0%})"}
     checks.update(measure_motion(character, rig, parts))
+    checks["no_clashes"] = measure_clashes(character, rig, parts)
+    count, wasted = sum(p.triangles() for p in parts), topology.waste(character, parts, blender.sample_poses(rig, character))
+    checks["triangles_earn_their_place"] = {
+        "pass": wasted[0] <= topology.WASTE_LIMIT * count,
+        "detail": f"{wasted[0]} of {count} could go" + (": " + "; ".join(wasted[1][:4]) if wasted[1] else "")}
     blender.bake_clips(rig, character.SKELETON, clips_for(character))
     glb = blender.export_glb(folder / "draft.glb")
     checks.update(measure(character, parts, atlases, blender.read_glb(glb)[0]))
@@ -256,8 +380,8 @@ def review(character, folder: Path, reference: Path | None, brief: str = "") -> 
     return result
 
 
-def stack(rows: list[Path], folder: Path, each: int = 4) -> list[Path]:
-    """Join rows into a few sheets, so whoever reviews opens clips_1.png, clips_2.png... at a readable size."""
+def stack(rows: list[Path], folder: Path, name: str, each: int = 4) -> list[Path]:
+    """Join rows into a few sheets, so whoever reviews opens NAME_1.png, NAME_2.png... at a readable size."""
     out = []
     for start in range(0, len(rows), each):
         images = [Image.open(r).copy() for r in rows[start:start + each]]
@@ -266,7 +390,7 @@ def stack(rows: list[Path], folder: Path, each: int = 4) -> list[Path]:
         for im in images:
             page.paste(im, (0, y))
             y += im.height
-        out.append(folder / f"clips_{start // each + 1}.png")
+        out.append(folder / (f"{name}_{start // each + 1}.png" if len(rows) > each else f"{name}.png"))
         page.save(out[-1])
     for r in rows:
         r.unlink()

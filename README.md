@@ -24,7 +24,8 @@ lowpolytools trace reference.jpg --box 0,0,400,600        # enlarged crop with a
 lowpolytools review sushi_ben --reference reference.jpg   # renders next to the reference, opens a review
 lowpolytools status sushi_ben                             # what still stops delivery
 lowpolytools finish sushi_ben                             # GLB, .blend and expressions.json, only if the review passed
-lowpolytools clips                                        # idle, walk, run, wave, talk, point, cheer, think, no, nod, bow
+lowpolytools trim kai                                     # leave out faces that are never seen
+lowpolytools clips                                        # idle, walk, run, wave, talk, point, cheer, think, no, nod, bow, sit
 lowpolytools animate kai --clip wave,talk --say "¡Hola!" --out kai.mov   # transparent video, speaking
 ```
 

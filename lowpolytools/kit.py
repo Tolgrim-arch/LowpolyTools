@@ -90,7 +90,7 @@ def spike(part: Part, base: Point, tip: Point, width: float, depth: float, light
                          for a, b in ((1, 0), (0, 1), (-1, 0), (0, -1))]
     middle = [b + (t - b) * .45 for b, t in zip(base, tip)]
     paint = lambda pts, nn: (shade if nn[2] < -.35 else light)(pts, nn)
-    return part.loft([ring(base, .8), ring(middle, 1.0), ring(tip, .02)], paint, cap_start=shade)
+    return part.loft([ring(base, .8), ring(middle, 1.0), ring(tip, 0)], paint, cap_start=shade)
 
 
 def tail(part: Part, spine, paint, cap) -> Part:
@@ -114,6 +114,9 @@ def wrapped_sleeve(part: Part, rows, z: float, y: float, region, inside, n: int 
             part.faces.append((base + r * n + i, base + r * n + j, base + (r + 1) * n + j, base + (r + 1) * n + i))
             part.uvs.append([region.uv(rows[q][0], facet + dv) for q, dv in
                              ((r, .49), (r, -.49), (r + 1, -.49), (r + 1, .49))])
+    # Closed at the shoulder: a gap to the garment beside it shows cloth, not the background.
+    part.faces.append(tuple(base + i for i in reversed(range(n))))
+    part.uvs.append([region.uv(rows[0][0], 4)] * n)
     x, rz, ry = rows[-1]
     return part.loft([rings[-1], ring_x(x - .06, rz * .85, ry * .85, z, y, n)], inside, cap_end=inside)
 
@@ -189,3 +192,44 @@ def sheet(part: Part, rings, outside, lining, edge=None, border: float = .12) ->
     part.loft([r[:2] for r in back], edge, closed=False)
     part.loft([r[1:-1] for r in back], lining, closed=False)
     return part.loft([r[-2:] for r in back], edge, closed=False)
+
+
+def ear(part: Part, at: Point, height: float, light, shade, point: float = 0.0) -> Part:
+    """Right ear with rim and hollow. `at` is where its middle meets the head; point > 0 makes it pointed."""
+    #           back, up, out, as shares of the height; lobe first, then up the back
+    outline = [(-.04, -.50, .03), (.15, -.46, .11), (.36, -.08, .27), (.46 + point * .5, .24 + point, .36),
+               (.28, .47 + point * .3, .30), (.02, .42, .12), (-.10, .08, .04)]
+    x, y, z = at
+    place = lambda b, u, o: (x + o * height, y + b * height, z + u * height)
+    rim = [place(*q) for q in outline]
+    root = [place(b * .7, u * .75, -.12) for b, u, _ in outline]
+    mid = [sum(q[i] for q in outline) / len(outline) for i in range(3)]
+    hollow = [place(*(m + (c - m) * .60 for c, m in zip((b, u), mid)), mid[2] - .06 + (o - mid[2]) * .6) for b, u, o in outline]
+    part.loft([root, rim, hollow], light, cap_end=shade)
+    # A larger copy behind, in the shade tone, reads as the drawn line that parts the ear from the head.
+    base = len(part.verts)
+    part.verts += [place(mid[0] + (b - mid[0]) * 1.22, mid[1] + (u - mid[1]) * 1.16, o * .55) for b, u, o in outline]
+    part.face(range(base, base + len(outline)), shade)
+    return part
+
+
+def nose(part: Part, face: Face, cx: float, cy: float, size: float, light, shade) -> Part:
+    """Small wedge that gives the profile a nose. (cx, cy) is its tip in the drawing; size is its length there."""
+    depth = lambda px, py: face.depth(px, py) - .003 * abs(face.rows[0][3])
+    unit = abs(face.to_space(cx + size, cy, 0)[0] - face.to_space(cx, cy, 0)[0])
+    top, left, right, low = ((cx, cy - size), (cx - size * .34, cy + size * .12), (cx + size * .34, cy + size * .12),
+                             (cx, cy + size * .28))
+    base = len(part.verts)
+    part.verts += [face.to_space(*q, depth(*q)) for q in (top, left, right, low)]
+    part.verts.append(face.to_space(cx, cy, face.depth(cx, cy) + unit * .6))
+    for a, b, paint in ((0, 1, light), (1, 3, shade), (3, 2, shade), (2, 0, light)):
+        part.face((base + a, base + b, base + 4), paint)
+    return part
+
+
+def combed(region, centre, locks, light, dark):
+    """Painter for the back of the head: long triangles drawn from the hairline toward a tie, crown or parting.
+    The region is in (x, z) and already filled with the light tone. locks: [(x, z, width)] at the hairline."""
+    for x, z, width in locks:
+        region.poly([(x - width / 2, z), (x + width / 2, z), centre], dark)
+    return lambda pts, n: [region.uv(q[0], q[2]) for q in pts] if n[1] > .05 else light(pts, n)

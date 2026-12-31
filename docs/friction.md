@@ -4,6 +4,16 @@ What went wrong while making characters, and what changed in LowpolyTools so tha
 
 | Friction | Cause | Change in the tool |
 |---|---|---|
+| White patches of the shirt on the back of the coat with the arms down | The sleeve underneath turned out through the coat, and no sheet shows the back in motion | `UNDER` names clothes worn underneath; `no_clashes` fails if they are seen from behind |
+| The ponytail went into the back in `nod` and `bow`, and its tip came out through the belly | Swaying hair ignored the torso, and no check looked at it | `_off_the_body` swings hair outwards; `no_clashes` tests long hair against torso and clothes |
+| Legs came through a coat when running, seen only from the side | Panels cleared the leg but not the shoe, nor what the lower half would meet | Clearance includes soles and the whole panel; `no_clashes` tests legs against cloth |
+| Long coat went through the floor when sitting, then stuck out like a board | One rigid bone per panel | Two bones per panel (`panels(knee=...)`) and `_clear_of_floor` |
+| Lining patches on the outside of a coat | Two rings given in the wrong order | `no_folds` check |
+| Wide cuffs crossed in the thinking pose | The clip crossed both arms, which needs thin sleeves | The other arm rests; the elbow opens until the hand is off the face; `no_clashes` check |
+| About 8% of Kai's triangles were never seen, and each spike ended in four points | Nothing counted them | `trim`, `triangles_earn_their_place` check, spikes with one tip |
+| The first `trim` opened holes in the face | A bent quad hid its own middle from the test | Fixed, and `trim` now compares pictures before and after |
+| Ears were flat blocks and the back of the head one plain patch | No view showed them large | `kit.ear`, `kit.nose`, `kit.combed`; `head.png` sheet; review points for head and ears |
+| Few moods, and no way to know if two looked the same | Six eyes and eight mouths | Eight eyes, twelve mouths, `MOODS`; `expressions_differ` check |
 | Raised hand cut off by the frame in a video | `animate` framed the T-pose tightly | Full-body views leave room by default; `--zoom` overrides it |
 | Speech skipped m, b and p | They were shorter than the minimum time a mouth shape is held | `speech.py` gives them a visible length; test |
 | Fine lines on coats seen from behind | Lining on exactly the same points as the cloth | `kit.sheet` leaves a hair's breadth between them |

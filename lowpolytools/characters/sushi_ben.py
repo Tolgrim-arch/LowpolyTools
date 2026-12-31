@@ -141,6 +141,9 @@ def build_textures():
     # Coat front panels, in front-view pixels.
     r = body.region((690, 430, 1010, 920), (340, 126, 392, 352), C["coat"])
     p["coat"] = r.project(lambda q: (abs(q[0]) * 100 + 312, row(q[2])), p["coat"])
+    r = body.region((0, 925, 330, 1005), (-.23, 3.05, .23, 2.54), C["hair"])
+    p["nape"] = kit.combed(r, (0, 2.96), [(s * x, z, w) for s in (-1, 1) for x, z, w in
+                                          ((.200, 2.72, .06), (.135, 2.56, .05), (.060, 2.54, .04))], p["hair"], C["hair_line"])
     face, home = DRAWING.atlases()
     return {"body": body} | face, p, home
 
@@ -155,12 +158,9 @@ def row(z: float) -> float:
 
 def head_parts(p, home) -> list[Part]:
     head = FACE.mesh(p["head"], p["skin"], p["hair_dark"])
-    for s in (-1, 1):   # ears
-        x = 85 + s * 49
-        ear = [h(x - s * 4, 113, -.005), h(x + s * 20, 104, -.045), h(x + s * 20, 117, -.05), h(x - s * 2, 136, -.01)]
-        head.slab(ear, .03, p["skin"], p["skin_mid"])
-
-    return [head, FACE.plane("EYES", home["eyes"], .010, 8, 3), FACE.plane("MOUTH", home["mouth"], .008, 4, 3)]
+    kit.nose(head, FACE, 87, 141, 8, p["skin"], p["skin_mid"])
+    ear = kit.ear(Part("EAR_R", skin="head"), (.160, -.020, 2.665), .140, p["skin"], p["skin_mid"], point=.10)
+    return [head, *kit.pair(ear), FACE.plane("EYES", home["eyes"], .010, 8, 3), FACE.plane("MOUTH", home["mouth"], .008, 4, 3)]
 
 
 def hair_parts(p) -> list[Part]:
@@ -170,7 +170,7 @@ def hair_parts(p) -> list[Part]:
     #        y,   top z, half width, side bottom z
     arcs = [(-.150, 2.935, .160, 2.870), (-.080, 3.000, .200, 2.800), (.030, 3.040, .222, 2.765),
             (.095, 3.030, .212, 2.650), (.200, 2.950, .150, 2.560), (.245, 2.820, .090, 2.560)]
-    kit.skull_cap(hair, arcs, light, light)
+    kit.skull_cap(hair, arcs, light, p["nape"])
 
     fringe = Part("HAIR_FRINGE", skin="head")
     # Dark underside between the two front blocks, and the light V that folds over it.
@@ -239,8 +239,8 @@ def torso_parts(p) -> list[Part]:
     sleeve = Part("SHIRT_SLEEVE_R", skin="chest>upper_arm_r")
     under = lambda pts, n: (p["blue"] if n[2] < -.3 else p["white"])(pts, n)
     cz = (zz(143) + zz(164)) / 2
-    sleeve.loft([ring_x(.17, .070, .085, cz + .02, .01), ring_x(.27, .100, .105, cz, .01),
-                 ring_x(.42, .105, .110, cz, .01)], under, cap_end=p["blue"])
+    sleeve.loft([ring_x(.17, .070, .085, cz + .02, .01), ring_x(.27, .100, .090, cz, -.01),
+                 ring_x(.36, .085, .080, cz + .01, -.035)], under, cap_end=p["blue"])
 
     skirt = Part("SKIRT", skin=SKIRT_SKIN)
     rows = [(257, .268, .185, .190), (245, .288, .195, .215), (232, .297, .198, .235), (219, .294, .192, .240),
@@ -293,7 +293,8 @@ def coat_parts(p) -> list[Part]:
     #  height, front edge (x, y), side (x, y), back corner (x, y), back depth
     rows = [
         (.40, (.535, -.300), (.605, -.060), (.420, .330), .400, .50),
-        (.80, (.500, -.265), (.560, -.050), (.375, .300), .360, .80),
+        (.72, (.500, -.265), (.560, -.050), (.375, .300), .360, .72),
+        (1.08, (.462, -.243), (.510, -.040), (.342, .280), .335, 1.08),
         (1.35, (.425, -.220), (.460, -.030), (.310, .260), .310, 1.35),
         (1.80, (.352, -.190), (.372, -.010), (.250, .200), .240, 1.80),
         (1.98, (.335, -.190), (.372, .000), (.260, .190), .225, 1.98),
@@ -315,7 +316,7 @@ def coat_parts(p) -> list[Part]:
     lapel.slab(edge, .012, p["coat"], p["coat_line"], shrink=.3)
     # Same shape, a little larger and behind: reads as the drawn line around the lapel.
     lapel.slab([(.45 + (x - .45) * 1.045, y + .006, 2.16 + (z - 2.16) * 1.045) for x, y, z in edge], .008,
-               p["coat_line"], p["coat_line"], shrink=1)
+               p["coat_line"], p["coat"], shrink=1)
     collar = Part("COAT_COLLAR", skin="chest")
     # Standing collar behind the neck that opens to a point at each side.
     top = [(.560, -.030, 2.462), (.420, .080, 2.480), (.210, .185, 2.490), (.0, .215, 2.495)]
@@ -328,6 +329,7 @@ def coat_parts(p) -> list[Part]:
 
 
 K = HEIGHT / UNITS
+UNDER = ("SHIRT_SLEEVE_R", "SHIRT_SLEEVE_L")   # worn below the coat: never seen from behind
 
 # Joints in drawing units: right side only, the left is mirrored.
 SKELETON = Skeleton.humanoid(
@@ -336,13 +338,15 @@ SKELETON = Skeleton.humanoid(
     hip=(.13, .0, 1.50), knee=(.124, .0, .86), ankle=(.125, .05, .24), toe=(.125, -.22, .02), scale=K, head_radius=.27)
 SKELETON.chain("tail", "head", [(0, .13, 2.96), (0, .40, 2.99), (0, .465, 2.50), (0, .53, 1.74)], sway=.9)
 SKELETON.add("hair_r", "head", (.17, -.10, 2.86), (.17, -.19, 2.30), sway=.5, mirror=True)
-SKELETON.add("coat_front_r", "hips", (.36, -.19, 1.80), (.53, -.30, .40), sway=.5, mirror=True, clear="front")
-SKELETON.add("coat_back_r", "hips", (.20, .20, 1.80), (.40, .36, .45), sway=.5, mirror=True, clear="back")
+SKELETON.add("coat_front_r", "hips", (.36, -.19, 1.80), (.45, -.25, 1.08), sway=.5, mirror=True, clear="front")
+SKELETON.add("coat_back_r", "hips", (.20, .20, 1.80), (.30, .28, 1.08), sway=.5, mirror=True, clear="back")
+SKELETON.add("coat_front_tip_r", "coat_front_r", (.45, -.25, 1.08), (.53, -.30, .40), sway=.4, mirror=True, clear="front")
+SKELETON.add("coat_back_tip_r", "coat_back_r", (.30, .28, 1.08), (.40, .36, .45), sway=.4, mirror=True, clear="back")
 
 SKIRT_SKIN = panels("hips", {"upper_leg_r": (.15, 0), "upper_leg_l": (-.15, 0)}, top=1.62 * K, bottom=1.27 * K, amount=.75,
                     scale=K)
 COAT_LOWER = panels("hips", {"coat_front_r": (.55, -.28), "coat_back_r": (.30, .40), "coat_back_l": (-.30, .40),
-                             "coat_front_l": (-.55, -.28)}, top=1.80 * K, bottom=1.30 * K, scale=K)
+                             "coat_front_l": (-.55, -.28)}, top=1.80 * K, bottom=1.30 * K, scale=K, knee=1.08 * K)
 
 
 def COAT_SKIN(p):

@@ -162,10 +162,10 @@ def cheer(t):
 
 @clip("think", 4, "Hand near the chin, head tilted")
 def think(t):
-    right = {"shoulder_r": (0, 4, 0), "upper_arm_r": (-36, 62, 0), "lower_arm_r": (0, 0, -132 + 2 * wave(t, 0, 2)),
+    right = {"shoulder_r": (0, 4, 0), "upper_arm_r": (-36, 60, 0), "lower_arm_r": (0, 0, -126 + 2 * wave(t, 0, 2)),
              "hand_r": (-60, 0, -8)}
-    left = mirror({"shoulder_r": (0, 4, 0), "upper_arm_r": (-14, 62, 0), "lower_arm_r": (0, 42, -122), "hand_r": (0, 0, 0)})
-    return Pose(add(right, left, breathe(t), {"head": (3, 7 + 2 * wave(t), -9 + 4 * wave(t, .3)), "chest": (0, 2, 0)}))
+    # The other arm rests: crossing it below only works with thin sleeves.
+    return Pose(add(right, mirror(ARM), breathe(t), {"head": (3, 7 + 2 * wave(t), -9 + 4 * wave(t, .3)), "chest": (0, 2, 0)}))
 
 
 @clip("no", 1.6, "Shakes the head")
@@ -187,6 +187,33 @@ def bow(t):
     return Pose(add(RELAXED, breathe(t, .4), arms, mirror(arms),
                     {"hips": (16 * k, 0, 0), "upper_leg_r": (-16 * k, 0, 0), "upper_leg_l": (-16 * k, 0, 0),
                      "spine": (14 * k, 0, 0), "chest": (10 * k, 0, 0), "head": (10 * k, 0, 0)}))
+
+
+SEATED_LEG = {"upper_leg_r": (-84, -7, 0), "lower_leg_r": (84, 0, 0), "foot_r": (0, 5, 0)}
+HAND_ON_LAP = {"shoulder_r": (0, 6, 0), "upper_arm_r": (-26, 66, 0), "lower_arm_r": (0, 18, -52), "hand_r": (0, 0, -14)}
+
+
+@clip("sit", 4, "Seated, hands on the legs; feet stay on the floor, so place the seat under the hips")
+def sit(t):
+    return Pose(add(SEATED_LEG, mirror(SEATED_LEG), HAND_ON_LAP, mirror(HAND_ON_LAP), breathe(t, .7),
+                    {"spine": (2, 0, 0), "head": (0, 2 * wave(t, .1), 5 * wave(t, .3))}))
+
+
+def _both(turn: dict[str, Angles], **core: Angles) -> Clip:
+    return Clip(1, lambda t: Pose({**turn, **mirror(turn), **core}), "test pose")
+
+
+# Extreme poses for the review. They are not delivered: they show whether joints and garments hold.
+TEST_POSES = {
+    "arms_up": _both({"shoulder_r": (0, -14, 0), "upper_arm_r": (0, -62, 0)}),
+    "arms_forward": _both({"upper_arm_r": (0, 0, -78)}),
+    "elbows": _both({"upper_arm_r": (0, 30, 0), "lower_arm_r": (0, 0, -120)}),
+    "squat": _both({"upper_leg_r": (-95, -12, 0), "lower_leg_r": (120, 0, 0), "foot_r": (-25, 0, 0), "upper_arm_r": (0, 0, -60)},
+                   spine=(16, 0, 0), head=(-14, 0, 0)),
+    "kick": Clip(1, lambda t: Pose({"upper_leg_r": (-80, 0, 0), "upper_leg_l": (14, 0, 0), "upper_arm_r": (20, 50, 0),
+                                    "upper_arm_l": (-20, -50, 0)}), "test pose"),
+    "twist": _both({"upper_arm_r": (0, 45, 0)}, spine=(0, 0, 22), chest=(0, 8, 22), head=(0, 0, 32)),
+}
 
 
 def lean_of(pose: Pose, bones) -> tuple[float, float]:

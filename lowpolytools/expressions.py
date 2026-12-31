@@ -10,10 +10,16 @@ from dataclasses import dataclass, field
 
 from .painting import Atlas
 
-EYES = ["neutral", "smug", "blink", "happy", "surprised", "sad"]     # atlas of 2 columns
-MOUTHS = ["closed", "smirk", "smile", "aa", "ih", "ou", "ee", "oh"]  # atlas of 4 columns
-EYE_SIZE, EYE_CELL, EYE_COLUMNS = (1024, 1024), (512, 320), 2
-MOUTH_SIZE, MOUTH_CELL, MOUTH_COLUMNS = (1024, 512), (256, 256), 4
+EYES = ["neutral", "smug", "blink", "happy", "surprised", "sad", "angry", "wink"]  # 2 columns
+MOUTHS = ["closed", "smirk", "smile", "aa", "ih", "ou", "ee", "oh",
+          "grin", "frown", "pout", "shout"]  # 4 columns
+EYE_SIZE, EYE_CELL, EYE_COLUMNS = (1024, 1280), (512, 320), 2
+MOUTH_SIZE, MOUTH_CELL, MOUTH_COLUMNS = (1024, 768), (256, 256), 4
+
+# Eyes and mouth that work together. Use these names, or combine planes freely.
+MOODS = {"calm": ("neutral", "closed"), "joy": ("happy", "grin"), "smug": ("smug", "smirk"), "wink": ("wink", "smile"),
+         "sad": ("sad", "frown"), "angry": ("angry", "frown"), "furious": ("angry", "shout"),
+         "surprised": ("surprised", "oh"), "sulky": ("smug", "pout"), "relaxed": ("blink", "smile")}
 
 
 def _cell(names, cell, columns, name):
@@ -95,27 +101,28 @@ class FaceDrawing:
         k = self.unit
         for eye in self.eyes:
             tall = max(p[1] for p in eye.white) - min(p[1] for p in eye.white)
-            if name in ("blink", "happy"):
+            shut = name in ("blink", "happy") or name == "wink" and eye is self.eyes[1]
+            if shut:
                 x0, x1 = min(p[0] for p in eye.white), max(p[0] for p in eye.white)
                 y = eye.centre[1] + tall * .3
-                up = -tall * .4 if name == "happy" else tall * .28
+                up = -tall * .4 if name != "blink" else tall * .28
                 r.line([(x0 + (x1 - x0) * t, y + up * (1 - (2 * t - 1) ** 2)) for t in (0, .15, .32, .5, .68, .85, 1)],
                        self.ink, 3 * k)
             else:
-                self._open_eye(r, eye, name, tall)
+                self._open_eye(r, eye, "neutral" if name == "wink" else name, tall)
             self._brow(r, eye, name, tall)
 
     def _open_eye(self, r, eye: Eye, name: str, tall: float) -> None:
         k = self.unit
         # How far the upper lid moves, as a share of the eye height. Traced lids are already lowered.
-        lift = {"neutral": 0, "smug": -.24, "surprised": .12, "sad": -.06}[name]
+        lift = {"neutral": 0, "smug": -.24, "surprised": .12, "sad": -.06, "angry": -.12}[name]
         if self.lids_drawn_as == "smug":
             lift += .24
         lift *= tall
         shape = [(x, y - lift) if i < eye.upper else (x, y) for i, (x, y) in enumerate(eye.white)]
         r.poly(shape, self.white)
         (cx, cy), (rx, ry) = eye.centre, eye.iris
-        small = .84 if name == "surprised" else 1
+        small = {"surprised": .84, "angry": .88}.get(name, 1)
         cy += tall * .1 if self.lids_drawn_as == "smug" and lift else 0
         r.disc(cx, cy, rx * small, ry * small, self.iris, clip=shape)
         if self.pupil:
@@ -141,7 +148,7 @@ class FaceDrawing:
             return
         # Height of the outer end, middle and inner end above the eye centre.
         heights = {"neutral": (15.5, 19, 16.5), "smug": (20, 15.5, 9), "blink": (11.5, 14.5, 11.5),
-                   "happy": (17.5, 23.5, 19.5), "surprised": (22.5, 29, 24.5), "sad": (11.5, 17.5, 25)}[name]
+                   "happy": (17.5, 23.5, 19.5), "surprised": (22.5, 29, 24.5), "sad": (11.5, 17.5, 25), "angry": (21, 12.5, 4.5), "wink": (17, 21.5, 18)}[name]
         extra = max(0, tall / 2 - 8.5 * k)
         a, b, c = (eye.centre[1] - h * k - extra * .95 for h in heights)
         (x0, x1, x2) = eye.brow_x
@@ -161,6 +168,20 @@ class FaceDrawing:
             r.line(at([(-11, -1), (-4, .4), (4, .4), (11, -1)]), self.mouth_colour, 1.8 * k)
         elif name == "smile":
             r.line(at([(-16, -4), (-9, .6), (0, 2.4), (9, .6), (16, -4)]), self.mouth_colour, 1.9 * k)
+        elif name == "frown":
+            r.line(at([(-13, 4), (-7, .2), (0, -1.2), (7, .2), (13, 4)]), self.mouth_colour, 2 * k)
+        elif name == "pout":
+            r.line(at([(-7, 2.2), (-2.5, -1.8), (2.5, -1.8), (7, 2.2)]), self.mouth_colour, 2.2 * k)
+        elif name == "grin":
+            shape = at([(-17, -6), (-8, -3.8), (0, -3.2), (8, -3.8), (17, -6), (13, 4), (6, 10), (0, 11.4), (-6, 10), (-13, 4)])
+            r.poly(shape, self.mouth_colour)
+            r.disc(mx, my + 10 * k, 8 * k, 5 * k, self.tongue, clip=shape)
+            r.poly(at([(-14.6, -4.6), (-7, -2.8), (0, -2.2), (7, -2.8), (14.6, -4.6), (12.6, -.4), (0, 1.6), (-12.6, -.4)]), self.teeth)
+        elif name == "shout":
+            shape = at([(-12, -7), (12, -7), (15, 8), (9, 12), (-9, 12), (-15, 8)])
+            r.poly(shape, self.mouth_colour)
+            r.disc(mx, my + 11 * k, 9 * k, 5 * k, self.tongue, clip=shape)
+            r.poly(at([(-10.6, -5.8), (10.6, -5.8), (11.4, -2.4), (-11.4, -2.4)]), self.teeth)
         elif name in ("aa", "oh", "ou"):
             rx, ry = {"aa": (11, 9), "oh": (7.5, 8), "ou": (4.5, 4.5)}[name]
             r.disc(mx, my + k, rx * k, ry * k, self.mouth_colour)

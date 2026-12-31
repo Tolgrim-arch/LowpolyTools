@@ -13,9 +13,11 @@ Setup, from the repository or plugin root: `pip install -e ".[blender]"`. `bpy` 
 
 | Part | Rule |
 |---|---|
-| Geometry | Few polygons, angular, clear silhouette. No subdivision or rounding. |
+| Geometry | Few polygons, angular, clear silhouette. No subdivision or rounding. Points only where the outline turns or a joint bends, but never remove one that shows. |
+| Pose | Always a T-pose: arms level, legs vertical, both sides mirrored. |
+| Head | Its own profile: forehead, small nose, chin, nape. Ears with rim and hollow. Never a ball or a box. |
 | Hair | Geometric blocks and triangular locks with sharp tips. No strands, no round helmet. |
-| Face | Drawn, not modelled. `EYES` and `MOUTH` are two separate planes, each with its own atlas of expressions. |
+| Face | Drawn on 2D planes laid over the face, not modelled. `EYES` and `MOUTH` are two separate planes, each with its own atlas of expressions. |
 | Clothes | Simple shapes. Buttons, folds, straps, highlights and slits are painted. |
 | Hands | Mitten with a thumb, or rounded. |
 | Colour | Flat, soft, at most 0.65 saturation. Shadows are painted shapes with hard edges. |
@@ -28,10 +30,21 @@ Setup, from the repository or plugin root: `pip install -e ".[blender]"`. `bpy` 
    - Without one: write the design in a paragraph (proportions, hair, clothes, colours, attitude) and fix the height of chin, shoulders, hips and knees first.
    - Never guess proportions from a thumbnail.
 2. **Copy the closest example** into a new module in `lowpolytools/characters/`: `kai.py` (original, short, only kit pieces) or `sushi_ben.py` (traced from a picture, long hair and coat). It must define `NAME`, `HEIGHT`, `TRIANGLE_LIMIT`, `REFERENCE_VIEWS`, `C` (palette), `DRAWING`, `SKELETON` and `build()`. Keep traced numbers in the picture's own pixels and convert them with one function.
-3. **Build in a T-pose with `lowpolytools/kit.py`** before writing geometry of your own: `Face`, `skull_cap`, `spike`, `tail`, `sheet` (coats, capes, skirts), `wrapped_sleeve`, `limb`, `mitten`, `pump`, `sneaker`, `pair` (mirrors a part whose name ends in `_R`). For the rest: `loft` and `slab` in `geometry.py`. See `references/techniques.md`.
+3. **Build in a T-pose with `lowpolytools/kit.py`** before writing geometry of your own: `Face`, `nose`, `ear`, `skull_cap`, `combed` (back of the head), `spike`, `tail`, `sheet` (coats, capes, skirts), `wrapped_sleeve`, `limb`, `mitten`, `pump`, `sneaker`, `pair` (mirrors a part whose name ends in `_R`). For the rest: `loft` and `slab` in `geometry.py`. See `references/techniques.md`.
 4. **Paint** (`painting.py`): draw on an atlas region and project it from the front. `FaceDrawing.anime(...)` draws every eye and mouth expression from a few numbers; to copy a particular face, trace its `Eye` shapes instead. For the optional pixelated finish, set `PIXEL = 4` in the module.
 5. **Skin and animate** with the `lowpoly-animation` skill.
+   Then run `lowpolytools trim NAME`: it leaves out the faces that no clip or test pose ever shows, and refuses if the picture would change. Repeat it after changing the shape.
 6. **Review with the `lowpoly-review` skill**, fix, and repeat. Expect several rounds.
+
+## What slips through
+
+Look for these on purpose, on every character. They are easy to miss when the front view already looks right:
+
+- The side and the back of the head: a flat patch of one colour, a missing nose, an ear that is a plain block.
+- Expressions that are the same face with another mouth. Brows and lids must change too.
+- Triangles nobody sees, rings on a straight stretch, a surface that doubles back.
+- Clothes in layers: a sleeve underneath coming out through the coat when the arm drops. List those parts in `UNDER`; end them short, inside the outer garment.
+- Armpits with arms up, hips when sitting, cloth against the legs and the floor.
 
 ## Friction makes the tool better
 

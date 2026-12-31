@@ -116,13 +116,19 @@ def blend(a: dict[str, float], b: dict[str, float], t: float) -> dict[str, float
 
 
 def panels(top_bone: str, bones: dict[str, tuple[float, float]], top: float, bottom: float, amount: float = 1.0,
-           scale: float = 1.0) -> Callable[[Point], dict[str, float]]:
+           scale: float = 1.0, knee: float | None = None) -> Callable[[Point], dict[str, float]]:
     """Skin for skirts and coats. Above `top` (height) all follows top_bone; by `bottom`, `amount` of the weight has
-    moved to the bones, shared by closeness to each one's (x, y)."""
+    moved to the bones, shared by closeness to each one's (x, y).
+    Long cloth folds better in two: with `knee` (a height), the part below it follows bones named ..._tip_r and _l."""
     def skin(p):
         t = min(max((top - p[2]) / (top - bottom), 0), 1)
         near = {b: 1 / ((p[0] - x * scale) ** 2 + (p[1] - y * scale) ** 2 + (.05 * scale) ** 2) ** 1.2
                 for b, (x, y) in bones.items()}
         total = sum(near.values())
-        return blend({top_bone: 1.0}, {b: w / total for b, w in near.items()}, t * t * (3 - 2 * t) * amount)
+        share = {b: w / total for b, w in near.items()}
+        if knee is not None:
+            k = min(max((knee - p[2]) / (.12 * scale) * .5 + .5, 0), 1)
+            tips = {f"{b[:-2]}_tip{b[-2:]}": w for b, w in share.items()}
+            share = blend(share, tips, k)
+        return blend({top_bone: 1.0}, share, t * t * (3 - 2 * t) * amount)
     return skin

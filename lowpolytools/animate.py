@@ -11,7 +11,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from . import speech
+from . import speech, topology
 from .expressions import EYES
 from .motion import clips_for
 
@@ -109,7 +109,7 @@ def run(character, a) -> int:
 
 def _render(character, clips, plan, a, size, part: int, parts: int, folder: Path) -> None:
     from . import blender
-    model, atlases = character.build()
+    model, atlases = topology.model(character)
     rig = blender.load(character, model, atlases, folder / f"textures_{part}")
     colour = None
     if a.background != "transparent":

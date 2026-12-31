@@ -1,12 +1,15 @@
 {
   "character": "kai",
-  "fingerprint": "6c972d067a203750fd98f8447e97b0cc688481b037a2975d5d26470f785abfc4",
+  "fingerprint": "a05223aad7c96bddeaa5b10a04d2b08d6656f23dd29271bffccac9326e27dd1e",
   "reference": null,
   "brief": "Chico original de cabeza grande, pelo azul grisáceo de punta, sudadera verde suave con capucha y bolsillo, pantalón corto y zapatillas de suela gruesa; ojos verdes grandes.",
   "sheets": [
     "other_views.png",
+    "head.png",
     "expressions.png",
     "speech.png",
+    "poses.png",
+    "wires.png",
     "clips_1.png",
     "clips_2.png",
     "clips_3.png"
@@ -14,7 +17,7 @@
   "measured": {
     "triangles": {
       "pass": true,
-      "detail": "1615 of 3000"
+      "detail": "1525 of 3000"
     },
     "feet_on_floor": {
       "pass": true,
@@ -36,6 +39,18 @@
       "pass": true,
       "detail": "20 bones, every vertex weighted"
     },
+    "no_folds": {
+      "pass": true,
+      "detail": "every surface unfolds"
+    },
+    "t_pose": {
+      "pass": true,
+      "detail": "arms level, legs vertical, sides mirrored"
+    },
+    "expressions_differ": {
+      "pass": true,
+      "detail": "8 eyes and 12 mouths, all distinct"
+    },
     "feet_in_clips": {
       "pass": true,
       "detail": "lowest -0.000 m bow frame 12"
@@ -48,17 +63,25 @@
       "pass": true,
       "detail": "fastest point 11% of the height per frame: HAND_R in wave frame 9"
     },
+    "no_clashes": {
+      "pass": true,
+      "detail": "arms clear each other and the head, and legs and hair clear the clothes, in every clip"
+    },
+    "triangles_earn_their_place": {
+      "pass": true,
+      "detail": "14 of 1525 could go: MOUTH 0 never seen, 6 on straight surfaces; EYES 0 never seen, 4 on straight surfaces; HAND_R 0 never seen, 2 on straight surfaces; HAND_L 0 never seen, 2 on straight surfaces"
+    },
     "unlit_materials": {
       "pass": true,
       "detail": "3 materials"
     },
     "glb_matches_model": {
       "pass": true,
-      "detail": "1615 triangles in the GLB, 1615 in the model"
+      "detail": "1525 triangles in the GLB, 1525 in the model"
     },
     "clips_in_glb": {
       "pass": true,
-      "detail": "11 clips"
+      "detail": "12 clips"
     },
     "glb_plays_the_same": {
       "pass": true,
@@ -72,14 +95,19 @@
       "note": "Against the written design: big head, spiky hair, loose hoodie and chunky sneakers read from the outline alone."
     },
     "head_shape": {
-      "question": "Jaw, chin and forehead have the reference's shape. It is not a ball.",
+      "question": "In head.png, jaw, chin, forehead and nose hold from the front, three-quarter, side and back. Not a ball or a box.",
       "verdict": "pass",
-      "note": "Wide at the cheeks with a small flat chin, no ball; ears sit at eye height in front and side views."
+      "note": "head.png: wide cheeks, small flat chin and a small nose that shows in profile; the nape is covered by spikes."
+    },
+    "ears": {
+      "question": "Ears have a rim and a hollow, sit between eyes and mouth, and join the head without gaps.",
+      "verdict": "pass",
+      "note": "Rim and hollow are visible in side and three-quarter; the ear joins the head with no gap, between eyes and mouth."
     },
     "hair": {
       "question": "Hair is built from blocks and triangular locks with sharp tips, placed as in the reference.",
       "verdict": "pass",
-      "note": "Fringe of five pointed locks and eleven spikes, each four-sided, with darker undersides. No strands."
+      "note": "Fringe of five locks and spikes with a single sharp tip each, darker undersides, also on the nape."
     },
     "face": {
       "question": "Eyes, brows and mouth have the reference's drawing and attitude, and do not stick out in profile.",
@@ -109,17 +137,27 @@
     "expressions": {
       "question": "Every eye and mouth cell reads as its name and fits the face.",
       "verdict": "pass",
-      "note": "Eight cells checked: brows now stay inside their own cell and read above the fringe line."
+      "note": "Ten moods and the vowels: brows and lids change, angry, sad and sulky are told apart without the label."
     },
     "side_back": {
       "question": "Side and back hold up: no holes, no parts showing through, nothing floating.",
       "verdict": "pass",
       "note": "Back is complete: cap, spikes and hood closed, hem band runs all round. No gaps in the side view."
     },
+    "topology": {
+      "question": "In wires.png, points sit where the outline turns or a joint bends, and nowhere else.",
+      "verdict": "pass",
+      "note": "Rings sit at elbows, hips, knees and hems. 130 hidden faces were left out; 14 more are on straight stretches of small parts."
+    },
+    "test_poses": {
+      "question": "In poses.png, shoulders, elbows, hips and knees hold at the extremes, and clothes follow.",
+      "verdict": "pass",
+      "note": "Arms up, squat, kick, twist and sit: armpits and shorts keep volume. Short arms barely pass the chin, as designed."
+    },
     "deformation": {
       "question": "In every clip, joints bend without collapsing and no part comes through another.",
       "verdict": "pass",
-      "note": "Shorts, sleeves and hoodie bend cleanly in all 11 clips after the hip weight fix. No parts come through."
+      "note": "All 12 clips: sleeves, shorts and hoodie bend cleanly; the thinking hand stays beside the cheek."
     },
     "motion": {
       "question": "Each clip reads as its name at a glance, with weight, and hair and cloth follow.",
