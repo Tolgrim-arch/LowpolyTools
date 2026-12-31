@@ -6,7 +6,7 @@ LowpolyTools es una herramienta de línea de comandos y un plugin con SKILLS par
 
 *Los tres saludan con la misma animación. De izquierda a derecha: `sushi_ben`, recreado desde una imagen; `kai`, diseñado solo con palabras; y `ember`, recreado en pixel art desde dos imágenes.*
 
-**Versión actual: 0.6.0.** [Qué sabe hacer](#qué-sabe-hacer) · [Instalación](#instalación) · [Uso](#uso) · [Evolución](#evolución) · [Qué falta por probar](#qué-falta-por-probar)
+**Versión actual: 0.7.0.** [Qué sabe hacer](#qué-sabe-hacer) · [Instalación](#instalación) · [Uso](#uso) · [Evolución](#evolución) · [Qué falta por probar](#qué-falta-por-probar)
 
 ## Cómo funciona
 
@@ -21,13 +21,14 @@ LowpolyTools es una herramienta de línea de comandos y un plugin con SKILLS par
 
 - Piezas reutilizables para cabeza, mandíbula, orejas, nariz, cuello, manos, zapatos, mechones de cabello, ropa por capas, alas, colas, cuernos, garras y accesorios.
 - Humanoides siempre en T-Pose, con un esqueleto común adaptado a las proporciones de cada personaje.
+- Postura y profundidad naturales de lado, aunque la referencia solo muestre el frente.
 - `trim` quita los triángulos que nunca se ven en ninguna animación ni pose de prueba.
 
 | Personaje | Triángulos | Huesos |
 |---|---|---|
-| `sushi_ben` | 2902 | 36 |
-| `kai` | 1601 | 20 |
-| `ember` | 2988 | 32 |
+| `sushi_ben` | 2914 | 36 |
+| `kai` | 1599 | 20 |
+| `ember` | 2998 | 32 |
 
 ![Vistas de ember](examples/ember/review/other_views.png)
 
@@ -55,7 +56,7 @@ LowpolyTools es una herramienta de línea de comandos y un plugin con SKILLS par
 
 ### Revisar antes de entregar
 
-- Más de 20 comprobaciones medidas por personaje: parecido de la silueta, barbilla ancha, ropa atravesada o estirada, piezas flotando, pies hundidos en el suelo, triángulos inútiles, píxeles de distinto tamaño o un `.glb` que no se mueve igual que el modelo, entre otras.
+- Más de 20 comprobaciones medidas por personaje: parecido de la silueta, perfil del cuerpo y del rostro, barbilla ancha, ropa atravesada o estirada, piezas flotando, pies hundidos en el suelo, triángulos inútiles, píxeles de distinto tamaño o un `.glb` que no se mueve igual que el modelo, entre otras.
 - Además, el agente debe mirar los renders y escribir su veredicto. `finish` se niega a entregar mientras falte algo.
 
 ## Instalación
@@ -121,7 +122,7 @@ El mismo personaje en el primer intento y ahora:
 
 ![sushi_ben en el primer intento, a la izquierda, y en la versión actual, a la derecha](docs/images/antes_despues.png)
 
-| | Primer intento | 0.6.0 |
+| | Primer intento | 0.7.0 |
 |---|---|---|
 | Construcción | Primitivas unidas | Formas trazadas sobre la referencia |
 | Esqueleto y animaciones | Ninguno | Esqueleto humanoide y 12 animaciones |
@@ -140,6 +141,7 @@ El mismo personaje en el primer intento y ahora:
 | 0.4.1 | Mandíbulas y barbillas más finas, orejas con forma real, y ambas cosas medidas en la revisión. |
 | 0.5 | Movimiento secundario ajustable: spring bones y jiggle. |
 | 0.6 | Pixel art en texturas y cara, varias imágenes de referencia, alas, colas, cuernos y garras, `look`, y ojos y boca que siguen la forma de la cabeza. `ember` fue la prueba. |
+| 0.7 | Perfil: postura en S, profundidad creíble de piernas y torso, y rostro visible de lado, todo medido en la revisión. |
 
 Cada personaje sirve para encontrar fallos de la herramienta. Todos quedan anotados, con su causa y su solución, en el [registro de fricciones](docs/friction.md) (en inglés).
 
@@ -147,8 +149,8 @@ Cada personaje sirve para encontrar fallos de la herramienta. Todos quedan anota
 
 - **Instalar el plugin desde GitHub** en Claude Code, Gemini CLI y Codex. Solo se ha probado desde una carpeta local.
 - **Que Gemini o Codex creen un personaje por su cuenta.** Los tres ejemplos los hizo Claude.
-- **Pruebas automáticas en GitHub.** Hay 29 pruebas, pero se ejecutan a mano con `python -m unittest discover tests`.
-- **Diferencias conocidas de `ember`** con su referencia: el pecho es más plano, los cuernos más verticales y las alas no tienen el borde dentado.
+- **Pruebas automáticas en GitHub.** Hay 32 pruebas, pero se ejecutan a mano con `python -m unittest discover tests`.
+- **Diferencias conocidas de `ember`** con su referencia: los cuernos más verticales y las alas no tienen el borde dentado.
 
 ## Contenido del repositorio
 

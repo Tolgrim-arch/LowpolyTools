@@ -178,18 +178,21 @@ def hair_parts(p) -> list[Part]:
     fringe.slab([h(39, 20, .165), h(56, 9, .11), h(84, 8, .11), h(101, 14, .165), h(98, 23, .195), h(71, 57, .222),
                  h(42, 23, .195)], .025, light, light)
 
+    on = lambda cx, cy, lift=.02: FACE.over(cx, cy, lift)   # locks lie on the cheek: farther forward they would hide the profile
     left = Part("HAIR_LOCK_L", skin="hair_l")
-    left.slab([h(41, 17, .165), h(16, 50, .10), h(0, 70, .06), h(9, 100, .07), h(17, 145, .085), h(16, 195, .125),
+    left.slab([h(41, 17, .165), h(16, 50, .10), h(0, 70, .01), h(9, 100, .02), h(17, 145, .05), h(16, 195, .125),
                h(9, 215, .16), h(11, 228, .18), h(19, 233, .19), h(29, 218, .20), h(34, 196, .165), h(34, 178, .14),
-               h(33, 150, .13), h(38, 110, .165), h(43, 75, .195), h(43, 40, .20)], .055, light, side)
+               h(33, 150, .10), on(38, 110, .05), on(43, 75, .045), h(43, 40, .20)], .055, light, side)
     left.slab([h(28, 216, .195), h(36, 230, .20), h(22, 249, .20), h(20, 231, .185)], .035, dark, dark)
 
     right = Part("HAIR_LOCK_R", skin="hair_r")
-    right.slab([h(102, 5, .165), h(138, 48, .10), h(161, 74, .05), h(155, 105, .06), h(146, 135, .07), h(142, 168, .09),
-                h(138, 192, .13), h(137, 203, .16), h(159, 219, .18), h(141, 223, .20), h(119, 209, .21),
-                h(123, 195, .18), h(128, 178, .15), h(131, 150, .13), h(128, 120, .165), h(125, 85, .19), h(121, 57, .20),
-                h(113, 92, .205), h(101, 111, .205), h(86, 133, .205), h(92, 107, .208), h(97, 85, .21), h(97, 24, .20)],
+    # Two pieces: one wide outline with a notch bends inside it and lets the forehead through.
+    right.slab([h(102, 5, .165), h(138, 48, .10), h(161, 74, .02), h(155, 105, .02), h(146, 135, .03), h(142, 168, .06),
+                h(138, 192, .12), h(137, 203, .16), h(159, 219, .18), h(141, 223, .20), h(119, 209, .21),
+                h(123, 195, .17), h(128, 178, .13), h(131, 150, .08), on(128, 120, .03), on(125, 85, .03), h(121, 57, .19)],
                .055, light, side)
+    right.slab([h(97, 24, .20), h(102, 5, .165), h(121, 57, .20), on(113, 92, .035), on(101, 111, .025), on(86, 133), on(92, 107, .03),
+                on(97, 85, .04)], .03, light, side)
     right.slab([h(141, 220, .195), h(160, 225, .19), h(140, 238, .205), h(133, 257, .20), h(125, 238, .215)], .035,
                dark, dark)
 
@@ -343,6 +346,7 @@ SKELETON.add("coat_front_tip_r", "coat_front_r", (.45, -.25, 1.08), (.53, -.30, 
 SKELETON.add("coat_back_tip_r", "coat_back_r", (.30, .28, 1.08), (.40, .36, .45), "cloth", mirror=True, clear="back")
 SKELETON.add("bust_r", "chest", (.12, -.06, 2.10), (.12, -.24, 2.08), "bust", mirror=True)
 SKELETON.add("glutes_r", "hips", (.13, .06, 1.60), (.13, .23, 1.54), "glutes", mirror=True)
+SKELETON.stand(curve={"ankle": 0, "calf": 0, "knee": 0, "thigh": 0, "bust": .007})   # the legs were drawn with their own bend
 
 SKIRT_SKIN = panels("hips", {"upper_leg_r": (.15, 0), "upper_leg_l": (-.15, 0)}, top=1.62 * K, bottom=1.27 * K, amount=.75,
                     scale=K)
@@ -371,4 +375,4 @@ def build():
     atlases, p, home = build_textures()
     parts = head_parts(p, home) + hair_parts(p) + torso_parts(p) + leg_parts(p) + arm_parts(p) + coat_parts(p)
     kit.scale(parts, K)
-    return parts, atlases
+    return SKELETON.bend(parts), atlases

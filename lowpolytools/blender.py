@@ -182,6 +182,15 @@ def deformed(rig) -> dict[str, list[Vector]]:
     return {o.name: [v.co.copy() for v in o.evaluated_get(graph).data.vertices] for o in rig.children}
 
 
+def leave_out(rig, skeleton, what: str = "") -> None:
+    """Hide parts from the renders: "arms", or the start of part names, separated by commas. Empty shows all again."""
+    names = [w for w in what.split(",") if w]
+    for o in rig.children:
+        bones = {g.name for g in o.vertex_groups}
+        arm = any(b[:-2] in ("lower_arm", "hand", "upper_arm") for b in bones) and not bones & {"hips", "spine"}
+        o.hide_render = "arms" in names and arm or any(o.name.startswith(n) for n in names)
+
+
 def sample_poses(rig, character, per_clip: int = 5) -> list[dict]:
     """The rest pose, moments of every clip and the test poses, as {part: vertices}."""
     rest_pose(rig)

@@ -4,6 +4,11 @@ What went wrong while making characters, and what changed in LowpolyTools so tha
 
 | Friction | Cause | Change in the tool |
 |---|---|---|
+| Seen from the side, ember was a straight column with a helmet of hair and planks for wings (reported by the user) | Everything was traced from front pictures, and the review only measured the front | `profile.py`: `Skeleton.stand` bends the figure, `leg_depths` and `trunk_depths` give depth; `body_profile` and `face_profile` checks, `profile.png` sheet, a visual point of its own, and a skill section |
+| Hair hid the face from the side, also on sushi_ben | Locks were placed in front of the face by eye | `Face.over` puts them on the skin |
+| The T-pose arm covers the chest in every side view | Nothing could be left out of a render | `look --without arms,HAIR` |
+| A coat followed the hollow of the waist and the shoes went through it when running | The posture moved every chain like the body | Chains with `clear` keep their distance from legs and seat |
+| Kai's knees showed through the shorts in a squat, seen only in the sheet | A deeper leg inside the same shorts | Fixed in kai; no check yet for skin through clothes from the front, so the skill says to look |
 | The README did not say what the tool could do, and nobody noticed (reported by the user) | Nothing tied it to the code | Rewritten in Spanish; a test fails when it misses the version, a command, a clip or a character, or has a broken link |
 | `trace` left a crop of the private reference in the repository folder, one `git add` away from being public | It writes `trace.png` where it is run | `.gitignore` leaves out `trace`, `look` and `compare` images at the root |
 | Eyes, brows and mouth with smooth vector edges over a pixel-art face: dirty and inconsistent (rejected by the user) | `FaceDrawing` only drew smooth shapes, and the review judged texture and expressions apart | `PixelFace`: every expression dot by dot on the face's own grid; `one_pixel_size` fails a character that mixes finishes or dot sizes |

@@ -1,6 +1,6 @@
 {
   "character": "sushi_ben",
-  "fingerprint": "987114de72f7f680bfd901a118d28d06991810ac5fea80dcdb075cca258ba0af",
+  "fingerprint": "8618cc623ac085b13c6a28a65abcbce4052ca17334cb3013e80f00eb9a1a58b7",
   "reference": "sushi_ben.jpg",
   "brief": "",
   "sheets": [
@@ -8,6 +8,7 @@
     "compare_2.png",
     "other_views.png",
     "head.png",
+    "profile.png",
     "expressions.png",
     "speech.png",
     "poses.png",
@@ -19,7 +20,7 @@
   "measured": {
     "triangles": {
       "pass": true,
-      "detail": "2902 of 3000"
+      "detail": "2914 of 3000"
     },
     "feet_on_floor": {
       "pass": true,
@@ -59,19 +60,19 @@
     },
     "silhouette_match": {
       "pass": true,
-      "detail": "front 72%, three_quarter 74% (at least 70%)"
+      "detail": "front 72%, three_quarter 73% (at least 70%)"
     },
     "jaw_matches": {
       "pass": true,
-      "detail": "front: 0.45/0.61/0.81/0.97, reference 0.41/0.64/0.89/0.99 (width from the chin up; at most 0.15 wider)"
+      "detail": "front: 0.45/0.64/0.81/0.99, reference 0.41/0.64/0.89/0.99 (width from the chin up; at most 0.15 wider)"
     },
     "feet_in_clips": {
       "pass": true,
-      "detail": "lowest -0.000 m run frame 15"
+      "detail": "lowest -0.000 m cheer frame 25"
     },
     "stretch": {
       "pass": true,
-      "detail": "worst edge x2.17, 98% of its limit: LAPEL_R in arms_up frame 0"
+      "detail": "worst edge x2.11, 96% of its limit: LAPEL_R in arms_up frame 0"
     },
     "no_jumps": {
       "pass": true,
@@ -81,9 +82,21 @@
       "pass": true,
       "detail": "EYES 0.0% under the skin and up to 3.0% of the face's width in front of it, MOUTH 0.0% under the skin and up to 2.5% of the face's width in front of it"
     },
+    "one_pixel_size": {
+      "pass": true,
+      "detail": "one finish on every texture"
+    },
     "nothing_floats": {
       "pass": true,
       "detail": "every loose piece touches another"
+    },
+    "body_profile": {
+      "pass": true,
+      "detail": "thigh 0.96 as deep as wide (.85 to 1.6); calf 1.00 as deep as wide (.85 to 1.6); calf stands out 4.8% of the shin (at least 2.5%); small of the back 2.9% of the height inside the line from seat to shoulder blades (at least 2%)"
+    },
+    "face_profile": {
+      "pass": true,
+      "detail": "70% of the front of the face, from the eyes down, shows from the side (at least 50%)"
     },
     "secondary_motion": {
       "pass": true,
@@ -95,7 +108,7 @@
     },
     "triangles_earn_their_place": {
       "pass": true,
-      "detail": "116 of 2902 could go: COAT 0 never seen, 48 on straight surfaces; MOUTH 0 never seen, 12 on straight surfaces; EAR_R 0 never seen, 12 on straight surfaces; EAR_L 0 never seen, 10 on straight surfaces"
+      "detail": "108 of 2914 could go: COAT 0 never seen, 44 on straight surfaces; MOUTH 0 never seen, 12 on straight surfaces; EAR_R 0 never seen, 12 on straight surfaces; EAR_L 0 never seen, 10 on straight surfaces"
     },
     "unlit_materials": {
       "pass": true,
@@ -103,7 +116,7 @@
     },
     "glb_matches_model": {
       "pass": true,
-      "detail": "2902 triangles in the GLB, 2902 in the model"
+      "detail": "2914 triangles in the GLB, 2914 in the model"
     },
     "clips_in_glb": {
       "pass": true,
@@ -133,17 +146,22 @@
     "hair": {
       "question": "Hair is built from blocks and triangular locks with sharp tips, placed as in the reference.",
       "verdict": "pass",
-      "note": "Every lock of the close-up is there with its dark tip; the ponytail leaves the crown at the same angle."
+      "note": "Every lock of the close-up is there with its dark tip. The forelock and the side lock are two pieces now; the gap of skin between them is a little wider than in the reference."
     },
     "face": {
       "question": "Eyes, brows and mouth have the reference's drawing and attitude, and do not stick out in profile.",
       "verdict": "pass",
-      "note": "Eyes, slanted brows and smirk overlap the close-up; with the head turned the paint now stays on the skin instead of beyond the cheek."
+      "note": "Eyes, slanted brows and smirk overlap the close-up; the whole right eye shows in three-quarter, as in the reference picture."
     },
     "body": {
       "question": "Bust, waist, hips and legs have the reference's shape. No plain tubes.",
       "verdict": "pass",
       "note": "Bust, waist and hip widths follow the front view; the legs are longer because the reference is in perspective."
+    },
+    "profile": {
+      "question": "In profile.png the figure stands in a soft S: chest forward, small of the back hollow, seat behind, calves behind the knees, ankles thin. Eye, nose, mouth and chin show. Wings and tail grow out of the body. Not a column.",
+      "verdict": "pass",
+      "note": "Without coat: chest forward, hollow back 2.8% of the height, round seat, calf behind the knee, thin ankle over the heel. Eye, nose, mouth and chin show between the locks; the coat hides the rest by design."
     },
     "clothes": {
       "question": "Every garment and its details are there. Details are painted, not modelled.",
@@ -173,7 +191,7 @@
     "topology": {
       "question": "In wires.png, points sit where the outline turns or a joint bends, and nowhere else.",
       "verdict": "pass",
-      "note": "Rings follow joints, waist and hems. 48 triangles of the coat are on straight stretches, kept because the cloth bends there."
+      "note": "Rings follow joints, waist and hems; triangles of the coat on straight stretches are kept because the cloth bends there."
     },
     "test_poses": {
       "question": "In poses.png, shoulders, elbows, hips and knees hold at the extremes, and clothes follow.",

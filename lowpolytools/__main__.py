@@ -63,6 +63,7 @@ def main(argv=None) -> int:
     q.add_argument("--view", default="front,three_quarter,side,back", help="names separated by commas")
     q.add_argument("--pose", default="", help="a clip, clip@0.3 for a moment of it, a test pose, or one of the character's POSES")
     q.add_argument("--reference", type=Path, action="append", default=[], help="put the matching crop beside each view")
+    q.add_argument("--without", default="", help="leave out arms, or parts by the start of their name: arms,HAIR")
     q.add_argument("--wires", action="store_true")
     q.add_argument("--zoom", type=float, default=1)
     q.add_argument("--height", type=int, default=900)
@@ -105,7 +106,7 @@ def main(argv=None) -> int:
 
     if a.cmd == "look":
         from .review import look
-        print(look(load(a.name), a.view.split(","), a.pose, a.reference, a.wires, a.zoom, a.height, a.out))
+        print(look(load(a.name), a.view.split(","), a.pose, a.reference, a.wires, a.zoom, a.height, a.out, a.without))
         return 0
 
     character, folder = load(a.name), a.dir / a.name

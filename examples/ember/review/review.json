@@ -1,6 +1,6 @@
 {
   "character": "ember",
-  "fingerprint": "1a9fb261501fc9ac15754af55f6d935ed29a5436327cb6b5b60dd29343d93ca0",
+  "fingerprint": "e8c444464c8e5a67644b780ea31671f442f4eb1aba4859c829b9c9e836ba4a38",
   "reference": "b.jpg, a.jpg",
   "brief": "",
   "sheets": [
@@ -8,6 +8,7 @@
     "compare_2.png",
     "other_views.png",
     "head.png",
+    "profile.png",
     "expressions.png",
     "speech.png",
     "poses.png",
@@ -19,7 +20,7 @@
   "measured": {
     "triangles": {
       "pass": true,
-      "detail": "2988 of 3000"
+      "detail": "2998 of 3000"
     },
     "feet_on_floor": {
       "pass": true,
@@ -59,7 +60,7 @@
     },
     "silhouette_match": {
       "pass": true,
-      "detail": "front 82% (at least 70%)"
+      "detail": "front 80% (at least 70%)"
     },
     "vivid_colours_from_reference": {
       "pass": true,
@@ -67,11 +68,11 @@
     },
     "feet_in_clips": {
       "pass": true,
-      "detail": "lowest -0.000 m squat frame 0"
+      "detail": "lowest -0.000 m run frame 21"
     },
     "stretch": {
       "pass": true,
-      "detail": "worst edge x2.01, 91% of its limit: SHORTS in squat frame 0"
+      "detail": "worst edge x2.07, 94% of its limit: SHORTS in squat frame 0"
     },
     "no_jumps": {
       "pass": true,
@@ -89,6 +90,14 @@
       "pass": true,
       "detail": "every loose piece touches another"
     },
+    "body_profile": {
+      "pass": true,
+      "detail": "thigh 1.05 as deep as wide (.85 to 1.6); calf 1.07 as deep as wide (.85 to 1.6); calf stands out 9.2% of the shin (at least 2.5%); small of the back 4.3% of the height inside the line from seat to shoulder blades (at least 2%)"
+    },
+    "face_profile": {
+      "pass": true,
+      "detail": "59% of the front of the face, from the eyes down, shows from the side (at least 50%)"
+    },
     "secondary_motion": {
       "pass": true,
       "detail": "13 spring bones move and settle; tail_4 the most, in run"
@@ -99,7 +108,7 @@
     },
     "triangles_earn_their_place": {
       "pass": true,
-      "detail": "48 of 2988 could go: LEG_R 0 never seen, 6 on straight surfaces; LEG_L 0 never seen, 6 on straight surfaces; MOUTH 0 never seen, 4 on straight surfaces; HAIR_STRAND_R 0 never seen, 4 on straight surfaces"
+      "detail": "52 of 2998 could go: LEG_R 0 never seen, 12 on straight surfaces; LEG_L 0 never seen, 12 on straight surfaces; MOUTH 0 never seen, 8 on straight surfaces; SHORTS 0 never seen, 4 on straight surfaces"
     },
     "unlit_materials": {
       "pass": true,
@@ -107,7 +116,7 @@
     },
     "glb_matches_model": {
       "pass": true,
-      "detail": "2988 triangles in the GLB, 2988 in the model"
+      "detail": "2998 triangles in the GLB, 2998 in the model"
     },
     "clips_in_glb": {
       "pass": true,
@@ -115,19 +124,19 @@
     },
     "glb_plays_the_same": {
       "pass": true,
-      "detail": "largest difference 0.0 mm HAIR_STRAND_R in idle"
+      "detail": "largest difference 0.0 mm HAIR_TIP_R in bow"
     }
   },
   "visual": {
     "silhouette": {
       "question": "Outline, proportions and pose match the reference in every view shown.",
       "verdict": "pass",
-      "note": "Front outline matches 82% of the straight picture. Remaining: the horns follow the painted picture, taller, and the tail of the concept art is added."
+      "note": "Front outline matches 80% of the straight picture (82% before the back spikes and ears were swept back). Horns and tail follow the painted picture."
     },
     "head_shape": {
       "question": "In head.png, the chin is narrow unless the design says otherwise, the jaw rises to the ears, and forehead and nose hold from the front, three-quarter, side and back. Not a ball or a box.",
       "verdict": "pass",
-      "note": "Chin at 48% of the face, pointed as in both pictures; nose shows in three-quarter, jaw rises under the hair. Profile is mostly hair by design."
+      "note": "Chin pointed as in both pictures; from the side forehead, nose, mouth and chin now show in front of the hair."
     },
     "ears": {
       "question": "Ears have a lobe, a folded rim, an inner ridge and a hollow, not a plain block; they sit between eyes and mouth, and join the head without gaps.",
@@ -147,7 +156,12 @@
     "body": {
       "question": "Bust, waist, hips and legs have the reference's shape. No plain tubes.",
       "verdict": "pass",
-      "note": "Waist, wide hips, thighs and ankles traced by rows. In the tilted close-up the reference's chest looks a little fuller, from its wide lens."
+      "note": "Front widths kept by rows. Chest fuller, as in the tilted close-up; from the side hollow back, round seat, full thigh and calf behind the knee."
+    },
+    "profile": {
+      "question": "In profile.png the figure stands in a soft S: chest forward, small of the back hollow, seat behind, calves behind the knees, ankles thin. Eye, nose, mouth and chin show. Wings and tail grow out of the body. Not a column.",
+      "verdict": "pass",
+      "note": "S curve with hollow back 4.3% of the height, calf behind the knee, thin ankle. Eye, nose, mouth and chin show. Wings and tail sweep back from the body. The lower side lock still covers part of the cheek."
     },
     "clothes": {
       "question": "Every garment and its details are there. Details are painted, not modelled.",
@@ -172,17 +186,17 @@
     "side_back": {
       "question": "Side and back hold up: no holes, no parts showing through, nothing floating.",
       "verdict": "pass",
-      "note": "No holes. Badge and chain now lie on the cloth, and wing rings are closed from behind. Back design is ours: no picture shows it."
+      "note": "No holes. Back spikes trail behind the head, wings leave the shoulder blades, earrings and pins lie on ear and hair."
     },
     "topology": {
       "question": "In wires.png, points sit where the outline turns or a joint bends, and nowhere else.",
       "verdict": "pass",
-      "note": "Rings at joints, waist and hems; 48 of 2988 triangles sit on straight stretches of legs and locks, kept for the bend."
+      "note": "Rings at joints, waist and hems; one more at the shin gives the calf its shape. Few triangles sit on straight stretches."
     },
     "test_poses": {
       "question": "In poses.png, shoulders, elbows, hips and knees hold at the extremes, and clothes follow.",
       "verdict": "pass",
-      "note": "Arms up, squat, kick, twist and sit checked front and three-quarter: shorts hold, at 91% of the stretch limit in the squat."
+      "note": "Arms up, squat, kick, twist and sit checked front and three-quarter: shorts and thighs hold, wings stay off the arms."
     },
     "deformation": {
       "question": "In every clip, joints bend without collapsing and no part comes through another.",

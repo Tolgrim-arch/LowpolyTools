@@ -18,6 +18,8 @@ from lowpolytools.motion import CLIPS, clips_for
 from lowpolytools.painting import Atlas
 from lowpolytools.reference import mask, outline_jaw, silhouette_match
 from lowpolytools.rig import Skeleton, Soft, Spring
+from lowpolytools import profile
+from lowpolytools.profile import leg_depths, trunk_depths
 from lowpolytools.topology import folds, model, spare_points
 from lowpolytools.review import CHIN_LIMIT, VISUAL, blockers, fingerprint, measure, measure_pixels
 
@@ -278,6 +280,47 @@ class Expressions(unittest.TestCase):
                 self.assertEqual(len({tuple(v) for v in table[plane].values()}), count)
                 self.assertEqual(tuple(table[plane][table["default"][plane]]), (0, 0))
                 self.assertTrue(all(-1 < u < 1 and -1 < v < 1 for u, v in table[plane].values()))
+
+
+class Profile(unittest.TestCase):
+    def figure(self, deep):
+        """A body known only by its widths, as traced from a front view."""
+        from types import SimpleNamespace
+        s = Skeleton.humanoid(hips=(0, 0, .92), spine=(0, 0, 1.02), chest=(0, 0, 1.15), neck=(0, 0, 1.42), head=(0, 0, 1.48), top=(0, 0, 1.7),
+                              shoulder=(.15, 0, 1.36), elbow=(.4, 0, 1.36), wrist=(.62, 0, 1.36), hand=(.75, 0, 1.36),
+                              hip=(.08, 0, .88), knee=(.08, 0, .48), ankle=(.08, 0, .08), toe=(.08, -.15, 0))
+        legs = [(.06, .08, .035), (.12, .08, .035), (.35, .08, .055), (.48, .08, .05), (.7, .08, .075), (.86, .08, .08)]
+        trunk = [(.84, .16), (.9, .17), (1.0, .13), (1.06, .115), (1.15, .13), (1.25, .15), (1.36, .15), (1.42, .05)]
+        if deep:
+            s.stand()
+            legs, trunk = leg_depths(legs, .08, .48, .85), trunk_depths(trunk, .85, 1.06, 1.42, bust=.4, glutes=.3)
+        else:
+            legs, trunk = [(z, x, a, a, a, 0) for z, x, a in legs], [(z, a, a * .7, a * .7) for z, a in trunk]
+        paint = lambda pts, n: [(0, 0)] * len(pts)
+        leg = kit.limb(Part("LEG_R", skin="upper_leg_r>lower_leg_r>foot_r"), legs, paint)
+        body = kit.limb(Part("BODY", skin="hips>spine>chest>neck"), [(z, 0, a, f, b, 0) for z, a, f, b in trunk], paint)
+        parts = [body, *kit.pair(leg)]
+        before = [[(x, z) for x, _, z in p.verts] for p in parts]
+        if deep:
+            s.bend(parts)
+        self.assertEqual(before, [[(x, z) for x, _, z in p.verts] for p in parts])   # the front view does not change
+        return SimpleNamespace(SKELETON=s, HEIGHT=1.7), parts
+
+    def test_a_column_fails(self):
+        result = profile.measure(*self.figure(False))
+        self.assertFalse(result["pass"])
+        self.assertIn("small of the back", result["detail"])
+
+    def test_widths_alone_give_a_believable_side(self):
+        result = profile.measure(*self.figure(True))
+        self.assertTrue(result["pass"], result["detail"])
+
+    def test_what_hangs_moves_in_one_piece(self):
+        character = load("ember")
+        fixed, bones = character.SKELETON.stance.fixed, character.SKELETON.bones
+        self.assertEqual(len({fixed[b] for b in bones if b.startswith("wing")}), 1)
+        self.assertEqual(fixed["hair_r"], fixed["head"])
+        self.assertEqual(fixed["hand_r"], fixed["upper_arm_l"])
 
 
 class Readme(unittest.TestCase):

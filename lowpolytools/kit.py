@@ -70,6 +70,11 @@ class Face:
                 return middle + front * (1 - u ** k) ** (1 / k)
         return 0.0
 
+    def over(self, cx: float, cy: float, lift: float = 1.5) -> Point:
+        """Point just in front of the skin at (cx, cy). Locks that frame the face go through these: placed by eye from the
+        front, they end up so far forward that they hide it from the side."""
+        return self.to_space(cx, cy, self.depth(cx, cy) + lift)
+
     def _ring(self, row) -> list[tuple[float, float]]:
         """(x, depth) of the points of one ring, in drawing coordinates."""
         cy, half, mid, front, back = row
@@ -343,15 +348,16 @@ def ear(part: Part, at: Point, height: float, light, shade, point: float = 0.0, 
     return part
 
 
-def nose(part: Part, face: Face, cx: float, cy: float, size: float, light, shade) -> Part:
-    """Small wedge that gives the profile a nose. (cx, cy) is its tip in the drawing; size is its length there."""
+def nose(part: Part, face: Face, cx: float, cy: float, size: float, light, shade, out: float = .6) -> Part:
+    """Small wedge that gives the profile a nose. (cx, cy) is its tip in the drawing; size is its length there, and `out`
+    how far it stands out, as a share of it."""
     depth = lambda px, py: face.depth(px, py) - .003 * abs(face.rows[0][3])
     unit = abs(face.to_space(cx + size, cy, 0)[0] - face.to_space(cx, cy, 0)[0])
     top, left, right, low = ((cx, cy - size), (cx - size * .34, cy + size * .12), (cx + size * .34, cy + size * .12),
                              (cx, cy + size * .28))
     base = len(part.verts)
     part.verts += [face.to_space(*q, depth(*q)) for q in (top, left, right, low)]
-    part.verts.append(face.to_space(cx, cy, face.depth(cx, cy) + unit * .6))
+    part.verts.append(face.to_space(cx, cy, face.depth(cx, cy) + unit * out))
     for a, b, paint in ((0, 1, light), (1, 3, shade), (3, 2, shade), (2, 0, light)):
         part.face((base + a, base + b, base + 4), paint)
     return part
@@ -503,7 +509,7 @@ def claw_foot(part: Part, x: float, size: float, paint, shade, claw, toes: int =
     """Clawed foot on the floor, toes forward. `size` is heel to claw tip; its ankle is about .3 of it wide and .6 high.
     spread > 1 opens the toes and widens the sole."""
     s = size
-    rows = [(.24, .03, .16, .07), (.14, 0, .44, .125), (-.04, 0, .56, .135), (-.22, 0, .36, .17 * spread), (-.42, .01, .19, .21 * spread)]
+    rows = [(.35, .04, .17, .07), (.17, 0, .46, .125), (-.04, 0, .56, .135), (-.22, 0, .36, .17 * spread), (-.42, .01, .19, .21 * spread)]
     rings = [[(x - w * s, y * s, lo * s), (x + w * s, y * s, lo * s), (x + w * .95 * s, y * s, (lo + hi) * .5 * s),
               (x + w * .5 * s, y * s, hi * s), (x - w * .5 * s, y * s, hi * s), (x - w * .95 * s, y * s, (lo + hi) * .5 * s)]
              for y, lo, hi, w in rows]

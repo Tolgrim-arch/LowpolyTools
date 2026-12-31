@@ -8,6 +8,7 @@ from .. import kit
 from ..expressions import FaceDrawing
 from ..geometry import Part, ring_x, ring_z
 from ..painting import Atlas
+from ..profile import leg_depths
 from ..rig import Skeleton
 
 NAME = "kai"
@@ -44,6 +45,8 @@ SKELETON = Skeleton.humanoid(
     shoulder=(.125, 0, .80), elbow=(.28, .005, .80), wrist=(.43, 0, .80), hand=(.58, 0, .80),
     hip=(.085, 0, .44), knee=(.085, -.005, .27), ankle=(.085, .03, .12), toe=(.085, -.16, .02), head_radius=.29)
 SKELETON.add("tuft", "head", (0, .02, 1.42), (.03, .10, 1.56), "stiff_hair")
+SKELETON.stand(curve={"ankle": 0, "calf": .006})   # its ankles already stand back
+PROFILE_HIDDEN = {"back": "the hoodie is loose and falls straight"}
 
 
 def build():
@@ -92,8 +95,8 @@ def build():
     tuft = kit.spike(Part("HAIR_TUFT", skin="tuft"), (0, -.02, 1.43), (.03, .12, 1.63), .085, .075, p["hair"], p["hair_dark"])
 
     torso = kit.limb(Part("HOODIE", skin="hips>spine>chest"), [
-        (.41, 0, .172, .125, .118, 0), (.47, 0, .182, .138, .128, 0), (.62, 0, .164, .128, .120, 0),
-        (.76, 0, .150, .112, .110, 0), (.85, 0, .118, .088, .092, 0), (.93, 0, .070, .065, .065, 0)],
+        (.41, 0, .172, .122, .132, 0), (.47, 0, .182, .136, .150, 0), (.62, 0, .164, .134, .124, 0),
+        (.76, 0, .150, .112, .118, 0), (.85, 0, .118, .088, .092, 0), (.93, 0, .070, .065, .065, 0)],
         front.project(lambda q: (q[0], q[2]), lambda pts, n: p["hoodie_dark" if max(q[2] for q in pts) < .475 else "hoodie"](pts, n)), start=p["shorts_dark"], end=p["skin_mid"], n=10)
     neck = kit.limb(Part("NECK", skin="neck"), [(.86, 0, .052, .050, .050, .01), (1.02, 0, .052, .050, .050, .02)],
                     p["skin_mid"], n=6)
@@ -107,9 +110,8 @@ def build():
         cap_end=p["hoodie_line"])
     hand = kit.mitten(Part("HAND_R", skin="hand_r"), .425, .80, .145, p["skin"], p["skin_mid"])
 
-    leg = kit.limb(Part("LEG_R", skin="upper_leg_r>lower_leg_r>foot_r"), [
-        (.10, .085, .040, .040, .042, .025), (.165, .085, .044, .044, .046, .02), (.20, .085, .044, .044, .046, .015),
-        (.32, .085, .050, .052, .050, 0)],
+    leg = kit.limb(Part("LEG_R", skin="upper_leg_r>lower_leg_r>foot_r"), leg_depths([
+        (.10, .085, .036), (.165, .085, .041), (.205, .085, .045), (.32, .085, .043)], .12, .27, .44, calf=1.4),
         lambda pts, n: (p["sock"] if max(q[2] for q in pts) < .21 else p["skin_mid"] if n[0] < -.5 else p["skin"])(pts, n))
     shorts = kit.limb(Part("SHORTS_R", skin="hips>upper_leg_r"), [
         (.255, .092, .078, .086, .084, 0), (.36, .088, .078, .090, .088, 0), (.50, .080, .072, .086, .084, 0)],
@@ -119,4 +121,4 @@ def build():
     parts += [cap, locks, tuft, torso, neck, hood]
     for part in (sleeve, hand, leg, shorts, shoe):
         parts += kit.pair(part)
-    return parts, {"body": body} | faces
+    return SKELETON.bend(parts), {"body": body} | faces

@@ -65,6 +65,7 @@ class Skeleton:
     bones: dict[str, Bone] = field(default_factory=dict)
     head_radius: float = 0.0   # head with hair: raised arms open up to go round it
     soles: dict[str, list[Point]] = field(default_factory=dict)
+    stance: object = None      # posture from the side: see stand()
 
     @classmethod
     def humanoid(cls, *, hips, spine, chest, neck, head, top, shoulder, elbow, wrist, hand, hip, knee, ankle, toe,
@@ -99,6 +100,17 @@ class Skeleton:
         end = "_r" if mirror else ""
         for i in range(len(points) - 1):
             self.add(f"{name}_{i + 1}{end}", parent if i == 0 else f"{name}_{i}{end}", points[i], points[i + 1], spring, mirror)
+
+    def stand(self, amount: float = 1.0, curve: dict | None = None) -> None:
+        """Give the figure a natural posture from the side (see profile.Stance). Call it once, after the last bone, and return
+        SKELETON.bend(parts) from build()."""
+        from .profile import Stance
+        self.stance = Stance(self, amount, curve)
+        self.stance.bend_bones()
+
+    def bend(self, parts):
+        """The finished parts, in metres, in the posture of stand()."""
+        return self.stance.bend(parts)
 
     def hangs_from(self, bone: str, holder: str) -> bool:
         up = self.bones[bone].parent

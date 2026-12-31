@@ -52,6 +52,18 @@ Most crude faces come from a wide, blunt chin. It hides in the front view and sh
 - The review fails a chin wider than 64% of the face just above its tip, and a jaw wider than the reference's. If the design wants a big jaw, set `WIDE_CHIN = True`.
 - If the neck shows under the jaw, model it (`limb`, bone `neck`): a raised jaw uncovers holes in collars and hoods.
 
+## The side view
+
+A reference usually shows only the front, and a figure drawn from the front alone is a straight column from the side. Nothing in the picture warns you, so give every figure a side of its own:
+
+- **Depth.** `profile.leg_depths(rows, ankle, knee, crotch, calf)` turns traced widths into rows for `kit.limb`: straight shin, calf behind, round thigh. `profile.trunk_depths(rows, crotch, waist, neck, bust, glutes)` does it for the trunk. A tilted picture tells how full chest and seat are; use it to choose `bust` and `glutes`.
+- **Posture.** Call `SKELETON.stand()` after the last bone and return `SKELETON.bend(parts)` from `build()`. Bones and parts bend into a soft S: waist hollow, shoulders back, head and thighs forward. Only depth changes, so the front stays as traced. `curve={"waist": -.02}` changes one level, `amount` all of them. Set to 0 the levels where you already drew the bend.
+- **Face.** Put the locks that frame it at `FACE.over(x, y)`, just in front of the skin. Placed by eye from the front, they end up so far forward that they cover eye, nose and mouth. Keep the outer edge of those locks far back. A wide lock with a notch goes in two pieces, or the forehead comes through it. `kit.nose(out=1)` gives a longer nose.
+- **Hair, ears, wings, tail.** Sweep them back as they go out: tips farther back than roots. A flat wing is a plank from the side.
+- Loose clothes that hide the shape: `PROFILE_HIDDEN = {"back": "why"}` or `"legs"`. Never use it to get through.
+
+Check with `lowpolytools look NAME --view side,head_side --without arms`. After giving legs more depth, look at squat and sit: the skin may come through shorts.
+
 ## What slips through
 
 Look for these on purpose, on every character. They are easy to miss when the front view already looks right:
