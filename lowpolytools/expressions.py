@@ -8,6 +8,8 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, field
 
+from PIL import Image
+
 from .painting import Atlas
 
 EYES = ["neutral", "smug", "blink", "happy", "surprised", "sad", "angry", "wink"]  # 2 columns
@@ -254,6 +256,101 @@ class FaceDrawing:
                 k = own.image.width // size[0]
                 area = tuple(v * k for v in (x, y, x + cell[0], y + cell[1]))
                 atlas.image.paste(own.image.crop(area), area[:2])
+                if name in self.default:
+                    home[key] = region
+            out[key] = atlas
+        return out, home
+
+
+@dataclass
+class PixelFace:
+    """Eyes and mouth as pixel art, for characters with pixelated textures: every expression is drawn dot by dot, as text.
+
+    One dot is `texel` drawing units, the same as on the face painted under it, and `corner` is any point of the face where
+    four of its dots meet, so all dots fall on one grid. Never lay a FaceDrawing over a pixelated face: its smooth lines
+    look pasted on.
+
+    Sprites are rows of letters of `colours`; `.` is empty. An eye is drawn for the viewer's right, from the nose outwards,
+    and mirrored. `#` is the opening: there the iris shows, and `white` around it.
+    """
+    corner: tuple[float, float]
+    texel: float
+    eye_box: tuple[float, float, float, float]      # rounded to whole dots
+    mouth_box: tuple[float, float, float, float]
+    colours: dict[str, tuple]
+    white: tuple
+    eye_at: tuple[int, int]           # dots from the middle of the face to the sprite's first column, and from the top of the box
+    eyes: dict[str, str]              # opening, lids and lashes, per expression; "wink" may be left out
+    iris: str
+    iris_at: dict[str, tuple[int, int]]   # column and row in the eye sprite; "" is for the rest
+    brows: dict[str, tuple[int, str]]     # row in the box, and sprite
+    mouths: dict[str, str]            # centred in the box
+    irises: dict[str, str] = field(default_factory=dict)   # expressions with an iris of their own
+    under: tuple[int, str] | None = None  # row in the box, and make-up behind every eye
+    default: tuple[str, str] = ("neutral", "closed")
+
+    def _box(self, box) -> tuple[tuple[int, int], tuple[float, float, float, float]]:
+        """Size in dots, and the box moved to the grid."""
+        dots = [round((v - self.corner[i % 2]) / self.texel) for i, v in enumerate(box)]
+        return (dots[2] - dots[0], dots[3] - dots[1]), tuple(self.corner[i % 2] + d * self.texel for i, d in enumerate(dots))
+
+    @staticmethod
+    def _rows(name: str, sprite: str) -> list[str]:
+        rows = [row.strip() for row in sprite.strip().splitlines()]
+        if len({len(row) for row in rows}) > 1:
+            raise ValueError(f"{name}: rows of different length: {[len(row) for row in rows]}")
+        return rows
+
+    def _stamp(self, image, name: str, sprite: str, x: int, y: int, mirror: bool = False, inside=None) -> None:
+        """Copy a sprite. With `inside`, only on those dots. Mirrored, x counts from the right edge of the image."""
+        for j, row in enumerate(self._rows(name, sprite)):
+            for i, letter in enumerate(row):
+                if letter in ".#":
+                    continue
+                if letter not in self.colours:
+                    raise ValueError(f"{name}: no colour for {letter!r}")
+                at = (image.width - 1 - x - i if mirror else x + i, y + j)
+                if inside is not None and at not in inside:
+                    continue
+                if not (0 <= at[0] < image.width and 0 <= at[1] < image.height):
+                    raise ValueError(f"{name} does not fit in its cell")
+                image.putpixel(at, self.colours[letter])
+
+    def _eye(self, image, name: str, mirror: bool) -> None:
+        middle = image.width // 2
+        x, y = middle + self.eye_at[0], self.eye_at[1]
+        if self.under:
+            self._stamp(image, "under", self.under[1], x, self.under[0], mirror)
+        rows = self._rows(name, self.eyes[name])
+        opening = {(image.width - 1 - x - i if mirror else x + i, y + j)
+                   for j, row in enumerate(rows) for i, letter in enumerate(row) if letter == "#"}
+        for at in opening:
+            image.putpixel(at, self.white)
+        if opening:
+            i, j = self.iris_at.get(name, self.iris_at[""])
+            self._stamp(image, "iris", self.irises.get(name, self.iris), x + i, y + j, mirror, opening)
+        self._stamp(image, name, self.eyes[name], x, y, mirror)
+
+    def atlases(self) -> tuple[dict[str, Atlas], dict[str, object]]:
+        out, home = {}, {}
+        for key, names, columns, box in (("eyes", EYES, EYE_COLUMNS, self.eye_box), ("mouth", MOUTHS, MOUTH_COLUMNS, self.mouth_box)):
+            (w, h), world = self._box(box)
+            atlas = Atlas((w * columns, h * -(-len(names) // columns)), pixelated=True)
+            for name in names:
+                x, y = _cell(names, (w, h), columns, name)
+                region = atlas.region((x, y, x + w, y + h), world)
+                cell = Image.new("RGBA", (w, h))
+                if key == "eyes":
+                    for mirror in (False, True):
+                        # As in FaceDrawing, the eye that winks is the viewer's right one.
+                        look = ("neutral" if mirror else "happy") if name == "wink" else name
+                        self._eye(cell, look, mirror)
+                        row, brow = self.brows[look]
+                        self._stamp(cell, f"brow {look}", brow, w // 2 + self.eye_at[0], row, mirror)
+                else:
+                    rows = self._rows(name, self.mouths[name])
+                    self._stamp(cell, name, self.mouths[name], (w - len(rows[0])) // 2, (h - len(rows)) // 2)
+                atlas.image.paste(cell, (x, y))
                 if name in self.default:
                     home[key] = region
             out[key] = atlas

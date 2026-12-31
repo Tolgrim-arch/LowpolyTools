@@ -19,7 +19,7 @@ from lowpolytools.painting import Atlas
 from lowpolytools.reference import mask, outline_jaw, silhouette_match
 from lowpolytools.rig import Skeleton, Soft, Spring
 from lowpolytools.topology import folds, model, spare_points
-from lowpolytools.review import CHIN_LIMIT, VISUAL, blockers, fingerprint, measure
+from lowpolytools.review import CHIN_LIMIT, VISUAL, blockers, fingerprint, measure, measure_pixels
 
 
 class Geometry(unittest.TestCase):
@@ -46,6 +46,28 @@ class Painting(unittest.TestCase):
         for box in ((30, 0, 40, 10), (0, 40, 10, 64), (0, 40, 65, 50)):
             with self.assertRaises(ValueError):
                 atlas.region(box, (0, 0, 1, 1))
+
+
+class PixelArt(unittest.TestCase):
+    def test_expressions_use_whole_dots_on_the_grid_of_the_face(self):
+        drawing = load("ember").DRAWING
+        atlases, home = drawing.atlases()
+        for atlas in atlases.values():
+            self.assertTrue(atlas.pixelated)
+            self.assertLessEqual({p[3] for p in atlas.image.get_flattened_data()} if hasattr(atlas.image, "get_flattened_data")
+                                 else {p[3] for p in atlas.image.getdata()}, {0, 255})
+        for region in home.values():
+            for i, v in enumerate(region.world):
+                dots = (v - drawing.corner[i % 2]) / drawing.texel
+                self.assertAlmostEqual(dots, round(dots), places=6)
+
+    def test_a_smooth_face_on_pixel_art_is_refused(self):
+        smooth, dots = Atlas((8, 8)), Atlas((8, 8), pixelated=True)
+        self.assertFalse(measure_pixels(load("ember"), [], {"body": dots, "eyes": smooth})["pass"])
+
+    def test_a_crooked_sprite_is_refused(self):
+        with self.assertRaises(ValueError):
+            expressions.PixelFace._rows("x", "kk\nk")
 
 
 class Planes(unittest.TestCase):

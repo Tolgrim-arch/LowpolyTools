@@ -9,7 +9,7 @@ from __future__ import annotations
 import math
 
 from .. import kit
-from ..expressions import Eye, FaceDrawing
+from ..expressions import PixelFace
 from ..geometry import Part, ring_z
 from ..motion import Clip, Pose, mirror
 from ..painting import Atlas
@@ -60,35 +60,317 @@ FACE = kit.Face([(131.5, 2.5, 0, 19.5, 4), (126.5, 9.5, 0, 21, 8), (119, 17, 0, 
 
 
 # ----- face --------------------------------------------------------------------------------------------------------
-def _eye(s: int) -> Eye:
-    """Measured from the painted close-up around the middle of the iris; u grows outwards."""
-    cx, cy = s * 13.4, 101.5
-    at = lambda *pts: [(cx + s * u * 1.1, cy + v * 1.1) for u, v in pts]
-    box = lambda u0, v0, u1, v1: at((u0, v0), (u1, v0), (u1, v1), (u0, v1))
-    c = lambda *rgb: rgb + (255,)
-    dusk, rose, smoke = c(160, 126, 131), c(219, 166, 168), c(110, 78, 90)
-    red, amber, ink = c(178, 40, 58), c(222, 98, 40), (72, 48, 60, 255)
-    # white: upper edge first, from the outer corner to the inner one
-    white = at((8.1, -1.7), (4.8, -2.3), (-1.4, -3.4), (-4.6, -.6), (-7, 2.3)) + at((-3, 3.1), (2.2, 3.6), (3.6, 2.8))
-    return Eye(
-        white=white, upper=4, centre=(cx, cy), iris=(4.8, 6), inner=cx - s * 7.7, lower=at((-3.4, 3.1), (2.2, 3.7)),
-        lid=at((9.9, -4.9), (6, -5.5), (-1.9, -5.8), (-6.2, -1.2), (-7.3, 2.6), (-6.2, 1.9), (-4.2, -.8), (-1.4, -3.3), (4.8, -2.2), (8.1, -1.6),
-               (9.6, -1.4)),
-        wedge=[at((8.1, -1.8), (3.4, 2.9), (5.4, 3.4), (8.6, 2.9), (9.5, -1.6))],
-        over=[(box(-4.4, -6, 4.4, 6), red), (box(-4.4, -2, -3.1, 6), amber), (box(3.1, -2, 4.4, 6), amber),
-              (box(-3.1, 1.9, 3.1, 6), amber), (box(-1.2, -6, 1.3, 6), c(236, 232, 240)), (box(-1.2, -1, -.2, 2), c(255, 255, 255)),
-              (box(-1.6, 1.9, 0, 3.4), c(250, 190, 40))],
-        under=[(box(-3.2, -9.1, 3.5, -7.7), rose), (box(-5.4, -7.4, -4, -5.5), rose), (box(-7, -5.2, -5.7, -1.8), rose),
-               (box(1, -7.2, 4.8, -5.2), dusk), (box(4.8, -7.4, 7.5, -5.2), smoke), (box(-1.4, 3.6, 4.9, 5.3), dusk),
-               (box(-4.6, 2.9, -3, 4), dusk), (box(7.4, 1.6, 9.2, 3.8), smoke)],
-        brow=at((-7, -13.2), (-4, -13.9), (6.1, -14.4), (9.2, -12.9), (9, -12), (4.8, -13.2), (0, -12.7), (0, -11.2), (-6, -10.5), (-8, -10.5)),
-        brow_x=(cx + s * 10, cx, cx - s * 7.7))
-
-
-DRAWING = FaceDrawing(
-    eye_box=(-27, 80.5, 27, 114.25), mouth_box=(-9, 111, 9, 129), mouth=(0, 120.4), mouth_size=.42, mouth_line=1.4, unit=.45, eyes=(_eye(-1), _eye(1)),
-    traced_brows=True, ink=(72, 40, 54, 255), white=(236, 234, 242, 255), iris=(178, 40, 58, 255), fold=(219, 164, 166, 255),
-    mouth_colour=(112, 40, 58, 255), lip_colour=(196, 128, 136, 255), tongue=(214, 92, 108, 255), default=("neutral", "closed"))
+# Drawn dot by dot on the grid of the face texture: one dot is 2/3 of a reference pixel.
+c = lambda *rgb: rgb + (255,)
+FACE_BOX, DOT = (-25, 50, 25, 134), 2 / 3
+DRAWING = PixelFace(
+    corner=FACE_BOX[:2], texel=DOT, eye_box=(-27, 80.67, 27, 114), mouth_box=(-9, 111.33, 9, 129.33),
+    colours={"k": c(72, 40, 54), "R": c(128, 28, 52), "r": c(186, 42, 60), "o": c(226, 104, 42), "y": c(250, 190, 40), "W": c(250, 248, 252),
+             "d": c(168, 134, 138), "s": c(122, 88, 100), "p": c(226, 176, 176),
+             "l": c(190, 118, 128), "m": c(112, 40, 58), "t": c(214, 92, 108), "w": c(250, 246, 248)},
+    white=c(232, 228, 238), eye_at=(8, 20),
+    under=(15, """
+        ......pppppppp...............
+        .....pp........dddddd........
+        ....pp........dddddddsssss...
+        ...pp.................sssss..
+        ...pp........................
+        ...p.........................
+        ............................."""),
+    iris="""
+        .RRRRWWRRRR.
+        RRRRRWWRRRRR
+        RrrrrWWrrrrR
+        rrrrrWWrrrrr
+        orrrrWWrrrro
+        orrrrWWrrrro
+        oorrrWWrrroo
+        oorrrWWrrroo
+        ooorrWWrrooo
+        .oooyyyyooo.
+        ..ooyyyyoo..
+        ...oooooo...""",
+    irises={"surprised": """
+        ..RRRWWRRR..
+        .RRRRWWRRRR.
+        .rrrrWWrrrr.
+        .rrrrWWrrrr.
+        .orrrWWrrro.
+        .oorrWWrroo.
+        .ooorWWrooo.
+        ..ooyyyyoo..
+        ...oyyyyo..."""},
+    iris_at={"": (6, 5), "surprised": (7, 5), "sad": (6, 4)},
+    eyes={
+        "neutral": """
+        .............................
+        .......kkkkkkkk..............
+        ......kkkkkkkkkkkkkkkkk......
+        .....kkkkkkkkkkkkkkkkkkkkkkk.
+        .....kkkkkkkkkkkkkkkkkkkkkkkk
+        ....kkkkk####kkkkkkkkkkkkkkkk
+        ....kkkk########kkkkkkkkkkkkk
+        ...kkkk############kkkkkkkkk.
+        ...kkk################kkkkkk.
+        ..kkk################kkkkkk..
+        ..kkk###############kkkkkss..
+        .kkk################kkkksss..
+        .kk################kkkkss....
+        kkk###############kkkks......
+        kk################kkks.......
+        k.###############kkks........
+        ....############kkk..........
+        .....kkkkkkkkkkkkk...........
+        ......dddddddddd.............""",
+        "surprised": """
+        .......kkkkkkkkkkkkkkkkk.....
+        .....kkkkkkkkkkkkkkkkkkkkk...
+        ....kkkk############kkkkkkk..
+        ...kkk################kkkkkk.
+        ..kkk##################kkkk..
+        ..kk###################kkk...
+        .kkk###################kkk...
+        .kk####################kkk...
+        .kk####################kkk...
+        .kk####################kkk...
+        .kk####################kkk...
+        kkk###################kkk....
+        kk####################kkk....
+        k..##################kkk.....
+        ....################kkk......
+        ......kkkkkkkkkkkkkkkk.......
+        .......dddddddddddd..........""",
+        "smug": """
+        .............................
+        .............................
+        .............................
+        .............................
+        .......kkkkkkkkkkkkkkkkkkkkk.
+        .....kkkkkkkkkkkkkkkkkkkkkkkk
+        ....kkkkkkkkkkkkkkkkkkkkkkkkk
+        ...kkkkkkkkkkkkkkkkkkkkkkkkk.
+        ...kkkk#########kkkkkkkkkkkk.
+        ..kkk################kkkkkk..
+        ..kkk###############kkkkkss..
+        .kkk################kkkksss..
+        .kk################kkkkss....
+        kkk###############kkkks......
+        kk################kkks.......
+        k.###############kkks........
+        ....############kkk..........
+        .....kkkkkkkkkkkkk...........
+        ......dddddddddd.............""",
+        "sad": """
+        .............................
+        ......kkkkkkkk...............
+        .....kkkkkkkkkkkkk...........
+        ....kkkkkkkkkkkkkkkkk........
+        ....kkkk#####kkkkkkkkkk......
+        ...kkkk#########kkkkkkkkk....
+        ...kkk############kkkkkkkk...
+        ...kkk##############kkkkkkk..
+        ...kkk###############kkkkkkk.
+        ..kkk################kkkkkkkk
+        ..kkk###############kkkkk.kkk
+        .kkk################kkkksss..
+        .kk################kkkkss....
+        kkk###############kkkks......
+        kk################kkks.......
+        k.###############kkks........
+        ....############kkk..........
+        .....kkkkkkkkkkkkk...........
+        ......dddddddddd.............""",
+        "angry": """
+        .............................
+        ..................kkkkkkkkkk.
+        .............kkkkkkkkkkkkkkkk
+        .........kkkkkkkkkkkkkkkkkkkk
+        ......kkkkkkkkkkkkkkkkkkkkkkk
+        ....kkkkkkkkkkkkk####kkkkkkk.
+        ...kkkkkkkkkk#########kkkkkk.
+        ..kkkkkkkkk###########kkkkk..
+        ..kkkkkkk#############kkkkk..
+        .kkkkkk##############kkkkk...
+        .kkkkk##############kkkkkss..
+        .kkk################kkkksss..
+        .kk################kkkkss....
+        kkk###############kkkks......
+        kk################kkks.......
+        k.###############kkks........
+        ....############kkk..........
+        .....kkkkkkkkkkkkk...........
+        ......dddddddddd.............""",
+        "blink": """
+        .............................
+        .............................
+        .............................
+        .............................
+        .............................
+        .............................
+        .............................
+        .............................
+        .............................
+        .k........................kk.
+        .kk.....................kkkkk
+        ..kkk.................kkkkk..
+        ...kkkkk...........kkkkkkkk..
+        .....kkkkkkkkkkkkkkkkkkk..kk.
+        .......kkkkkkkkkkkkkkk.......
+        ..........kk...kk...kk.......
+        .............................""",
+        "happy": """
+        .............................
+        .............................
+        .............................
+        .............................
+        .............................
+        ........kkkkkkkkkkkk.........
+        ......kkkkkkkkkkkkkkkk.......
+        ....kkkkkk........kkkkkk.....
+        ...kkkk..............kkkkkkkk
+        ..kkk..................kkkkk.
+        ..kk....................kkk..
+        .kk.....................kk...
+        .............................
+        .............................
+        .............................
+        .............................
+        ............................."""},
+    brows={
+        "neutral": (8, """
+        ........kkkkkkkkkkkkkk.......
+        ..kkkkkkkkkkkkkkkkkkkkkkk....
+        kkkkkkkkkkkk.........kkkkkk..
+        kkkkkkkk.................kk.."""),
+        "smug": (9, """
+        .................kkkkkkkk....
+        ...........kkkkkkkkkkkkkkkk..
+        .....kkkkkkkkkkkkk......kkkk.
+        ..kkkkkkkkkkkk.............k.
+        kkkkkkkkkk...................
+        kkkkkk......................."""),
+        "surprised": (2, """
+        .........kkkkkkkkkkk.........
+        .....kkkkkkkkkkkkkkkkkkk.....
+        ..kkkkkkkkk.......kkkkkkkk...
+        kkkkkkk...............kkkkk..
+        kkkk.....................kk.."""),
+        "sad": (6, """
+        ..kkkkkk.....................
+        kkkkkkkkkkk..................
+        kkkk...kkkkkkkk..............
+        ...........kkkkkkkk..........
+        ...............kkkkkkkk......
+        ...................kkkkkkk...
+        .......................kkkk.."""),
+        "angry": (8, """
+        .....................kkkkkk..
+        ................kkkkkkkkkkk..
+        ............kkkkkkkkkkk......
+        ........kkkkkkkkkkk..........
+        ....kkkkkkkkkkk..............
+        .kkkkkkkkkkk.................
+        kkkkkkkkk....................
+        kkkkk........................"""),
+        "blink": (11, """
+        ........kkkkkkkkkkkkkk.......
+        ..kkkkkkkkkkkkkkkkkkkkkkk....
+        kkkkkkkkkkkk.........kkkkkk..
+        kkkkkkkk.................kk.."""),
+        "happy": (5, """
+        .........kkkkkkkkkkkk........
+        ....kkkkkkkkkkkkkkkkkkkk.....
+        ..kkkkkkkkk........kkkkkkk...
+        kkkkkkk................kkkk..""")},
+    mouths={
+        "closed": """
+        l...........l
+        ll.........ll
+        .lllllllllll.
+        ...lllllll...""",
+        "smirk": """
+        ..............ll.
+        .............ll..
+        ...........lll...
+        .llllllllllll....
+        ..llllllll.......""",
+        "smile": """
+        ll.............ll
+        .ll...........ll.
+        ..lll.......lll..
+        ....lllllllll....""",
+        "frown": """
+        ....lllllll....
+        ..lllllllllll..
+        .lll.......lll.
+        ll...........ll""",
+        "pout": """
+        ..lllll..
+        .lllllll.
+        ll.....ll
+        l.......l""",
+        "aa": """
+        ...mmmmmmm...
+        ..mmmmmmmmm..
+        .mmmmmmmmmmm.
+        mmmmmmmmmmmmm
+        mmmmmmmmmmmmm
+        mmmmmmmmmmmmm
+        mmmmtttttmmmm
+        .mmtttttttmm.
+        ..mtttttttm..
+        ...mmmmmmm...""",
+        "oh": """
+        ...mmm...
+        .mmmmmmm.
+        .mmmmmmm.
+        mmmmmmmmm
+        mmmmmmmmm
+        mmmmmmmmm
+        mmmtttmmm
+        .mtttttm.
+        ..mmmmm..""",
+        "ou": """
+        .mmm.
+        mmmmm
+        mmmmm
+        mmmmm
+        .mmm.""",
+        "ih": """
+        .mmmmmmmmmmm.
+        mwwwwwwwwwwwm
+        mwwwwwwwwwwwm
+        .mmmmmmmmmmm.
+        ..mmmmmmmmm..""",
+        "ee": """
+        mm...............mm
+        mmmmmmmmmmmmmmmmmmm
+        .mwwwwwwwwwwwwwwwm.
+        ..mwwwwwwwwwwwwwm..
+        ...mmmmmmmmmmmmm...""",
+        "grin": """
+        mm.................mm
+        mmmmmmmmmmmmmmmmmmmmm
+        .mwwwwwwwwwwwwwwwwwm.
+        .mwwwwwwwwwwwwwwwwwm.
+        ..mmmmmmmmmmmmmmmmm..
+        ..mmmmmmmmmmmmmmmmm..
+        ...mmmmmtttttmmmmm...
+        ....mmtttttttttmm....
+        .....mmtttttttmm.....
+        .......mmmmmmm.......""",
+        "shout": """
+        ..mmmmmmmmmmmmm..
+        .mwwwwwwwwwwwwwm.
+        .mwwwwwwwwwwwwwm.
+        .mmmmmmmmmmmmmmm.
+        mmmmmmmmmmmmmmmmm
+        mmmmmmmmmmmmmmmmm
+        mmmmmmmmmmmmmmmmm
+        mmmmmtttttttmmmmm
+        mmmtttttttttttmmm
+        mmmtttttttttttmmm
+        .mmmmmmmmmmmmmmm."""})
 
 
 # ----- painting ----------------------------------------------------------------------------------------------------
@@ -126,7 +408,7 @@ def build_textures():
     p["strand"] = r.project(lambda q: (abs(q[0]), row(q[2])))
 
     # Face, from the front: shade of the hair, nose, chin and the scales on the cheeks.
-    r = body.region((272, 0, 348, 126), (-25, 50, 25, 134), C["skin"])
+    r = body.region((272, 0, 347, 126), FACE_BOX, C["skin"])
     r.below([(-25, 50), (25, 50)], C["skin_mid"], 0, until=84)
     r.below([(-25, 83), (-13, 80), (0, 108), (13, 80), (25, 83)], C["skin"], .8, 3, 21)
     r.rect(-.8, 107.5, .8, 111, C["skin_mid"])
@@ -137,7 +419,6 @@ def build_textures():
         for i, wide in enumerate((1.5, 3.5, 2, 4, 5, 3)):
             r.rect(s * (18.6 - i * .55), 111.5 + i * 1.5, s * (18.6 - i * .55 - wide), 113 + i * 1.5, C["brow"])
             r.rect(s * 25, 111.5 + i * 1.5, s * (18.6 - i * .55), 113 + i * 1.5, C["brow"])
-        r.rect(s * 6.6, 118, s * 5.5, 119.7, C["skin_dark"])
     p["face"] = r.project(unh, p["skin"])
 
     # Trunk, wrapped: top, lace, belly and spine.
@@ -310,9 +591,9 @@ def tilted(cx, half, front, back, outer_y, inner_y, side=1, n=10, cy=0.0):
 
 def head_parts(p, home):
     head = FACE.mesh(p["face"], p["skin_mid"], p["hair_deep"])
-    kit.nose(head, FACE, 0, 113.5, 4.2, p["skin"], p["skin_dark"])
+    kit.nose(head, FACE, 0, 113.5, 4.2, p["face"], p["face"])   # its light and shade are painted, dot by dot
     ear = kit.elf_ear(Part("EAR_R", skin="ear_r"), h(20, 99, 2), h(20, 112, 0), h(60, 111.5, -9), 9, p["wing_light"], p["wing"], p["wing_dark"])
-    return [head, *kit.pair(ear), FACE.plane("EYES", home["eyes"], .35), FACE.plane("MOUTH", home["mouth"], .3)]
+    return [head, *kit.pair(ear), FACE.plane("EYES", home["eyes"], .2), FACE.plane("MOUTH", home["mouth"], .2)]
 
 
 def hair_parts(p):

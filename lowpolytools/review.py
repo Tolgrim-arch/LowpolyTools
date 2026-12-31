@@ -9,12 +9,14 @@ from __future__ import annotations
 import colorsys
 import hashlib
 import json
+import math
 from pathlib import Path
 
 from PIL import Image, ImageChops, ImageDraw
 
 from . import reference, topology
 from .expressions import EYES, MOODS, MOUTHS
+from .geometry import normal
 from .motion import TEST_POSES, clips_for
 
 SATURATION_LIMIT = 0.65
@@ -143,10 +145,12 @@ def _measure_t_pose(skeleton) -> dict:
 
 def _alike(drawing, least: float = .004) -> list[str]:
     """Pairs of cells whose drawings differ in too few pixels to be told apart in a video."""
-    from .expressions import EYE_CELL, EYE_COLUMNS, MOUTH_CELL, MOUTH_COLUMNS, _cell
+    from .expressions import EYE_COLUMNS, MOUTH_COLUMNS, _cell
     atlases, _ = drawing.atlases()
     out = []
-    for key, names, cell, columns in (("eyes", EYES, EYE_CELL, EYE_COLUMNS), ("mouth", MOUTHS, MOUTH_CELL, MOUTH_COLUMNS)):
+    for key, names, columns in (("eyes", EYES, EYE_COLUMNS), ("mouth", MOUTHS, MOUTH_COLUMNS)):
+        size = atlases[key].size
+        cell = size[0] // columns, size[1] // -(-len(names) // columns)
         small = atlases[key].image.resize(atlases[key].size, Image.BOX)
         flat = Image.new("RGBA", small.size, (240, 210, 190, 255))
         flat.alpha_composite(small)
@@ -241,6 +245,30 @@ def measure_drawing(character, parts, atlases) -> dict:
         lost[part.name], floats[part.name] = hidden / (seen or 1), sorted(gaps)[int(.98 * len(gaps))] / wide if gaps else 0
     return {"pass": max(lost.values()) < .01 and max(floats.values()) < FLOAT_LIMIT, "detail": ", ".join(
         f"{n} {v:.1%} under the skin and up to {floats[n]:.1%} of the face's width in front of it" for n, v in lost.items())}
+
+
+def measure_pixels(character, parts, atlases) -> dict:
+    """Pixel art all over or nowhere: on a pixelated character, eyes and mouth need dots of the size of those on the face."""
+    pixelated = {k: a.pixelated or getattr(character, "PIXEL", 1) > 1 for k, a in atlases.items()}
+    if len(set(pixelated.values())) > 1:
+        return {"pass": False, "detail": "smooth drawings on a pixelated character: " + ", ".join(k for k, v in pixelated.items() if not v)}
+    if not all(a.pixelated for a in atlases.values()):
+        return {"pass": True, "detail": "one finish on every texture"}
+    dots = {}
+    for part in parts:
+        if part.name not in ("HEAD", "EYES", "MOUTH"):
+            continue
+        size, seen, used = atlases[part.texture].size, 0.0, 0.0
+        for face, uvs in zip(part.faces, part.uvs):   # seen from the front, where all of them are painted
+            points = [part.verts[i] for i in face]
+            flat = lambda q: abs(sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(q, [*q[1:], q[0]]))) / 2
+            texels = flat([(u * size[0], v * size[1]) for u, v in uvs])
+            if texels > 1 and normal(points)[1] < -.5:
+                seen, used = seen + flat([(p[0], p[2]) for p in points]), used + texels
+        dots[part.name] = math.sqrt(seen / used) if used else 0
+    face = dots.get("HEAD") or 1
+    far = [n for n, d in dots.items() if abs(d / face - 1) > .12]
+    return {"pass": not far, "detail": "size of a dot next to the face's: " + ", ".join(f"{n} {d / face:.2f}" for n, d in dots.items() if n != "HEAD")}
 
 
 def measure_floating(character, parts) -> dict:
@@ -520,6 +548,7 @@ def review(character, folder: Path, references: list[Path], brief: str = "") -> 
             f" (width from the chin up; at most {JAW_GAP} wider)"}
     checks.update(measure_motion(character, rig, parts))
     checks["drawing_on_the_skin"] = measure_drawing(character, parts, atlases)
+    checks["one_pixel_size"] = measure_pixels(character, parts, atlases)
     checks["nothing_floats"] = measure_floating(character, parts)
     checks["secondary_motion"] = measure_springs(character)
     checks["no_clashes"] = measure_clashes(character, rig, parts)

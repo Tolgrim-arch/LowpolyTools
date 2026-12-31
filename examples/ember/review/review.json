@@ -1,6 +1,6 @@
 {
   "character": "ember",
-  "fingerprint": "3bf50aa2702cf5389c63e3266f51f4c8f00aeae74b37cc46af145009a06e604e",
+  "fingerprint": "1a9fb261501fc9ac15754af55f6d935ed29a5436327cb6b5b60dd29343d93ca0",
   "reference": "b.jpg, a.jpg",
   "brief": "",
   "sheets": [
@@ -79,7 +79,11 @@
     },
     "drawing_on_the_skin": {
       "pass": true,
-      "detail": "EYES 0.0% under the skin and up to 0.9% of the face's width in front of it, MOUTH 0.0% under the skin and up to 0.6% of the face's width in front of it"
+      "detail": "EYES 0.0% under the skin and up to 0.6% of the face's width in front of it, MOUTH 0.0% under the skin and up to 0.4% of the face's width in front of it"
+    },
+    "one_pixel_size": {
+      "pass": true,
+      "detail": "size of a dot next to the face's: EYES 1.01, MOUTH 1.01"
     },
     "nothing_floats": {
       "pass": true,
@@ -138,7 +142,7 @@
     "face": {
       "question": "Eyes, brows and mouth have the reference's drawing and attitude, and do not stick out in profile.",
       "verdict": "pass",
-      "note": "Slit orange pupils, thick lids, thin raised brows and slight smile compared at close-up scale. Paint stays on the skin with the head turned."
+      "note": "Eyes, brows, mouth and nose are pixel art on the grid of the face, one dot size. Slit pupils, heavy lids and gaze follow the close-up; our lashes are a little thicker."
     },
     "body": {
       "question": "Bust, waist, hips and legs have the reference's shape. No plain tubes.",
@@ -163,7 +167,7 @@
     "expressions": {
       "question": "Every eye and mouth cell reads as its name and fits the face.",
       "verdict": "pass",
-      "note": "Ten moods and the vowels read without labels; brows, lids and mouth change. The centre lock hides the inner end of the brows."
+      "note": "Each cell drawn dot by dot: lids, brows and mouth change, sad and angry slope opposite ways. The centre lock hides the inner end of the brows."
     },
     "side_back": {
       "question": "Side and back hold up: no holes, no parts showing through, nothing floating.",
@@ -193,7 +197,7 @@
     "speech": {
       "question": "In the speech strip the mouth opens on vowels, closes on m, b, p and pauses, and fits the face.",
       "verdict": "pass",
-      "note": "Open on o and a, closed on the b and the pause, teeth on e and i; the mouth keeps its place under the nose."
+      "note": "Open on o and a, closed on the b and the pause, teeth on e and i, all pixel art; the mouth keeps its place under the nose."
     }
   }
 }

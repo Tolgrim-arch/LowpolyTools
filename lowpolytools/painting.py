@@ -165,7 +165,7 @@ class Region:
     def uv(self, x: float, y: float):
         px, py = self.px(x, y)
         x0, y0, x1, y1 = self.box
-        edge = .5 if self.atlas.pixelated else 1
+        edge = .02 if self.atlas.pixelated else 1   # half a dot would shift the drawing off the grid
         px, py = min(max(px, x0 + edge), x1 - edge), min(max(py, y0 + edge), y1 - edge)
         return px / self.atlas.size[0], 1 - py / self.atlas.size[1]
 
