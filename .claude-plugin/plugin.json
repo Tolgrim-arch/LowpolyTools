@@ -1,6 +1,6 @@
 {
   "name": "lowpolytools",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Build low-poly anime characters for video from a reference, with painted flat textures, swappable eyes and mouth, and a mandatory review",
   "author": {
     "name": "Tolgrim-arch"

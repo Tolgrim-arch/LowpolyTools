@@ -33,7 +33,7 @@ def unh(p):
     return p[0] * 400 + 100, (1.42 - p[2]) * 400
 
 
-FACE = kit.Face([(200, 20, 100, .150, .05), (188, 52, 100, .185, .09), (166, 80, 100, .205, .15), (135, 93, 100, .215, .19),
+FACE = kit.Face([*kit.jaw((138, 93, 100, .215, .19), (202, 9, 100, .190, -.09), sharp=.8),
                  (95, 97, 100, .215, .21), (50, 91, 100, .200, .21), (18, 66, 100, .140, .17), (2, 34, 100, .060, .09)],
                 h, unh, sides=12)
 DRAWING = FaceDrawing.anime(centre=(100, 126), spacing=80, width=42, height=50, mouth=(100, 172), iris=(112, 156, 134, 255),
@@ -66,7 +66,7 @@ def build():
 
     head = FACE.mesh(face.project(unh, p["skin"]), p["skin_mid"], p["hair_dark"])
     kit.nose(head, FACE, 100, 152, 17, p["skin"], p["skin_mid"])
-    ear = kit.ear(Part("EAR_R", skin="head"), (.236, -.005, 1.090), .145, p["skin"], p["skin_mid"])
+    ear = kit.ear(Part("EAR_R", skin="head"), (.236, -.020, 1.078), .140, p["skin"], p["skin_mid"])
     parts = [head, FACE.plane("EYES", home["eyes"], .008, 8, 3), FACE.plane("MOUTH", home["mouth"], .007, 4, 3),
              *kit.pair(ear)]
 
@@ -95,9 +95,11 @@ def build():
         (.41, 0, .172, .125, .118, 0), (.47, 0, .182, .138, .128, 0), (.62, 0, .164, .128, .120, 0),
         (.76, 0, .150, .112, .110, 0), (.85, 0, .118, .088, .092, 0), (.93, 0, .070, .065, .065, 0)],
         front.project(lambda q: (q[0], q[2]), lambda pts, n: p["hoodie_dark" if max(q[2] for q in pts) < .475 else "hoodie"](pts, n)), start=p["shorts_dark"], end=p["skin_mid"], n=10)
+    neck = kit.limb(Part("NECK", skin="neck"), [(.86, 0, .052, .050, .050, .01), (1.02, 0, .052, .050, .050, .02)],
+                    p["skin_mid"], n=6)
     hood = Part("HOOD", skin="chest").loft(
         [ring_z(.845, .130, .098, .120, 10, 0, .01), ring_z(.905, .172, .118, .190, 10, 0, .02),
-         ring_z(.950, .150, .098, .175, 10, 0, .03), ring_z(.935, .105, .078, .110, 10, 0, .02)], shaded("hoodie", "hoodie_dark"))
+         ring_z(.950, .150, .098, .175, 10, 0, .03), ring_z(.935, .105, .078, .110, 10, 0, .02)], shaded("hoodie", "hoodie_dark"), cap_end=p["hoodie_line"])
     sleeve = Part("SLEEVE_R", skin="chest>upper_arm_r>lower_arm_r").loft(
         [ring_x(x, rz, ry, .80, 0, 8) for x, rz, ry in ((.095, .058, .062), (.160, .068, .070), (.280, .062, .064),
                                                        (.395, .070, .068), (.405, .052, .052), (.440, .050, .050))],
@@ -114,7 +116,7 @@ def build():
         lambda pts, n: (p["shorts_dark"] if n[0] < -.5 else p["shorts"])(pts, n), start=p["shorts_dark"], end=p["shorts"])
     shoe = kit.sneaker(Part("SHOE_R", skin="foot_r"), .085, shaded("shoe", "shoe_dark"), p["sole"], .60)
 
-    parts += [cap, locks, tuft, torso, hood]
+    parts += [cap, locks, tuft, torso, neck, hood]
     for part in (sleeve, hand, leg, shorts, shoe):
         parts += kit.pair(part)
     return parts, {"body": body} | faces

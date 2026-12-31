@@ -23,32 +23,63 @@ def pair(part: Part) -> list[Part]:
     return [part, part.mirrored()]
 
 
-class Face:
-    """Head made of rings: (row, half width, centre x, front depth, back depth), in drawing coordinates."""
+def jaw(top, tip, sharp: float = .7, steps: int = 4) -> list[tuple]:
+    """Face rows from the cheeks `top` down to the chin `tip`, both (row, half width, centre x, front, back).
+    sharp 0 is a round jaw, 1 a straight V. Leave `top` out of your own rows."""
+    rows = []
+    for i in range(steps + 1):
+        t = 1 - (1 - i / steps) ** 1.25   # closer rows near the tip, where the outline turns
+        t = i / steps if i in (0, steps) else t
+        width = (1 - sharp) * math.sqrt(1 - t * t) + sharp * (1 - t) ** .8
+        row, mid, front = (top[k] + (tip[k] - top[k]) * t for k in (0, 2, 3))
+        back = tip[4] + (top[4] - tip[4]) * (1 - t) ** .7
+        rows.append((row, tip[1] + (top[1] - tip[1]) * width, mid, front, back))
+    return rows
 
-    def __init__(self, rows, to_space: Callable, from_space: Callable, sides: int = 14, square: float = 2.6):
+
+class Face:
+    """Head made of rings: (row, half width, centre x, front depth, back depth), in drawing coordinates.
+    `square` is how flat the front of the face is; `chin` is the same at the tip of the jaw, where 2 is round and less
+    is a wedge. A flat chin looks narrow from the front and wide from three quarters."""
+
+    def __init__(self, rows, to_space: Callable, from_space: Callable, sides: int = 14, square: float = 2.6,
+                 chin: float = 1.5):
         self.rows, self.to_space, self.from_space = sorted(rows), to_space, from_space
-        self.sides, self.square = sides, square
+        self.sides, self.square, self.chin = sides, square, chin
+
+    def bend(self, cy: float, half: float) -> float:
+        wide = max(self.rows, key=lambda r: r[1])
+        return self.square if cy <= wide[0] else self.chin + (self.square - self.chin) * min(half / wide[1], 1) ** 1.5
+
+    def _along(self, cy: float, front: float, back: float) -> tuple[float, float, float]:
+        """Middle and the two radii of a ring, front to back. Under the cheeks the ring moves forward with the chin,
+        so a negative `back` (the ring ends in front of the neck) makes the jaw rise towards the ears."""
+        if cy <= max(self.rows, key=lambda r: r[1])[0]:
+            return 0.0, front, back
+        return (front - back) / 2, (front + back) / 2, (front + back) / 2
 
     def depth(self, cx: float, cy: float) -> float:
         cy = min(max(cy, self.rows[0][0]), self.rows[-1][0])
         for a, b in zip(self.rows, self.rows[1:]):
             if a[0] <= cy <= b[0]:
                 t = (cy - a[0]) / (b[0] - a[0])
-                half, mid, front = (a[i] + (b[i] - a[i]) * t for i in (1, 2, 3))
+                half, mid, front, back = (a[i] + (b[i] - a[i]) * t for i in (1, 2, 3, 4))
+                middle, front, _ = self._along(cy, front, back)
                 u = min(abs(cx - mid) / half, 1.0)
-                return front * (1 - u ** self.square) ** (1 / self.square)
+                k = self.bend(cy, half)
+                return middle + front * (1 - u ** k) ** (1 / k)
         return 0.0
 
     def mesh(self, paint, chin, crown, name: str = "HEAD") -> Part:
-        rings, k = [], 2 / self.square
+        rings = []
         for cy, half, mid, front, back in reversed(self.rows):
-            ring = []
+            ring, k = [], 2 / self.bend(cy, half)
+            middle, front, back = self._along(cy, front, back)
             for i in range(self.sides):
                 a = 2 * math.pi * (i + .5) / self.sides - math.pi / 2
                 c, s = math.cos(a), math.sin(a)
                 x = mid + half * math.copysign(abs(c) ** k, c)
-                ring.append(self.to_space(x, cy, -math.copysign(abs(s) ** k, s) * (front if s < 0 else back)))
+                ring.append(self.to_space(x, cy, middle - math.copysign(abs(s) ** k, s) * (front if s < 0 else back)))
             rings.append(ring)
         return Part(name, skin="head").loft(rings, paint, cap_start=chin, cap_end=crown)
 
@@ -94,7 +125,7 @@ def spike(part: Part, base: Point, tip: Point, width: float, depth: float, light
 
 
 def tail(part: Part, spine, paint, cap) -> Part:
-    """Ponytail or braid along the YZ plane: (y, z, half width, half thickness), root to tip."""
+    """Ponytail or braid along the YZ plane: (y, z, half width, half thickness), root to tip. End in 0, 0 for a point."""
     rings = []
     for i, (y, z, rx, ry) in enumerate(spine):
         a, b = spine[max(i - 1, 0)], spine[min(i + 1, len(spine) - 1)]
@@ -194,21 +225,34 @@ def sheet(part: Part, rings, outside, lining, edge=None, border: float = .12) ->
     return part.loft([r[-2:] for r in back], edge, closed=False)
 
 
-def ear(part: Part, at: Point, height: float, light, shade, point: float = 0.0) -> Part:
-    """Right ear with rim and hollow. `at` is where its middle meets the head; point > 0 makes it pointed."""
-    #           back, up, out, as shares of the height; lobe first, then up the back
-    outline = [(-.04, -.50, .03), (.15, -.46, .11), (.36, -.08, .27), (.46 + point * .5, .24 + point, .36),
-               (.28, .47 + point * .3, .30), (.02, .42, .12), (-.10, .08, .04)]
+def ear(part: Part, at: Point, height: float, light, shade, point: float = 0.0, deep=None) -> Part:
+    """Right ear: lobe, a rim that is thicker at the lobe and folds over at the top, the ridge inside it, a sunk bowl
+    and the flap in front of it. `at` is where its middle meets the head; point > 0 makes it pointed; `deep` is the
+    colour of the bowl (default: shade)."""
+    #           back, up, out, as shares of the height; lobe first, then up the back and down the front
+    outline = [(-.02, -.50, .04), (.14, -.46, .10), (.25, -.27, .17), (.41, .10, .29), (.45 + point * .5, .33 + point, .33),
+               (.27, .49 + point * .4, .29), (.02, .44, .13), (-.09, .16, .04), (-.08, -.20, .03)]
+    fold = [(.05, -.26, .07), (.11, -.27, .09), (.18, -.17, .13), (.29, .12, .22), (.31 + point * .3, .28 + point * .7, .25),
+            (.20, .37 + point * .3, .22), (.05, .31, .13), (.00, .12, .06), (.00, -.10, .05)]
     x, y, z = at
     place = lambda b, u, o: (x + o * height, y + b * height, z + u * height)
-    rim = [place(*q) for q in outline]
     root = [place(b * .7, u * .75, -.12) for b, u, _ in outline]
-    mid = [sum(q[i] for q in outline) / len(outline) for i in range(3)]
-    hollow = [place(*(m + (c - m) * .60 for c, m in zip((b, u), mid)), mid[2] - .06 + (o - mid[2]) * .6) for b, u, o in outline]
-    part.loft([root, rim, hollow], light, cap_end=shade)
-    # A larger copy behind, in the shade tone, reads as the drawn line that parts the ear from the head.
+    rim, edge = [place(*q) for q in outline], [place(*q) for q in fold]
+    part.loft([root, rim, edge], light)
+    part.loft([edge, [place(b * .96 + .01, u * .94, o - .07) for b, u, o in fold]], shade, cap_end=deep or shade)
+    # The ridge inside: a leaning wedge that leaves the upper bowl behind it and the lower one in front.
+    ridge = [(.08, .24, .16), (.19, .20, .21), (.21, -.02, .18), (.12, -.17, .11), (.13, .02, .13)]
     base = len(part.verts)
-    part.verts += [place(mid[0] + (b - mid[0]) * 1.22, mid[1] + (u - mid[1]) * 1.16, o * .55) for b, u, o in outline]
+    part.verts += [place(*q) for q in ridge]
+    part.face([base + i for i in reversed(range(len(ridge)))], light)
+    # The flap that covers the front of the bowl.
+    base = len(part.verts)
+    part.verts += [place(*q) for q in ((-.085, .10, .05), (.055, -.01, .11), (.02, -.16, .08), (-.08, -.20, .04))]
+    part.face([base + i for i in reversed(range(4))], light)
+    # A larger copy behind, in the shade tone, reads as the drawn line that parts the ear from the head.
+    mid = [sum(q[i] for q in outline) / len(outline) for i in range(2)]
+    base = len(part.verts)
+    part.verts += [place(mid[0] + (b - mid[0]) * 1.13, mid[1] + (u - mid[1]) * 1.09, o * .55) for b, u, o in outline]
     part.face(range(base, base + len(outline)), shade)
     return part
 

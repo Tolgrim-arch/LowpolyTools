@@ -13,13 +13,15 @@ from pathlib import Path
 
 from PIL import Image, ImageChops, ImageDraw
 
-from . import topology
+from . import reference, topology
 from .expressions import EYES, MOODS, MOUTHS
 from .motion import TEST_POSES, clips_for
 
 SATURATION_LIMIT = 0.65
 MIN_NOTE = 25
 MIN_BRIEF = 60
+CHIN_LIMIT = 0.64   # the first two heads, judged blunt, had .68 and .77
+JAW_GAP = 0.15
 SILHOUETTE_MATCH = 0.70   # catches wrong proportions; perspective in the picture keeps good models below 1
 FLOOR = 0.012          # metres a sole may sink
 STRETCH = 2.2          # longest an edge may get, relative to the rest pose
@@ -29,8 +31,8 @@ SPEECH_SAMPLE = "Hola, bienvenido a un nuevo video."
 
 VISUAL = {
     "silhouette": "Outline, proportions and pose match the reference in every view shown.",
-    "head_shape": "In head.png, jaw, chin, forehead and nose hold from the front, three-quarter, side and back. Not a ball or a box.",
-    "ears": "Ears have a rim and a hollow, sit between eyes and mouth, and join the head without gaps.",
+    "head_shape": "In head.png, the chin is narrow unless the design says otherwise, the jaw rises to the ears, and forehead and nose hold from the front, three-quarter, side and back. Not a ball or a box.",
+    "ears": "Ears have a lobe, a folded rim, an inner ridge and a hollow, not a plain block; they sit between eyes and mouth, and join the head without gaps.",
     "hair": "Hair is built from blocks and triangular locks with sharp tips, placed as in the reference.",
     "face": "Eyes, brows and mouth have the reference's drawing and attitude, and do not stick out in profile.",
     "body": "Bust, waist, hips and legs have the reference's shape. No plain tubes.",
@@ -90,6 +92,7 @@ def measure(character, parts, atlases, gltf: dict | None = None) -> dict[str, di
     out.update(_measure_rig(character, parts))
     folded = [f"{p.name} ({n})" for p in parts if (n := topology.folds(p, character.HEIGHT))]
     add("no_folds", not folded, "surface doubles back in " + ", ".join(folded) if folded else "every surface unfolds")
+    out["narrow_chin"] = {"pass": True, "detail": "wide by design"} if getattr(character, "WIDE_CHIN", False) else _measure_chin(parts)
     out["t_pose"] = _measure_t_pose(character.SKELETON)
     alike = _alike(character.DRAWING)
     add("expressions_differ", not alike, "hard to tell apart: " + ", ".join(alike) if alike else
@@ -103,6 +106,16 @@ def measure(character, parts, atlases, gltf: dict | None = None) -> dict[str, di
         missing = set(clips_for(character)) - clips
         add("clips_in_glb", not missing and gltf.get("skins"), f"missing: {sorted(missing)}" if missing else f"{len(clips)} clips")
     return out
+
+
+def _measure_chin(parts) -> dict:
+    """A wide, blunt chin makes any face look crude. A design that asks for one says so with WIDE_CHIN = True."""
+    head = next((p for p in parts if p.name == "HEAD"), None)
+    if head is None:
+        return {"pass": True, "detail": "no part named HEAD"}
+    used = {i for f in head.faces for i in f}
+    share = reference.outline_jaw([(head.verts[i][0], head.verts[i][2]) for i in used])[1]
+    return {"pass": share <= CHIN_LIMIT, "detail": f"just above its tip, the chin is {share:.0%} of the face's width (at most {CHIN_LIMIT:.0%})"}
 
 
 def _measure_t_pose(skeleton) -> dict:
@@ -326,7 +339,7 @@ def review(character, folder: Path, references: list[Path], brief: str = "") -> 
 
     sizes = {"front": (900, 900), "face": (360, 900), "back": (900, 900)}
     shots = {view: shot(view, sizes.get(view, (640, 900))) for view in blender.VIEWS if not view.startswith("head")}
-    sheets, match = [], {}
+    sheets, match, jaws = [], {}, []
     pictures = [Image.open(r).convert("RGB") for r in references]
     if references:
         images = []
@@ -346,6 +359,11 @@ def review(character, folder: Path, references: list[Path], brief: str = "") -> 
             images += [(f"reference: {view}", crop), (f"model: {view}", model)]
             if view in blender.VIEWS and "face" not in view:   # close-ups are cut by the frame: only whole figures can be matched
                 match[view] = ref_tools.silhouette_match(crop, model)
+            skin = character.C.get("skin", ())[:3]
+            if skin and view in ("face", "front"):   # from other angles the hair hides part of the jaw
+                wanted, own = (ref_tools.jaw(im, skin) for im in (crop, model))
+                if wanted and own:
+                    jaws.append((view, wanted, own))
         sheets.append(sheet(images, folder / "compare.png"))
     rest = [v for v in shots if not references or v not in {r[0] for r in character.REFERENCE_VIEWS if len(r) < 4}]
     sheets.append(sheet([(v, shots[v]) for v in rest], folder / "other_views.png"))
@@ -404,6 +422,12 @@ def review(character, folder: Path, references: list[Path], brief: str = "") -> 
         absent = [n for n in character.VIVID if not ref_tools.has_colour(pictures, character.C[n][:3])]
         checks["vivid_colours_from_reference"] = {"pass": not absent, "detail": f"not in the pictures: {absent}" if absent else
                                                   f"{', '.join(character.VIVID)}: all found in the pictures"}
+    if jaws:
+        gap = max(b - a for _, wanted, ours in jaws for a, b in zip(wanted, ours))
+        shares = lambda v: "/".join(f"{x:.2f}" for x in v)
+        checks["jaw_matches"] = {"pass": gap <= JAW_GAP, "detail": "; ".join(
+            f"{view}: {shares(ours)}, reference {shares(wanted)}" for view, wanted, ours in jaws) +
+            f" (width from the chin up; at most {JAW_GAP} wider)"}
     checks.update(measure_motion(character, rig, parts))
     checks["no_clashes"] = measure_clashes(character, rig, parts)
     count, wasted = sum(p.triangles() for p in parts), topology.waste(character, parts, blender.sample_poses(rig, character))

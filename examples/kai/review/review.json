@@ -1,6 +1,6 @@
 {
   "character": "kai",
-  "fingerprint": "a05223aad7c96bddeaa5b10a04d2b08d6656f23dd29271bffccac9326e27dd1e",
+  "fingerprint": "a49b3fb34f5aa764c9406300575b60dd8d90aa4bca6890eef88f41fe996c4406",
   "reference": null,
   "brief": "Chico original de cabeza grande, pelo azul grisáceo de punta, sudadera verde suave con capucha y bolsillo, pantalón corto y zapatillas de suela gruesa; ojos verdes grandes.",
   "sheets": [
@@ -17,7 +17,7 @@
   "measured": {
     "triangles": {
       "pass": true,
-      "detail": "1525 of 3000"
+      "detail": "1635 of 3000"
     },
     "feet_on_floor": {
       "pass": true,
@@ -42,6 +42,10 @@
     "no_folds": {
       "pass": true,
       "detail": "every surface unfolds"
+    },
+    "narrow_chin": {
+      "pass": true,
+      "detail": "just above its tip, the chin is 59% of the face's width (at most 64%)"
     },
     "t_pose": {
       "pass": true,
@@ -69,7 +73,7 @@
     },
     "triangles_earn_their_place": {
       "pass": true,
-      "detail": "14 of 1525 could go: MOUTH 0 never seen, 6 on straight surfaces; EYES 0 never seen, 4 on straight surfaces; HAND_R 0 never seen, 2 on straight surfaces; HAND_L 0 never seen, 2 on straight surfaces"
+      "detail": "20 of 1635 could go: MOUTH 0 never seen, 6 on straight surfaces; HEAD 0 never seen, 4 on straight surfaces; HAND_R 0 never seen, 2 on straight surfaces; HAND_L 0 never seen, 2 on straight surfaces"
     },
     "unlit_materials": {
       "pass": true,
@@ -77,7 +81,7 @@
     },
     "glb_matches_model": {
       "pass": true,
-      "detail": "1525 triangles in the GLB, 1525 in the model"
+      "detail": "1635 triangles in the GLB, 1635 in the model"
     },
     "clips_in_glb": {
       "pass": true,
@@ -95,14 +99,14 @@
       "note": "Against the written design: big head, spiky hair, loose hoodie and chunky sneakers read from the outline alone."
     },
     "head_shape": {
-      "question": "In head.png, jaw, chin, forehead and nose hold from the front, three-quarter, side and back. Not a ball or a box.",
+      "question": "In head.png, the chin is narrow unless the design says otherwise, the jaw rises to the ears, and forehead and nose hold from the front, three-quarter, side and back. Not a ball or a box.",
       "verdict": "pass",
-      "note": "head.png: wide cheeks, small flat chin and a small nose that shows in profile; the nape is covered by spikes."
+      "note": "Chin narrows to a point from the front and three quarters, the jaw rises to the ears, small nose and neck in profile."
     },
     "ears": {
-      "question": "Ears have a rim and a hollow, sit between eyes and mouth, and join the head without gaps.",
+      "question": "Ears have a lobe, a folded rim, an inner ridge and a hollow, not a plain block; they sit between eyes and mouth, and join the head without gaps.",
       "verdict": "pass",
-      "note": "Rim and hollow are visible in side and three-quarter; the ear joins the head with no gap, between eyes and mouth."
+      "note": "Lobe, folded rim, ridge and bowl can be told apart in side and three-quarter; the outline parts the ear from the head."
     },
     "hair": {
       "question": "Hair is built from blocks and triangular locks with sharp tips, placed as in the reference.",
@@ -147,7 +151,7 @@
     "topology": {
       "question": "In wires.png, points sit where the outline turns or a joint bends, and nowhere else.",
       "verdict": "pass",
-      "note": "Rings sit at elbows, hips, knees and hems. 130 hidden faces were left out; 14 more are on straight stretches of small parts."
+      "note": "Rings sit at elbows, hips, knees and hems. 134 hidden faces were left out; 16 more are on straight stretches of small parts."
     },
     "test_poses": {
       "question": "In poses.png, shoulders, elbows, hips and knees hold at the extremes, and clothes follow.",
