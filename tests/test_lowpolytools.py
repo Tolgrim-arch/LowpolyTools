@@ -11,13 +11,13 @@ from PIL import Image, ImageDraw
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from lowpolytools import expressions, speech
+from lowpolytools import expressions, kit, speech
 from lowpolytools.__main__ import expression_table, load, names
 from lowpolytools.geometry import Part, normal
 from lowpolytools.motion import CLIPS
-from lowpolytools.reference import silhouette_match
+from lowpolytools.reference import outline_jaw, silhouette_match
 from lowpolytools.topology import folds, model, spare_points
-from lowpolytools.review import VISUAL, blockers, fingerprint, measure
+from lowpolytools.review import CHIN_LIMIT, VISUAL, blockers, fingerprint, measure
 
 
 class Geometry(unittest.TestCase):
@@ -102,6 +102,22 @@ class Topology(unittest.TestCase):
     def test_rings_in_the_wrong_order_count_as_folds(self):
         self.assertEqual(folds(self.tube((0, .5, 1)), 1), 0)
         self.assertGreater(folds(self.tube((0, 1, .5)), 1), 0)
+
+
+class Jaw(unittest.TestCase):
+    def chin(self, tip, sharp):
+        face = kit.Face([*kit.jaw((130, 50, 0, .2, .2), tip, sharp), (60, 48, 0, .2, .2), (0, 20, 0, .1, .1)],
+                        lambda x, y, d: (x / 300, -d, -y / 300), None)
+        points = [(x, z) for ring in [face.mesh(lambda pts, n: [(0, 0)] * len(pts), None, None)] for x, _, z in ring.verts]
+        return outline_jaw(points)
+
+    def test_a_sharp_jaw_is_narrower_than_a_round_one(self):
+        soft, sharp = self.chin((180, 4, 0, .18, -.08), .2), self.chin((180, 4, 0, .18, -.08), .9)
+        self.assertLess(sharp[1], soft[1])
+        self.assertEqual(sharp, sorted(sharp))
+
+    def test_a_blunt_chin_is_over_the_limit(self):
+        self.assertGreater(self.chin((180, 25, 0, .18, .05), .1)[1], CHIN_LIMIT)
 
 
 class Characters(unittest.TestCase):

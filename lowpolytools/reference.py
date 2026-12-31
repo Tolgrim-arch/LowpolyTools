@@ -53,6 +53,42 @@ def mask(im: Image.Image, height: int = 160) -> list[list[bool]]:
     return out
 
 
+JAW_AT = (.08, .15, .25, .35)
+
+
+def outline_jaw(points) -> list[float]:
+    """The same shares as jaw(), from the head's own points as (x, height)."""
+    low, wide = min(z for _, z in points), max(x for x, _ in points) - min(x for x, _ in points)
+    rings = {}
+    for x, z in points:
+        rings.setdefault(round(z, 5), []).append(x)
+    rows = sorted((z, max(xs) - min(xs)) for z, xs in rings.items())
+    out = []
+    for share in JAW_AT:
+        z = low + share * wide
+        out.append(next(((a + (b - a) * (z - y) / (q - y)) / wide for (y, a), (q, b) in zip(rows, rows[1:]) if y <= z <= q), 1.0))
+    return out
+
+
+def jaw(im: Image.Image, skin, width: int = 720) -> list[float] | None:
+    """How a face narrows to the chin: its width at JAW_AT above the tip, as shares of its greatest width.
+    `skin` is its lit colour; the neck must be painted darker. None if there is no face to measure."""
+    im = im.convert("RGB").resize((width, round(im.height * width / im.width)), Image.LANCZOS)
+    px, spans = im.load(), {}
+    like = Image.new("RGBA", im.size)
+    like.putdata([(*skin, 255) if max(abs(a - b) for a, b in zip(px[x, y], skin)) < 26 else (0, 0, 0, 0)
+                  for y in range(im.height) for x in range(im.width)])
+    for y, line in enumerate(mask(like, im.height)):
+        xs = [x for x, v in enumerate(line) if v]
+        if xs:
+            spans[y] = xs[-1] - xs[0] + 1
+    if not spans or max(spans.values()) < 20:
+        return None
+    wide, tip = max(spans.values()), max(spans)
+    shares = [spans.get(round(tip - share * wide), 0) / wide for share in JAW_AT]
+    return shares if shares == sorted(shares) else None   # it has run into something else of the same colour
+
+
 def _framed(m, size: int = 120) -> list[set[int]]:
     """Columns filled in each row, scaled so the figure is `size` tall and centred on its middle column."""
     ys = [y for y, row in enumerate(m) if any(row)]

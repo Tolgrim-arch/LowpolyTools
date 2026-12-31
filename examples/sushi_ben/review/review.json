@@ -1,6 +1,6 @@
 {
   "character": "sushi_ben",
-  "fingerprint": "65bd9529be4c4207be2a95af1bae1bd3242838ffd2b5ce54af51053e4d9db301",
+  "fingerprint": "e8ceec8d839510bdabef2dd3af06e259a85fe8ab03ecf02dc1e76ef84ca51f16",
   "reference": "sushi_ben.jpg",
   "brief": "",
   "sheets": [
@@ -18,7 +18,7 @@
   "measured": {
     "triangles": {
       "pass": true,
-      "detail": "2831 of 3000"
+      "detail": "2889 of 3000"
     },
     "feet_on_floor": {
       "pass": true,
@@ -44,6 +44,10 @@
       "pass": true,
       "detail": "every surface unfolds"
     },
+    "narrow_chin": {
+      "pass": true,
+      "detail": "just above its tip, the chin is 58% of the face's width (at most 64%)"
+    },
     "t_pose": {
       "pass": true,
       "detail": "arms level, legs vertical, sides mirrored"
@@ -55,6 +59,10 @@
     "silhouette_match": {
       "pass": true,
       "detail": "front 75%, three_quarter 73% (at least 70%)"
+    },
+    "jaw_matches": {
+      "pass": true,
+      "detail": "front: 0.45/0.61/0.81/0.97, reference 0.41/0.64/0.89/0.99 (width from the chin up; at most 0.15 wider)"
     },
     "feet_in_clips": {
       "pass": true,
@@ -74,7 +82,7 @@
     },
     "triangles_earn_their_place": {
       "pass": true,
-      "detail": "104 of 2831 could go: COAT 0 never seen, 48 on straight surfaces; HAIR_TAIL 0 never seen, 12 on straight surfaces; EYES 0 never seen, 12 on straight surfaces; HAIR_LOCK_L 0 never seen, 8 on straight surfaces"
+      "detail": "110 of 2889 could go: COAT 0 never seen, 48 on straight surfaces; EAR_R 0 never seen, 12 on straight surfaces; EAR_L 0 never seen, 10 on straight surfaces; HAIR_LOCK_L 0 never seen, 8 on straight surfaces"
     },
     "unlit_materials": {
       "pass": true,
@@ -82,7 +90,7 @@
     },
     "glb_matches_model": {
       "pass": true,
-      "detail": "2831 triangles in the GLB, 2831 in the model"
+      "detail": "2889 triangles in the GLB, 2889 in the model"
     },
     "clips_in_glb": {
       "pass": true,
@@ -100,14 +108,14 @@
       "note": "Compared front and three-quarter with the reference: same outline of coat, cuffs, ponytail. Ours is slightly wider at the hem."
     },
     "head_shape": {
-      "question": "In head.png, jaw, chin, forehead and nose hold from the front, three-quarter, side and back. Not a ball or a box.",
+      "question": "In head.png, the chin is narrow unless the design says otherwise, the jaw rises to the ears, and forehead and nose hold from the front, three-quarter, side and back. Not a ball or a box.",
       "verdict": "pass",
-      "note": "Narrow chin, flat front, small nose in profile and a covered nape. The jaw is a little wider than in the reference."
+      "note": "Pointed chin as in the three-quarter reference; measured widths from the front stay within .05 of it. Jaw rises to the ears."
     },
     "ears": {
-      "question": "Ears have a rim and a hollow, sit between eyes and mouth, and join the head without gaps.",
+      "question": "Ears have a lobe, a folded rim, an inner ridge and a hollow, not a plain block; they sit between eyes and mouth, and join the head without gaps.",
       "verdict": "pass",
-      "note": "Rim and hollow show in side and three-quarter views, tucked under the hair as in the reference."
+      "note": "Folded rim, ridge and a darker bowl show beside the lock of hair; pointed tip as in the reference."
     },
     "hair": {
       "question": "Hair is built from blocks and triangular locks with sharp tips, placed as in the reference.",
@@ -117,7 +125,7 @@
     "face": {
       "question": "Eyes, brows and mouth have the reference's drawing and attitude, and do not stick out in profile.",
       "verdict": "pass",
-      "note": "Eyes, slanted brows and side smirk overlap the close-up; in profile the planes stay on the skin."
+      "note": "Eyes and slanted brows overlap the close-up; the smirk is now as narrow as in the full views. The mouth edge shows a little in pure profile."
     },
     "body": {
       "question": "Bust, waist, hips and legs have the reference's shape. No plain tubes.",

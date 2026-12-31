@@ -4,6 +4,10 @@ What went wrong while making characters, and what changed in LowpolyTools so tha
 
 | Friction | Cause | Change in the tool |
 |---|---|---|
+| Chins looked wide although the front close-up matched the reference | The jaw was a box seen from above, wide from three quarters, and nothing measured it | `kit.jaw`, `Face(chin=)`, `narrow_chin` and `jaw_matches` checks |
+| The jaw was cut flat underneath in profile | Every head ring was centred over the neck | Rings under the cheeks move forward with the chin |
+| Ears still looked primitive with only a rim and a hollow | One inner outline for the whole ear | `kit.ear` has lobe, folded rim, ridge, bowl and front flap |
+| Narrowing the jaw uncovered a hole inside the hood | Kai had no neck and the hood was open | Neck part, closed hood, and a note in the skill |
 | White patches of the shirt on the back of the coat with the arms down | The sleeve underneath turned out through the coat, and no sheet shows the back in motion | `UNDER` names clothes worn underneath; `no_clashes` fails if they are seen from behind |
 | The ponytail went into the back in `nod` and `bow`, and its tip came out through the belly | Swaying hair ignored the torso, and no check looked at it | `_off_the_body` swings hair outwards; `no_clashes` tests long hair against torso and clothes |
 | Legs came through a coat when running, seen only from the side | Panels cleared the leg but not the shoe, nor what the lower half would meet | Clearance includes soles and the whole panel; `no_clashes` tests legs against cloth |
