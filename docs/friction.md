@@ -4,6 +4,7 @@ What went wrong while making characters, and what changed in LowpolyTools so tha
 
 | Friction | Cause | Change in the tool |
 |---|---|---|
+| Raised hand cut off by the frame in a video | `animate` framed the T-pose tightly | Full-body views leave room by default; `--zoom` overrides it |
 | Speech skipped m, b and p | They were shorter than the minimum time a mouth shape is held | `speech.py` gives them a visible length; test |
 | Fine lines on coats seen from behind | Lining on exactly the same points as the cloth | `kit.sheet` leaves a hair's breadth between them |
 | Shorts tore when running | The hips bone points up and the leg down, so averaging them split the garment front to back | `Skeleton.chain_weights` follows the leg; test; the `stretch` check points at the part and frame |
