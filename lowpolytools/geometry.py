@@ -30,7 +30,9 @@ def normal(pts: Sequence[Point]) -> Point:
 class Part:
     name: str
     texture: str = "body"
-    bone: str = "root"
+    # Bones that move the part: one name, a chain such as "upper_arm_r>lower_arm_r", or a function
+    # point -> {bone: weight} (see rig.panels).
+    skin: str | Callable = ""
     verts: list[Point] = field(default_factory=list)
     faces: list[tuple[int, ...]] = field(default_factory=list)
     uvs: list[list[UV]] = field(default_factory=list)
@@ -90,12 +92,21 @@ class Part:
             self.face((base + j, base + i, base + n + i, base + n + j), side)
         return self
 
-    def mirrored(self, name: str, bone: str) -> "Part":
-        """Copy across X = 0. UVs are kept, so the painting is mirrored too."""
-        out = Part(name, self.texture, bone, [(-x, y, z) for x, y, z in self.verts])
+    def mirrored(self) -> "Part":
+        """The left copy of a right part, across X = 0. UVs are kept, so the painting is mirrored too."""
+        right = self.skin
+        if callable(right):
+            swap = lambda p: {_other_side(b): w for b, w in right((-p[0], p[1], p[2])).items()}
+        else:
+            swap = ">".join(_other_side(b) for b in right.split(">"))
+        out = Part(self.name[:-1] + "L", self.texture, swap, [(-x, y, z) for x, y, z in self.verts])
         out.faces = [tuple(reversed(f)) for f in self.faces]
         out.uvs = [list(reversed(u)) for u in self.uvs]
         return out
+
+
+def _other_side(bone: str) -> str:
+    return bone[:-1] + "l" if bone.endswith("_r") else bone
 
 
 def ring_z(z: float, half: float, front: float, back: float, n: int = 10, cx: float = 0.0, cy: float = 0.0,

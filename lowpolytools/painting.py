@@ -33,8 +33,13 @@ class Atlas:
             self.draw.rectangle([box[0] * SS, box[1] * SS, box[2] * SS - 1, box[3] * SS - 1], fill=fill)
         return region
 
-    def save(self, path) -> None:
-        self.image.resize(self.size, Image.LANCZOS).save(path)
+    def save(self, path, pixel: int = 1) -> None:
+        """pixel > 1 gives the optional pixelated finish: texels of that size, with no in-between tones."""
+        if pixel == 1:
+            self.image.resize(self.size, Image.LANCZOS).save(path)
+            return
+        small = self.image.resize((self.size[0] // pixel, self.size[1] // pixel), Image.NEAREST)
+        small.resize(self.size, Image.NEAREST).save(path)
 
 
 class Region:

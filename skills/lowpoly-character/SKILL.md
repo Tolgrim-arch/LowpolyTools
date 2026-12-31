@@ -23,11 +23,20 @@ Setup, from the repository or plugin root: `pip install -e ".[blender]"`. `bpy` 
 
 ## Steps
 
-1. **Measure the reference before modelling.** Enlarge each view with a pixel grid over it and write down coordinates: outline of every garment, every hair lock corner by corner, eyes, brows, mouth. Sample the colours (`lowpolytools palette IMAGE`). Decide which views are perspective. Guessing proportions from a thumbnail is what produced the rejected first version of `sushi_ben`.
-2. **Copy the structure of `lowpolytools/characters/sushi_ben.py`** into a new module in that folder. It must define `NAME`, `HEIGHT`, `TRIANGLE_LIMIT`, `REFERENCE_VIEWS`, `C` (palette) and `build()`. Keep the traced coordinates in the reference's own pixels and convert them with one function, so each number can be checked against the image.
-3. **Build with the right block** (`lowpolytools/geometry.py`): `loft` with `ring_z` for bodies and garments, `ring_x` for arms, `ring_along` for feet and tails, `slab` for hair locks and lapels. Read `references/techniques.md` for how each part was solved.
-4. **Paint** (`lowpolytools/painting.py`): draw on an atlas region in reference coordinates and project it from the front. Draw expressions in `lowpolytools/expressions.py`.
-5. **Name the bone of every part**, `_l` and `_r` in pairs, and leave edge loops at elbows and knees, so that the character can be rigged.
+1. **Measure before modelling.**
+   - With a reference: `lowpolytools trace IMAGE --box L,T,R,B` for each view. It saves an enlarged crop with a pixel grid and prints where the figure starts and ends on each row. Write down coordinates for every garment, every hair lock corner by corner, eyes, brows and mouth. `lowpolytools palette IMAGE` gives the colours. Note which views have perspective.
+   - Without one: write the design in a paragraph (proportions, hair, clothes, colours, attitude) and fix the height of chin, shoulders, hips and knees first.
+   - Never guess proportions from a thumbnail.
+2. **Copy the closest example** into a new module in `lowpolytools/characters/`: `kai.py` (original, short, only kit pieces) or `sushi_ben.py` (traced from a picture, long hair and coat). It must define `NAME`, `HEIGHT`, `TRIANGLE_LIMIT`, `REFERENCE_VIEWS`, `C` (palette), `DRAWING`, `SKELETON` and `build()`. Keep traced numbers in the picture's own pixels and convert them with one function.
+3. **Build in a T-pose with `lowpolytools/kit.py`** before writing geometry of your own: `Face`, `skull_cap`, `spike`, `tail`, `sheet` (coats, capes, skirts), `wrapped_sleeve`, `limb`, `mitten`, `pump`, `sneaker`, `pair` (mirrors a part whose name ends in `_R`). For the rest: `loft` and `slab` in `geometry.py`. See `references/techniques.md`.
+4. **Paint** (`painting.py`): draw on an atlas region and project it from the front. `FaceDrawing.anime(...)` draws every eye and mouth expression from a few numbers; to copy a particular face, trace its `Eye` shapes instead. For the optional pixelated finish, set `PIXEL = 4` in the module.
+5. **Skin and animate** with the `lowpoly-animation` skill.
 6. **Review with the `lowpoly-review` skill**, fix, and repeat. Expect several rounds.
 
-Rig and animation are not implemented yet. Say so when delivering.
+## Friction makes the tool better
+
+The priority is LowpolyTools itself, not the character at hand. Each time something costs you a second attempt, looks wrong, or has to be written by hand for one character:
+
+1. Fix it where every character benefits: a kit piece, a clip, a check in the review. Put it in the character's module only if nobody else could use it.
+2. If a program can detect it, add the check, so nobody has to notice it by eye again.
+3. Add one line to `docs/friction.md`: what happened, why, and what changed.

@@ -4,7 +4,10 @@
   review NAME --reference IMAGE          render next to the reference and open a review (needs bpy)
   status NAME                            what still stops delivery
   finish NAME                            deliver GLB, .blend and expressions; refuses until the review passes
+  animate NAME --clip talk --say "Hola"  video of the character for editing (transparent with --out x.mov or x.webm)
+  clips                                  animations every character can play
   palette IMAGE [-n 12]                  main flat colours of a reference, with their saturation
+  trace IMAGE [--box L,T,R,B]            enlarged crop with a pixel grid, and where the figure is on each row
 """
 from __future__ import annotations
 
@@ -30,23 +33,13 @@ def load(name: str):
     return importlib.import_module(f"{characters.__name__}.{name}")
 
 
-def palette(image: str, n: int) -> None:
-    from PIL import Image
-    im = Image.open(image).convert("RGB")
-    im.thumbnail((400, 400))
-    q = im.quantize(n)
-    table = q.getpalette()
-    for count, i in sorted(q.getcolors(), reverse=True):
-        r, g, b = table[i * 3:i * 3 + 3]
-        s = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)[1]
-        print(f"({r}, {g}, {b})  {count / (q.width * q.height):5.1%}  saturation {s:.2f}")
-
-
-def expression_table() -> dict:
+def expression_table(character) -> dict:
     """How to change expression in a video tool: add the offset to the UVs of the plane (glTF: V grows down)."""
     from . import expressions as e
-    return {"EYES": {n: [e.EYE_CELL[0] * (i % 2), e.EYE_CELL[1] * (i // 2)] for i, n in enumerate(e.EYES)},
-            "MOUTH": {n: [e.MOUTH_CELL[0] * (i % 4), e.MOUTH_CELL[1] * (i // 4)] for i, n in enumerate(e.MOUTHS)}}
+    eyes, mouth = character.DRAWING.default
+    return {"default": {"EYES": eyes, "MOUTH": mouth},
+            "EYES": {n: e.offset("EYES", n, eyes) for n in e.EYES},
+            "MOUTH": {n: e.offset("MOUTH", n, mouth) for n in e.MOUTHS}}
 
 
 def main(argv=None) -> int:
@@ -60,24 +53,49 @@ def main(argv=None) -> int:
         q.add_argument("--dir", type=Path, default=Path("output"), help="working folder (default: output)")
         if cmd == "review":
             q.add_argument("--reference", type=Path)
+            q.add_argument("--brief", default="", help="the design in words, when there is no reference image")
+    from . import animate
+    animate.arguments(sub.add_parser("animate"))
+    sub.add_parser("clips")
     q = sub.add_parser("palette")
     q.add_argument("image")
     q.add_argument("-n", type=int, default=12)
+    q = sub.add_parser("trace")
+    q.add_argument("image", type=Path)
+    q.add_argument("--box", help="left,top,right,bottom in pixels")
+    q.add_argument("--rows", type=int, default=24)
+    q.add_argument("--out", type=Path, default=Path("trace.png"))
     a = ap.parse_args(argv)
 
     if a.cmd == "list":
         print("\n".join(names()))
         return 0
     if a.cmd == "palette":
-        palette(a.image, a.n)
+        from .reference import palette
+        for (r, g, b), share, saturation in palette(a.image, a.n):
+            print(f"({r}, {g}, {b})  {share:5.1%}  saturation {saturation:.2f}")
         return 0
+    if a.cmd == "trace":
+        from .reference import trace
+        box = tuple(int(v) for v in a.box.split(",")) if a.box else None
+        for row in trace(a.image, box, a.out, a.rows):
+            print(row["y"], " ".join(f"{x0}..{x1}" for x0, x1 in row["spans"]))
+        print(f"grid: {a.out}")
+        return 0
+    if a.cmd == "clips":
+        from .motion import CLIPS
+        for name, clip in CLIPS.items():
+            print(f"{name:8} {clip.seconds:4} s  {clip.note}")
+        return 0
+    if a.cmd == "animate":
+        return animate.run(load(a.name), a)
 
     character, folder = load(a.name), a.dir / a.name
     if a.cmd == "review":
         from .review import review
         if a.reference and not a.reference.is_file():
             raise SystemExit(f"no such file: {a.reference}")
-        result = review(character, folder / "review", a.reference)
+        result = review(character, folder / "review", a.reference, a.brief)
         for name, check in result["measured"].items():
             print(f"{'ok  ' if check['pass'] else 'FAIL'} {name}: {check['detail']}")
         print(f"\nLook at {', '.join(result['sheets'])} in {folder / 'review'}, then fill in review.json there.")
@@ -88,7 +106,7 @@ def main(argv=None) -> int:
         print(f"no review yet: run  lowpolytools review {a.name} --reference IMAGE")
         return 1
     parts, atlases = character.build()
-    stops = blockers(json.loads(path.read_text(encoding="utf-8")), fingerprint(parts, atlases))
+    stops = blockers(json.loads(path.read_text(encoding="utf-8")), fingerprint(character, parts, atlases))
     if stops:
         print("not finished:\n  " + "\n  ".join(stops))
         return 1
@@ -97,10 +115,12 @@ def main(argv=None) -> int:
         return 0
 
     from . import blender
-    blender.load(a.name, parts, atlases, folder / "textures")
+    from .motion import clips_for
+    rig = blender.load(character, parts, atlases, folder / "textures")
+    blender.bake_clips(rig, character.SKELETON, clips_for(character))
     blender.export_glb(folder / f"{a.name}.glb")
     blender.save_blend(folder / f"{a.name}.blend")
-    (folder / "expressions.json").write_text(json.dumps(expression_table(), indent=2) + "\n", encoding="utf-8")
+    (folder / "expressions.json").write_text(json.dumps(expression_table(character), indent=2) + "\n", encoding="utf-8")
     print(f"delivered to {folder}")
     return 0
 

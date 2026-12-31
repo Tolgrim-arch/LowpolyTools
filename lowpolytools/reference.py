@@ -1,0 +1,110 @@
+"""Read shapes and proportions off a reference image, instead of guessing them by eye."""
+from __future__ import annotations
+
+import colorsys
+from pathlib import Path
+
+from PIL import Image, ImageDraw
+
+BACKGROUND_DISTANCE = 30
+
+
+def palette(image: Path, n: int) -> list[tuple[tuple[int, int, int], float, float]]:
+    """(colour, share of the image, saturation), most common first."""
+    im = Image.open(image).convert("RGB")
+    im.thumbnail((400, 400))
+    q = im.quantize(n)
+    table, out = q.getpalette(), []
+    for count, i in sorted(q.getcolors(), reverse=True):
+        rgb = tuple(table[i * 3:i * 3 + 3])
+        out.append((rgb, count / (q.width * q.height), colorsys.rgb_to_hsv(*(c / 255 for c in rgb))[1]))
+    return out
+
+
+def mask(im: Image.Image, height: int = 160) -> list[list[bool]]:
+    """The figure: the largest connected area that differs from the background (transparency, or the border colour)."""
+    im = im.convert("RGBA").resize((max(1, round(im.width * height / im.height)), height), Image.BOX)
+    w, h, px = im.width, im.height, im.load()
+    if min(px[x, y][3] for x in range(w) for y in range(h)) < 128:
+        solid = [[px[x, y][3] >= 128 for x in range(w)] for y in range(h)]
+    else:
+        edge = sorted([px[x, y][:3] for x in range(w) for y in (0, h - 1)] + [px[x, y][:3] for x in (0, w - 1) for y in range(h)])
+        ground = edge[len(edge) // 2]
+        solid = [[max(abs(a - b) for a, b in zip(px[x, y], ground)) > BACKGROUND_DISTANCE for x in range(w)] for y in range(h)]
+    seen, best = [[False] * w for _ in range(h)], []
+    for y in range(h):
+        for x in range(w):
+            if not solid[y][x] or seen[y][x]:
+                continue
+            stack, area = [(x, y)], []
+            seen[y][x] = True
+            while stack:
+                a, b = stack.pop()
+                area.append((a, b))
+                for i, j in ((a + 1, b), (a - 1, b), (a, b + 1), (a, b - 1)):
+                    if 0 <= i < w and 0 <= j < h and solid[j][i] and not seen[j][i]:
+                        seen[j][i] = True
+                        stack.append((i, j))
+            if len(area) > len(best):
+                best = area
+    out = [[False] * w for _ in range(h)]
+    for x, y in best:
+        out[y][x] = True
+    return out
+
+
+def _framed(m, size: int = 120) -> list[set[int]]:
+    """Columns filled in each row, scaled so the figure is `size` tall and centred on its middle column."""
+    ys = [y for y, row in enumerate(m) if any(row)]
+    if not ys:
+        return [set() for _ in range(size)]
+    xs = [x for row in m for x, v in enumerate(row) if v]
+    top, tall, mid = ys[0], ys[-1] - ys[0] + 1, (min(xs) + max(xs)) / 2
+    k = tall / size
+    rows = []
+    for i in range(size):
+        row = m[min(int(top + (i + .5) * k), ys[-1])]
+        rows.append({c for c in range(-2 * size, 2 * size) if 0 <= (x := round(mid + c * k)) < len(row) and row[x]})
+    return rows
+
+
+def silhouette_match(a: Image.Image, b: Image.Image) -> float:
+    """Shared area over total area of both figures, at the same height. 1 is identical."""
+    one, two, best = _framed(mask(a)), _framed(mask(b)), 0.0
+    for shift in range(-6, 7):   # the middle column may differ by a stray lock of hair
+        both = sum(len(p & {c + shift for c in q}) for p, q in zip(one, two))
+        either = sum(len(p | {c + shift for c in q}) for p, q in zip(one, two))
+        best = max(best, both / (either or 1))
+    return best
+
+
+def trace(image: Path, box: tuple[int, int, int, int] | None, out: Path, rows: int = 24) -> list[dict]:
+    """Save an enlarged crop with a grid in the image's own pixels, and return where the figure is on each row."""
+    im = Image.open(image).convert("RGBA")
+    l, t, r, b = box or (0, 0, *im.size)
+    crop = im.crop((l, t, r, b))
+    k = max(1, round(1100 / max(crop.size)))
+    big = crop.convert("RGB").resize((crop.width * k, crop.height * k), Image.LANCZOS)
+    draw = ImageDraw.Draw(big)
+    step = next(s for s in (5, 10, 20, 25, 50, 100, 200, 500, 1000) if max(crop.size) / s <= 16)
+    for x in range((l // step + 1) * step, r, step):
+        draw.line([((x - l) * k, 0), ((x - l) * k, big.height)], fill=(255, 0, 120))
+        draw.text(((x - l) * k + 2, 2), str(x), fill=(255, 0, 120))
+    for y in range((t // step + 1) * step, b, step):
+        draw.line([(0, (y - t) * k), (big.width, (y - t) * k)], fill=(0, 140, 255))
+        draw.text((2, (y - t) * k + 2), str(y), fill=(0, 140, 255))
+    big.save(out)
+    m = mask(crop, min(crop.height, 400))
+    s = crop.height / len(m)
+    result = []
+    for i in range(rows):
+        j = min(int((i + .5) * len(m) / rows), len(m) - 1)
+        spans, start = [], None
+        for x, v in enumerate(m[j] + [False]):
+            if v and start is None:
+                start = x
+            elif not v and start is not None:
+                spans.append([round(l + start * s, 1), round(l + x * s, 1)])
+                start = None
+        result.append({"y": round(t + j * s, 1), "spans": spans})
+    return result

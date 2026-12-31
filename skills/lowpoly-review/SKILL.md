@@ -7,8 +7,9 @@ description: Use before calling a low-poly character finished, ready or good, be
 
 A character that builds and passes the tests can still be bad. The first `sushi_ben` passed every test and looked nothing like its reference. This review exists because of that.
 
-1. Run `lowpolytools review NAME --reference IMAGE`. It writes measured checks, `review.json` and three sheets to `output/NAME/review/`.
-2. **Open all three sheets and look at them**: `compare.png`, `other_views.png`, `expressions.png`. Zoom in on the face.
+1. Run `lowpolytools review NAME --reference IMAGE`, or `--brief "the design in words"` when there is no picture. It takes under a minute, prints the measured checks and writes `review.json` and the sheets to `output/NAME/review/`. Fix any `FAIL` first: each one says which part, clip and frame.
+2. **Open every sheet and look at it**: `compare.png`, `other_views.png`, `expressions.png`, `speech.png` and each `clips_N.png` (all clips, front and side). Zoom in on the face and on armpits, hips and knees.
+   If something looks odd but is too small to judge, render it larger before deciding.
 3. For each visual point in `review.json`, name the largest difference from the reference first. Then set `verdict` to `pass` or `fail`, with a `note` that says what you compared.
 4. Any `fail`: fix it and go back to step 1. A changed character invalidates the review.
 5. Run `lowpolytools finish NAME`. It refuses while anything is pending or failed.

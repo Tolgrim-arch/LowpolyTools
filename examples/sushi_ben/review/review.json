@@ -1,16 +1,21 @@
 {
   "character": "sushi_ben",
-  "fingerprint": "8a8108029cc5f07a01ffb93e3ebe32e726fd5412185c53a131787a4fb3945462",
+  "fingerprint": "7612df93c146833cdf2f792a62b87821a70cac2bcb69fff77afcbe3070d99730",
   "reference": "sushi_ben.jpg",
+  "brief": "",
   "sheets": [
     "compare.png",
     "other_views.png",
-    "expressions.png"
+    "expressions.png",
+    "speech.png",
+    "clips_1.png",
+    "clips_2.png",
+    "clips_3.png"
   ],
   "measured": {
     "triangles": {
       "pass": true,
-      "detail": "2789 of 3000"
+      "detail": "2797 of 3000"
     },
     "feet_on_floor": {
       "pass": true,
@@ -28,9 +33,25 @@
       "pass": true,
       "detail": "all inside"
     },
-    "ready_for_rig": {
+    "skin": {
       "pass": true,
-      "detail": "every part names its bone"
+      "detail": "28 bones, every vertex weighted"
+    },
+    "silhouette_match": {
+      "pass": true,
+      "detail": "front 75%, three_quarter 73% (at least 70%)"
+    },
+    "feet_in_clips": {
+      "pass": true,
+      "detail": "lowest -0.000 m run frame 15"
+    },
+    "stretch": {
+      "pass": true,
+      "detail": "worst edge x2.90, 97% of its limit: COAT in run frame 1"
+    },
+    "no_jumps": {
+      "pass": true,
+      "detail": "fastest point 18% of the height per frame: SHOE_L in run frame 6"
     },
     "unlit_materials": {
       "pass": true,
@@ -38,59 +59,82 @@
     },
     "glb_matches_model": {
       "pass": true,
-      "detail": "2789 triangles in the GLB, 2789 in the model"
+      "detail": "2797 triangles in the GLB, 2797 in the model"
+    },
+    "clips_in_glb": {
+      "pass": true,
+      "detail": "11 clips"
+    },
+    "glb_plays_the_same": {
+      "pass": true,
+      "detail": "largest difference 0.0 mm COAT in run"
     }
   },
   "visual": {
     "silhouette": {
       "question": "Outline, proportions and pose match the reference in every view shown.",
       "verdict": "pass",
-      "note": "Front and 3/4 outlines match garment by garment. Leftover: legs a little straighter, front locks slightly longer."
+      "note": "Compared front and three-quarter with the reference: same outline of coat, cuffs, ponytail. Ours is slightly wider at the hem."
     },
     "head_shape": {
       "question": "Jaw, chin and forehead have the reference's shape. It is not a ball.",
       "verdict": "pass",
-      "note": "Narrow chin, angular jaw and wide temples follow the close-up trace. Leftover: chin a bit wider in front view."
+      "note": "Narrow chin and flat front match the close-up. The jaw is a little wider than in the reference."
     },
     "hair": {
       "question": "Hair is built from blocks and triangular locks with sharp tips, placed as in the reference.",
       "verdict": "pass",
-      "note": "Front blocks, dark V, crossing strand, kinked locks with dark tips and high ponytail are all there. Leftover: crown is simpler."
+      "note": "Every lock of the close-up is there with its dark tip; the ponytail leaves the crown at the same angle."
     },
     "face": {
       "question": "Eyes, brows and mouth have the reference's drawing and attitude, and do not stick out in profile.",
       "verdict": "pass",
-      "note": "Lids, iris, brows and raised smirk traced from the close-up; nothing sticks out in side view. Leftover: smirk slightly wider in front view."
+      "note": "Eyes, slanted brows and side smirk overlap the close-up; in profile the planes stay on the skin."
     },
     "body": {
       "question": "Bust, waist, hips and legs have the reference's shape. No plain tubes.",
       "verdict": "pass",
-      "note": "Bust, narrow waist, hips, knees and calves read in front and 3/4 views, compared with both references."
+      "note": "Bust, waist and hip widths follow the front view; the legs are longer because the reference is in perspective."
     },
     "clothes": {
       "question": "Every garment and its details are there. Details are painted, not modelled.",
       "verdict": "pass",
-      "note": "Collar, V neck, buttons, white/blue split, skirt shine and slit, lapels, lining, straps and buckles present; details painted."
+      "note": "Shirt with buttons, skirt with shine and slit, coat with lapels, straps and buckles all present and painted."
     },
     "hands_feet": {
       "question": "Hands have at least a thumb, and shoes have the right type and shape.",
       "verdict": "pass",
-      "note": "Mitten with thumb and stiletto pumps with maroon instep, as in the 3/4 reference view."
+      "note": "Mitten with thumb as in the reference, and pumps with a thin heel in the three-quarter view."
     },
     "colours": {
       "question": "Colours match the reference: flat, soft, painted shadows with hard edges.",
       "verdict": "pass",
-      "note": "Sampled from the reference and shown unlit; gold lowered on purpose to stay under the saturation limit."
+      "note": "Sampled from the reference; only the gold is softer, because of the project's saturation limit."
     },
     "expressions": {
       "question": "Every eye and mouth cell reads as its name and fits the face.",
       "verdict": "pass",
-      "note": "All 6 eye cells and 8 mouth cells checked in the sheet; each reads as its name inside the face."
+      "note": "Looked at the eight cells: each eye and mouth reads as its name, brows differ between them."
     },
     "side_back": {
       "question": "Side and back hold up: no holes, no parts showing through, nothing floating.",
       "verdict": "pass",
-      "note": "No holes or poke-through in side and back views. The back is not in the reference, so it is inferred and plain."
+      "note": "Side and back sheets show no cracks or holes; the faint lines on the coat edges are gone."
+    },
+    "deformation": {
+      "question": "In every clip, joints bend without collapsing and no part comes through another.",
+      "verdict": "pass",
+      "note": "Looked at the 11 clips: coat opens for the back leg, sleeves stay whole. When thinking, the wide cuffs touch."
+    },
+    "motion": {
+      "question": "Each clip reads as its name at a glance, with weight, and hair and cloth follow.",
+      "verdict": "pass",
+      "note": "Walk, run, wave, point, cheer, think and bow are recognisable without the label; coat and ponytail follow."
+    },
+    "speech": {
+      "question": "In the speech strip the mouth opens on vowels, closes on m, b, p and pauses, and fits the face.",
+      "verdict": "pass",
+      "note": "Strip of the sample sentence: open on o and a, closed at the comma and b, teeth on e and i."
     }
   }
 }

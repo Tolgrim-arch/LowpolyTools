@@ -1,93 +1,197 @@
-"""Eye and mouth drawings. Each atlas cell is one expression, so changing it means moving the UVs by one cell.
+"""Eye and mouth drawings: one atlas cell per expression, every cell with the same framing.
 
-Coordinates are pixels of the reference close-up. Mouth names follow the VRM visemes (aa, ih, ou, ee, oh).
+A FaceDrawing holds one character's shapes in its own drawing coordinates. Trace them from a reference, or start
+from FaceDrawing.anime(). Mouth names include the VRM visemes (aa, ih, ou, ee, oh).
 """
 from __future__ import annotations
 
-INK = (22, 24, 34, 255)
-WHITE = (255, 255, 255, 255)
-IRIS = (122, 132, 206, 255)
-GLINT = (226, 234, 252, 255)
-FOLD = (226, 142, 138, 255)
-MOUTH = (30, 22, 34, 255)
-TONGUE = (142, 58, 92, 255)
-TEETH = (250, 248, 250, 255)
+import math
+from dataclasses import dataclass, field
 
-EYES = ["smug", "neutral", "blink", "happy", "surprised", "sad"]     # atlas of 2 columns
-MOUTHS = ["smirk", "closed", "smile", "aa", "ih", "ou", "ee", "oh"]  # atlas of 4 columns
-EYE_CELL = (1 / 2, 320 / 1024)
-MOUTH_CELL = (1 / 4, 1 / 2)
+from .painting import Atlas
 
-LID_L = [(38, 102.5), (50, 106.5), (62, 110.5), (71, 115.5), (76, 123), (73.5, 123.5), (69, 118.5), (60, 115), (50, 112),
-         (43.5, 112), (37, 115.5), (40, 109)]
-WHITE_L = [(41, 111), (50, 110), (60, 113), (69, 117), (74, 122), (69, 127), (58, 128.5), (49, 126), (43, 120)]
-LID_R = [(129, 104.5), (115, 109.5), (104, 114), (100, 118), (97.5, 123), (100.5, 123.5), (105, 118.5), (115, 114.5),
-         (129, 110.5)]
-WHITE_R = [(130, 109), (115, 113), (105, 117), (100, 122), (104, 126.5), (112, 128.5), (122, 127.5), (130, 122)]
+EYES = ["neutral", "smug", "blink", "happy", "surprised", "sad"]     # atlas of 2 columns
+MOUTHS = ["closed", "smirk", "smile", "aa", "ih", "ou", "ee", "oh"]  # atlas of 4 columns
+EYE_SIZE, EYE_CELL, EYE_COLUMNS = (1024, 1024), (512, 320), 2
+MOUTH_SIZE, MOUTH_CELL, MOUTH_COLUMNS = (1024, 512), (256, 256), 4
 
 
-def _shift(points, dy):
-    return [(x, y + dy) for x, y in points]
+def _cell(names, cell, columns, name):
+    i = names.index(name)
+    return (i % columns) * cell[0], (i // columns) * cell[1]
 
 
-def draw_eyes(r, name: str) -> None:
-    if name in ("blink", "happy"):
-        up = -7 if name == "happy" else 5
-        for x0, x1 in ((40, 74), (99, 131)):
-            mid = (x0 + x1) / 2
-            r.line([(x0, 121), (x0 + 6, 121 + up * .7), (mid, 121 + up), (x1 - 6, 121 + up * .7), (x1, 121)], INK, 3)
-    else:
-        # lid: how far the upper lid moves up; the white grows with it.
-        lid = {"smug": 0, "neutral": 4, "surprised": 9, "sad": 2}[name]
-        for lid_pts, white, cx, inner in ((LID_L, WHITE_L, 58, 73), (LID_R, WHITE_R, 114.5, 100)):
-            n = len(white)
-            upper = {0, 1, 2, 3}
-            shape = [(x, y - lid if i in upper else y) for i, (x, y) in enumerate(white)]
-            r.poly(shape, WHITE)
-            cy = 114.5 + (2 if lid else 0)
-            size = 7.2 if name == "surprised" else 8.6
-            r.disc(cx, cy, size, size, IRIS, clip=shape)
-            r.disc(cx, cy + .5, 3.6, 3.6, GLINT, clip=shape)
-            r.poly(_shift(lid_pts, -lid), INK)
-            if lid:   # keep the inner corner attached to the raised lid
-                r.line([(inner, 122 - lid), (inner + (1 if cx < 87 else -1), 124)], INK, 1.8)
-        r.line([(42, 120), (48.5, 126), (58, 128.6), (69, 127)], INK, 1.3)
-        r.line([(48, 124.5), (44, 127)], INK, 1.5)
-        r.line([(51, 127), (48.5, 130)], INK, 1.5)
-        r.line([(104, 127), (112, 128.6), (122, 127), (130, 121.5)], INK, 1.3)
-        r.line([(121.5, 127), (125, 130)], INK, 1.5)
-        r.line([(126, 125), (129.5, 127)], INK, 1.5)
-        r.line([(58, 106.8 - lid), (66, 108.6 - lid), (71, 111 - lid)], FOLD, .8)
-        r.line([(116, 106.4 - lid), (106, 110 - lid)], FOLD, .8)
-    if name == "smug":
-        r.poly([(40, 86.5), (42, 86.5), (58, 98), (70, 105.6), (76, 107.6), (74, 110), (69, 109.4), (56, 100)], INK)
-        r.poly([(127, 90.5), (127, 92.5), (118, 99), (109, 105.8), (104, 108), (105, 105), (112, 99.8), (120, 94)], INK)
-        return
-    # Outer end, middle and inner end heights of the brow.
-    outer, middle, inner = {"neutral": (99, 95.5, 98), "blink": (103, 100, 103), "happy": (97, 91, 95),
-                            "surprised": (92, 85.5, 90), "sad": (103, 97, 89.5)}[name]
-    for x0, x1, x2 in ((41, 56, 73), (130, 117, 101)):
-        r.poly([(x0, outer), (x1, middle - 1), (x2, inner - 1.6), (x2, inner + 1.8), (x1, middle + 1.4)], INK)
+def offset(plane: str, name: str, default: str) -> tuple[float, float]:
+    """UV shift from the default expression to `name`, with V growing down (glTF, three.js with flipY off)."""
+    names, size, cell, columns = ((EYES, EYE_SIZE, EYE_CELL, EYE_COLUMNS) if plane == "EYES" else
+                                  (MOUTHS, MOUTH_SIZE, MOUTH_CELL, MOUTH_COLUMNS))
+    x, y = _cell(names, cell, columns, name)
+    x0, y0 = _cell(names, cell, columns, default)
+    return (x - x0) / size[0], (y - y0) / size[1]
 
 
-def draw_mouth(r, name: str) -> None:
-    if name == "smirk":
-        r.poly([(69.5, 155), (72, 155.6), (78, 157.6), (88, 157.8), (97, 154.6), (103, 150.6), (104, 148.8),
-                (106.6, 148.8), (106.6, 152.6), (99, 157.6), (92, 161.4), (86, 162.6), (79, 161.4), (73, 158.4)], MOUTH)
-        r.poly([(88, 159.4), (95.5, 157.4), (91.5, 160.4), (88, 161)], TONGUE)
-    elif name == "closed":
-        r.line([(76, 156), (83, 157.4), (91, 157.4), (98, 156)], MOUTH, 1.8)
-    elif name == "smile":
-        r.line([(71, 153), (78, 157.6), (87, 159.4), (96, 157.6), (103, 153)], MOUTH, 1.9)
-    elif name in ("aa", "oh", "ou"):
-        rx, ry = {"aa": (11, 9), "oh": (7.5, 8), "ou": (4.5, 4.5)}[name]
-        r.disc(87, 158, rx, ry, MOUTH)
-        box = [(87 + rx * x, 158 + ry * y) for x, y in ((-.8, .5), (-.4, .82), (0, .92), (.4, .82), (.8, .5))]
-        if name != "ou":
-            r.disc(87, 158 + ry * .8, rx * .75, ry * .5, TONGUE, clip=box + [(87, 158 + ry * .25)])
-    elif name == "ih":
-        r.poly([(75, 154), (99, 154), (95, 160.5), (79, 160.5)], MOUTH)
-        r.poly([(77, 154.8), (97, 154.8), (95.8, 157), (78.2, 157)], TEETH)
-    elif name == "ee":
-        r.poly([(71, 153), (87, 154.4), (103, 153), (97, 160), (87, 161.6), (77, 160)], MOUTH)
-        r.poly([(74, 154.4), (87, 155.6), (100, 154.4), (95.6, 158.6), (87, 159.8), (78.4, 158.6)], TEETH)
+@dataclass
+class Eye:
+    """One eye. `white` lists its upper edge first (`upper` points), then the lower edge."""
+    white: list
+    upper: int
+    lid: list
+    centre: tuple[float, float]
+    iris: tuple[float, float]
+    inner: float                      # x of the corner next to the nose
+    lower: list
+    lashes: list = field(default_factory=list)
+    fold: list = field(default_factory=list)
+    brow: list | None = None          # brow of the "smug" cell; without it, one is drawn from brow_x
+    brow_x: tuple[float, float, float] = (0, 0, 0)  # outer, middle, inner
+
+
+@dataclass
+class FaceDrawing:
+    eye_box: tuple[float, float, float, float]
+    mouth_box: tuple[float, float, float, float]
+    eyes: tuple[Eye, Eye]
+    mouth: tuple[float, float]        # centre of the mouth
+    mouth_size: float = 1.0
+    default: tuple[str, str] = ("neutral", "closed")
+    smirk: tuple[list, list] | None = None   # traced mouth and tongue
+    unit: float = 1.0                 # size of the drawing: line widths and brow heights follow it
+    lids_drawn_as: str = "neutral"    # expression in which the lids were traced
+    pupil: bool = False
+    ink: tuple = (22, 24, 34, 255)
+    white: tuple = (255, 255, 255, 255)
+    iris: tuple = (122, 132, 206, 255)
+    pupil_colour: tuple = (48, 44, 70, 255)
+    glint: tuple = (226, 234, 252, 255)
+    fold: tuple = (226, 142, 138, 255)
+    mouth_colour: tuple = (30, 22, 34, 255)
+    tongue: tuple = (142, 58, 92, 255)
+    teeth: tuple = (250, 248, 250, 255)
+
+    @classmethod
+    def anime(cls, centre: tuple[float, float], spacing: float, width: float, height: float,
+              mouth: tuple[float, float], **options) -> "FaceDrawing":
+        """Large rounded anime eyes. centre is between the eyes; spacing is the distance between their centres."""
+        unit = width / 34
+        eyes = []
+        for s in (-1, 1):
+            x, y = centre[0] + s * spacing / 2, centre[1]
+            at = lambda u, v: (x + s * u * width / 2, y + v * height / 2)   # u: -1 nose side, 1 outer side
+            top = [at(.95, -.25), at(.6, -.82), at(0, -1), at(-.6, -.8), at(-.9, -.2)]
+            low = [at(-.75, .6), at(-.3, .95), at(.35, .98), at(.8, .5)]
+            lid = [at(1.22, -.42), at(.72, -1.08), at(0, -1.24), at(-.7, -1.0), at(-1.04, -.12), at(-.86, -.2),
+                   at(-.56, -.72), at(0, -.92), at(.55, -.74), at(.86, -.05)]
+            eyes.append(Eye(top + low, 5, lid, at(-.04, .02), (width * .27, height * .42), at(-.95, 0)[0],
+                            [at(-.5, .9), at(0, 1.02), at(.55, .84)], brow_x=(at(1, 0)[0], at(.1, 0)[0], at(-.9, 0)[0])))
+        cx, cy = centre
+        reach = spacing / 2 + width * .72
+        half = reach * 320 / 512
+        return cls((cx - reach, cy - half * 1.2, cx + reach, cy + half * .8),
+                   (mouth[0] - 25 * unit, mouth[1] - 25 * unit, mouth[0] + 25 * unit, mouth[1] + 25 * unit),
+                   tuple(eyes), mouth, mouth_size=unit, unit=unit, pupil=True, **options)
+
+    # ----- eyes --------------------------------------------------------------------------------
+    def draw_eyes(self, r, name: str) -> None:
+        k = self.unit
+        for eye in self.eyes:
+            tall = max(p[1] for p in eye.white) - min(p[1] for p in eye.white)
+            if name in ("blink", "happy"):
+                x0, x1 = min(p[0] for p in eye.white), max(p[0] for p in eye.white)
+                y = eye.centre[1] + tall * .3
+                up = -tall * .4 if name == "happy" else tall * .28
+                r.line([(x0 + (x1 - x0) * t, y + up * (1 - (2 * t - 1) ** 2)) for t in (0, .15, .32, .5, .68, .85, 1)],
+                       self.ink, 3 * k)
+            else:
+                self._open_eye(r, eye, name, tall)
+            self._brow(r, eye, name, tall)
+
+    def _open_eye(self, r, eye: Eye, name: str, tall: float) -> None:
+        k = self.unit
+        # How far the upper lid moves, as a share of the eye height. Traced lids are already lowered.
+        lift = {"neutral": 0, "smug": -.24, "surprised": .12, "sad": -.06}[name]
+        if self.lids_drawn_as == "smug":
+            lift += .24
+        lift *= tall
+        shape = [(x, y - lift) if i < eye.upper else (x, y) for i, (x, y) in enumerate(eye.white)]
+        r.poly(shape, self.white)
+        (cx, cy), (rx, ry) = eye.centre, eye.iris
+        small = .84 if name == "surprised" else 1
+        cy += tall * .1 if self.lids_drawn_as == "smug" and lift else 0
+        r.disc(cx, cy, rx * small, ry * small, self.iris, clip=shape)
+        if self.pupil:
+            r.disc(cx, cy + ry * .12, rx * .5 * small, ry * .55 * small, self.pupil_colour, clip=shape)
+            r.disc(cx - rx * .38, cy - ry * .42, rx * .3, ry * .24, self.glint, clip=shape)
+            r.disc(cx + rx * .4, cy + ry * .5, rx * .16, ry * .12, self.glint, clip=shape)
+        else:
+            r.disc(cx, cy + .5 * k, rx * .42, ry * .42, self.glint, clip=shape)
+        r.poly([(x, y - lift) for x, y in eye.lid], self.ink)
+        if lift > 0:   # keep the inner corner attached to the raised lid
+            low = max(p[1] for p in eye.lid)
+            r.line([(eye.inner, low - 1.5 * k - lift), (eye.inner, low)], self.ink, 1.8 * k)
+        r.line(eye.lower, self.ink, 1.3 * k)
+        for lash in eye.lashes:
+            r.line(lash, self.ink, 1.5 * k)
+        if eye.fold:
+            r.line([(x, y - lift) for x, y in eye.fold], self.fold, .8 * k)
+
+    def _brow(self, r, eye: Eye, name: str, tall: float) -> None:
+        k = self.unit
+        if name == "smug" and eye.brow:
+            r.poly(eye.brow, self.ink)
+            return
+        # Height of the outer end, middle and inner end above the eye centre.
+        heights = {"neutral": (15.5, 19, 16.5), "smug": (20, 15.5, 9), "blink": (11.5, 14.5, 11.5),
+                   "happy": (17.5, 23.5, 19.5), "surprised": (22.5, 29, 24.5), "sad": (11.5, 17.5, 25)}[name]
+        extra = max(0, tall / 2 - 8.5 * k)
+        a, b, c = (eye.centre[1] - h * k - extra * .95 for h in heights)
+        (x0, x1, x2) = eye.brow_x
+        r.poly([(x0, a), (x1, b - 1 * k), (x2, c - 1.6 * k), (x2, c + 1.8 * k), (x1, b + 1.4 * k)], self.ink)
+
+    # ----- mouth -------------------------------------------------------------------------------
+    def draw_mouth(self, r, name: str) -> None:
+        (mx, my), k = self.mouth, self.mouth_size
+        at = lambda pts: [(mx + x * k, my + y * k) for x, y in pts]
+        if name == "smirk":
+            if self.smirk:
+                r.poly(self.smirk[0], self.mouth_colour)
+                r.poly(self.smirk[1], self.tongue)
+            else:
+                r.line(at([(-13, 0), (-6, 2.4), (3, 2), (10, -1.4), (15, -6)]), self.mouth_colour, 2.2 * k)
+        elif name == "closed":
+            r.line(at([(-11, -1), (-4, .4), (4, .4), (11, -1)]), self.mouth_colour, 1.8 * k)
+        elif name == "smile":
+            r.line(at([(-16, -4), (-9, .6), (0, 2.4), (9, .6), (16, -4)]), self.mouth_colour, 1.9 * k)
+        elif name in ("aa", "oh", "ou"):
+            rx, ry = {"aa": (11, 9), "oh": (7.5, 8), "ou": (4.5, 4.5)}[name]
+            r.disc(mx, my + k, rx * k, ry * k, self.mouth_colour)
+            if name != "ou":
+                inside = at([(rx * .92 * math.cos(a), 1 + ry * .92 * math.sin(a)) for a in
+                             (i * math.pi / 12 for i in range(13))])
+                r.disc(mx, my + (1 + ry * .8) * k, rx * .75 * k, ry * .5 * k, self.tongue, clip=inside)
+        elif name == "ih":
+            r.poly(at([(-12, -3), (12, -3), (8, 3.5), (-8, 3.5)]), self.mouth_colour)
+            r.poly(at([(-10, -2.2), (10, -2.2), (8.8, 0), (-8.8, 0)]), self.teeth)
+        elif name == "ee":
+            r.poly(at([(-16, -4), (0, -2.6), (16, -4), (10, 3), (0, 4.6), (-10, 3)]), self.mouth_colour)
+            r.poly(at([(-13, -2.6), (0, -1.4), (13, -2.6), (8.6, 1.6), (0, 2.8), (-8.6, 1.6)]), self.teeth)
+
+    def atlases(self) -> tuple[dict[str, Atlas], dict[str, object]]:
+        """Both atlases, and the region of the default expression of each plane."""
+        out, home = {}, {}
+        for key, names, size, cell, columns, box, draw in (
+                ("eyes", EYES, EYE_SIZE, EYE_CELL, EYE_COLUMNS, self.eye_box, self.draw_eyes),
+                ("mouth", MOUTHS, MOUTH_SIZE, MOUTH_CELL, MOUTH_COLUMNS, self.mouth_box, self.draw_mouth)):
+            atlas = Atlas(size)
+            for name in names:
+                x, y = _cell(names, cell, columns, name)
+                region = atlas.region((x, y, x + cell[0], y + cell[1]), box)
+                # Draw apart and copy only the cell: a brow must not spill into the expression above.
+                own = Atlas(size)
+                draw(own.region((x, y, x + cell[0], y + cell[1]), box), name)
+                k = own.image.width // size[0]
+                area = tuple(v * k for v in (x, y, x + cell[0], y + cell[1]))
+                atlas.image.paste(own.image.crop(area), area[:2])
+                if name in self.default:
+                    home[key] = region
+            out[key] = atlas
+        return out, home

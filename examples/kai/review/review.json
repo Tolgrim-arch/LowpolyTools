@@ -1,0 +1,135 @@
+{
+  "character": "kai",
+  "fingerprint": "6c972d067a203750fd98f8447e97b0cc688481b037a2975d5d26470f785abfc4",
+  "reference": null,
+  "brief": "Chico original de cabeza grande, pelo azul grisáceo de punta, sudadera verde suave con capucha y bolsillo, pantalón corto y zapatillas de suela gruesa; ojos verdes grandes.",
+  "sheets": [
+    "other_views.png",
+    "expressions.png",
+    "speech.png",
+    "clips_1.png",
+    "clips_2.png",
+    "clips_3.png"
+  ],
+  "measured": {
+    "triangles": {
+      "pass": true,
+      "detail": "1615 of 3000"
+    },
+    "feet_on_floor": {
+      "pass": true,
+      "detail": "lowest point 0.0000 m"
+    },
+    "separate_eyes_and_mouth": {
+      "pass": true,
+      "detail": "planes with their own texture: ['eyes', 'mouth']"
+    },
+    "soft_colours": {
+      "pass": true,
+      "detail": "all at or under 0.65"
+    },
+    "uvs_in_atlas": {
+      "pass": true,
+      "detail": "all inside"
+    },
+    "skin": {
+      "pass": true,
+      "detail": "20 bones, every vertex weighted"
+    },
+    "feet_in_clips": {
+      "pass": true,
+      "detail": "lowest -0.000 m bow frame 12"
+    },
+    "stretch": {
+      "pass": true,
+      "detail": "worst edge x1.67, 76% of its limit: SLEEVE_R in cheer frame 5"
+    },
+    "no_jumps": {
+      "pass": true,
+      "detail": "fastest point 11% of the height per frame: HAND_R in wave frame 9"
+    },
+    "unlit_materials": {
+      "pass": true,
+      "detail": "3 materials"
+    },
+    "glb_matches_model": {
+      "pass": true,
+      "detail": "1615 triangles in the GLB, 1615 in the model"
+    },
+    "clips_in_glb": {
+      "pass": true,
+      "detail": "11 clips"
+    },
+    "glb_plays_the_same": {
+      "pass": true,
+      "detail": "largest difference 0.0 mm HAIR_TUFT in think"
+    }
+  },
+  "visual": {
+    "silhouette": {
+      "question": "Outline, proportions and pose match the reference in every view shown.",
+      "verdict": "pass",
+      "note": "Against the written design: big head, spiky hair, loose hoodie and chunky sneakers read from the outline alone."
+    },
+    "head_shape": {
+      "question": "Jaw, chin and forehead have the reference's shape. It is not a ball.",
+      "verdict": "pass",
+      "note": "Wide at the cheeks with a small flat chin, no ball; ears sit at eye height in front and side views."
+    },
+    "hair": {
+      "question": "Hair is built from blocks and triangular locks with sharp tips, placed as in the reference.",
+      "verdict": "pass",
+      "note": "Fringe of five pointed locks and eleven spikes, each four-sided, with darker undersides. No strands."
+    },
+    "face": {
+      "question": "Eyes, brows and mouth have the reference's drawing and attitude, and do not stick out in profile.",
+      "verdict": "pass",
+      "note": "Large green eyes, thick lids and small mouth; planes stay close to the skin in the side view."
+    },
+    "body": {
+      "question": "Bust, waist, hips and legs have the reference's shape. No plain tubes.",
+      "verdict": "pass",
+      "note": "Short legs and torso suited to a big head; the hoodie widens to the hem, it is not a tube."
+    },
+    "clothes": {
+      "question": "Every garment and its details are there. Details are painted, not modelled.",
+      "verdict": "pass",
+      "note": "Hood, cords, pocket, hem, shorts, socks and sneakers from the design; pocket and cords are painted."
+    },
+    "hands_feet": {
+      "question": "Hands have at least a thumb, and shoes have the right type and shape.",
+      "verdict": "pass",
+      "note": "Small mitten with thumb; sneakers have a separate thick sole, flat on the floor."
+    },
+    "colours": {
+      "question": "Colours match the reference: flat, soft, painted shadows with hard edges.",
+      "verdict": "pass",
+      "note": "Muted green, slate blue and coral as designed, flat with hard painted shadows, none over the limit."
+    },
+    "expressions": {
+      "question": "Every eye and mouth cell reads as its name and fits the face.",
+      "verdict": "pass",
+      "note": "Eight cells checked: brows now stay inside their own cell and read above the fringe line."
+    },
+    "side_back": {
+      "question": "Side and back hold up: no holes, no parts showing through, nothing floating.",
+      "verdict": "pass",
+      "note": "Back is complete: cap, spikes and hood closed, hem band runs all round. No gaps in the side view."
+    },
+    "deformation": {
+      "question": "In every clip, joints bend without collapsing and no part comes through another.",
+      "verdict": "pass",
+      "note": "Shorts, sleeves and hoodie bend cleanly in all 11 clips after the hip weight fix. No parts come through."
+    },
+    "motion": {
+      "question": "Each clip reads as its name at a glance, with weight, and hair and cloth follow.",
+      "verdict": "pass",
+      "note": "Clips written for the first character work here; raised arms open to pass the big head."
+    },
+    "speech": {
+      "question": "In the speech strip the mouth opens on vowels, closes on m, b, p and pauses, and fits the face.",
+      "verdict": "pass",
+      "note": "Strip of the sample sentence: open on o and a, closed at the b and the comma, centred under the nose."
+    }
+  }
+}
