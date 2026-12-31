@@ -1,6 +1,6 @@
 {
   "name": "lowpolytools",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "description": "Build low-poly anime characters for video from a reference, with painted flat textures, swappable eyes and mouth, and a mandatory review",
   "contextFileName": "AGENTS.md"
 }

@@ -4,6 +4,9 @@ What went wrong while making characters, and what changed in LowpolyTools so tha
 
 | Friction | Cause | Change in the tool |
 |---|---|---|
+| Hair and coat lagged by a fixed delay: no bounce, no weight, and nothing for bust, ears or accessories | `sway` was one number that copied the lean of the body a moment before | `secondary.py`: spring bones with stiffness, damping, elasticity, gravity and limit; presets in `rig.SPRINGS`; `Soft` skins; `secondary_motion` check |
+| Hair ignored the change from one clip to the next in a video | Each clip was posed on its own and blended | `Timeline` simulates the whole video |
+| Soft parts snapped against their limit in the first try | Springs too slow for a run | `springs` command and a check on the time spent at the limit |
 | Chins looked wide although the front close-up matched the reference | The jaw was a box seen from above, wide from three quarters, and nothing measured it | `kit.jaw`, `Face(chin=)`, `narrow_chin` and `jaw_matches` checks |
 | The jaw was cut flat underneath in profile | Every head ring was centred over the neck | Rings under the cheeks move forward with the chin |
 | Ears still looked primitive with only a rim and a hollow | One inner outline for the whole ear | `kit.ear` has lobe, folded rim, ridge, bowl and front flap |

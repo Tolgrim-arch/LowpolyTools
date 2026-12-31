@@ -22,6 +22,8 @@ MIN_NOTE = 25
 MIN_BRIEF = 60
 CHIN_LIMIT = 0.64   # the first two heads, judged blunt, had .68 and .77
 JAW_GAP = 0.15
+SPRING_STOPPED = 0.4
+SPRING_SEAM = 1.5
 SILHOUETTE_MATCH = 0.70   # catches wrong proportions; perspective in the picture keeps good models below 1
 FLOOR = 0.012          # metres a sole may sink
 STRETCH = 2.2          # longest an edge may get, relative to the rest pose
@@ -44,7 +46,7 @@ VISUAL = {
     "topology": "In wires.png, points sit where the outline turns or a joint bends, and nowhere else.",
     "test_poses": "In poses.png, shoulders, elbows, hips and knees hold at the extremes, and clothes follow.",
     "deformation": "In every clip, joints bend without collapsing and no part comes through another.",
-    "motion": "Each clip reads as its name at a glance, with weight, and hair and cloth follow.",
+    "motion": "Each clip reads as its name at a glance, with weight; hair, cloth and soft parts lag and settle, neither stiff nor like jelly.",
     "speech": "In the speech strip the mouth opens on vowels, closes on m, b, p and pauses, and fits the face.",
 }
 
@@ -52,7 +54,7 @@ VISUAL = {
 def fingerprint(character, parts, atlases) -> str:
     digest = hashlib.sha256()
     skeleton = character.SKELETON
-    digest.update(repr([(n, b.parent, b.head, b.tail, b.sway, b.clear) for n, b in skeleton.bones.items()]).encode())
+    digest.update(repr([(n, b.parent, b.head, b.tail, b.spring, b.clear) for n, b in skeleton.bones.items()]).encode())
     for part in parts:
         digest.update(repr([sorted((b, round(w, 4)) for b, w in v.items()) for v in skeleton.weights(part)]).encode())
     for name, clip in sorted(clips_for(character).items()):
@@ -176,7 +178,7 @@ def measure_clashes(character, rig, parts) -> dict:
         if loose & set(main):
             cloth.add(part.name)
         spec = character.SKELETON.bones[bone]
-        if spec.sway and not spec.clear:
+        if spec.spring and not spec.clear and character.SKELETON.hangs_from(bone, "head"):
             hair.add(part.name)
         elif bone in ("chest", "spine", "hips") or loose & set(main):
             torso.add(part.name)
@@ -223,6 +225,24 @@ def _measure_rig(character, parts) -> dict[str, dict]:
     return {"skin": {"pass": not problems, "detail": "; ".join(problems) or f"{len(bones)} bones, every vertex weighted"}}
 
 
+def measure_springs(character) -> dict:
+    """Hair, cloth and soft parts must follow the body: neither stiff, nor stuck at their limit, nor jumping when a clip repeats."""
+    from . import secondary
+    bad, rows = [], secondary.report(character.SKELETON, clips_for(character))
+    for r in rows:
+        if r["moved"][0] < .01:
+            bad.append(f"{r['bone']} never moves")
+        if r["stopped"][0] > SPRING_STOPPED:
+            bad.append(f"{r['bone']} is at its limit {r['stopped'][0]:.0%} of {r['stopped'][1]}: raise stiffness or limit")
+        if r["seam"][0] > SPRING_SEAM:
+            bad.append(f"{r['bone']} jumps when {r['seam'][1]} repeats")
+    if not rows:
+        return {"pass": True, "detail": "no spring bones in this character"}
+    most = max(rows, key=lambda r: r["moved"])
+    return {"pass": not bad, "detail": "; ".join(bad[:4]) or
+            f"{len(rows)} spring bones move and settle; {most['bone']} the most, in {most['moved'][1]}"}
+
+
 def measure_motion(character, rig, parts) -> dict[str, dict]:
     """Play every clip and look for what makes a rig look broken: sinking, stretching and sudden jumps."""
     from . import blender
@@ -233,7 +253,7 @@ def measure_motion(character, rig, parts) -> dict[str, dict]:
         pairs = {tuple(sorted((f[i], f[i - 1]))) for f in part.faces for i in range(len(f))}
         size = {e: (rest[part.name][e[0]] - rest[part.name][e[1]]).length for e in pairs}
         edges[part.name] = [(a, b, d) for (a, b), d in size.items() if d > .02 * character.HEIGHT]
-    loose = {b for b, spec in character.SKELETON.bones.items() if spec.sway}
+    loose = {b for b, spec in character.SKELETON.bones.items() if spec.spring and not spec.spring.elasticity}
     cloth = {p.name for p in parts if any(loose & set(w) for w in character.SKELETON.weights(p))}
     sink, stretch, step = (0.0, ""), (0.0, "", ""), (0.0, "")
     for name, clip in {**clips_for(character), **TEST_POSES}.items():
@@ -385,6 +405,7 @@ def review(character, folder: Path, reference: Path | None, brief: str = "") -> 
             f"{view}: {shares(ours)}, reference {shares(wanted)}" for view, wanted, ours in jaws) +
             f" (width from the chin up; at most {JAW_GAP} wider)"}
     checks.update(measure_motion(character, rig, parts))
+    checks["secondary_motion"] = measure_springs(character)
     checks["no_clashes"] = measure_clashes(character, rig, parts)
     count, wasted = sum(p.triangles() for p in parts), topology.waste(character, parts, blender.sample_poses(rig, character))
     checks["triangles_earn_their_place"] = {

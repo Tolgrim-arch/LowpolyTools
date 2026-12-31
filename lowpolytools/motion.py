@@ -216,21 +216,9 @@ TEST_POSES = {
 }
 
 
-def lean_of(pose: Pose, bones) -> tuple[float, float]:
-    return tuple(sum(pose.turn.get(b, (0, 0, 0))[i] for b in bones) for i in (0, 1))
-
-
-def sway_angles(turn_at: Callable[[float], Pose], t: float, seconds: float, amount: float, holders,
-                root: bool = True) -> Angles:
-    """Follow-through for hair and cloth: it lags behind the bones that hold it, and its root bone hangs with gravity."""
-    late = .16 / seconds
-    now, before = turn_at(t % 1), turn_at((t - late) % 1)
-    (x, y), (x0, y0) = lean_of(now, holders), lean_of(before, holders)
-    breeze = 2.0 * math.sin(TAU * t)
-    clamp = lambda v: max(-14.0, min(14.0, v))
-    lag = clamp((x0 - x + (before.lift - now.lift) * 60) + breeze), clamp((y0 - y + (before.shift - now.shift) * 90) + breeze * .5)
-    hang = (-.6 * x, -.6 * y) if root else (0, 0)
-    return lag[0] * amount + hang[0], lag[1] * amount + hang[1], 0.0
+def breeze(t: float) -> float:
+    """Light air that keeps springs alive in a still pose; from -1 to 1, once per clip."""
+    return math.sin(TAU * t)
 
 
 def clips_for(character) -> dict[str, Clip]:

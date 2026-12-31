@@ -7,12 +7,11 @@ import struct
 from pathlib import Path
 
 import bpy
-from mathutils import Matrix, Quaternion, Vector
+from mathutils import Vector
 
-from . import expressions
-from .motion import CLIPS, TEST_POSES, clips_for, sway_angles
-
-FPS = 24
+from . import expressions, secondary
+from .motion import CLIPS, TEST_POSES, clips_for
+from .secondary import FPS
 
 VIEWS = {
     # name: (azimuth in degrees, elevation, distance or None for orthographic, target height share, frame height share)
@@ -118,174 +117,21 @@ def armature(name: str, skeleton):
     return rig
 
 
-def _turn(angles) -> Quaternion:
-    x, y, z = (math.radians(a) for a in angles)
-    return Quaternion((0, 0, 1), z) @ Quaternion((1, 0, 0), x) @ Quaternion((0, 1, 0), y)
-
-
 def apply_pose(rig, skeleton, clip, t: float) -> None:
-    """Set the armature to a clip at phase t. Feet are kept on the floor unless the clip is airborne."""
-    pose = clip.pose(t % 1)
-    leg = skeleton.bones["upper_leg_r"].head[2]
-    spin = {}
-    for bone, spec in skeleton.bones.items():
-        angles = pose.turn.get(bone, (0, 0, 0))
-        if spec.sway:
-            holders, up = [], spec.parent
-            while up:
-                holders.append(up)
-                up = skeleton.bones[up].parent
-            root = not skeleton.bones[spec.parent].sway
-            angles = sway_angles(clip.pose, t, clip.seconds, spec.sway, holders, root)
-        spin[bone] = _turn(angles)
-    if skeleton.head_radius:
-        for side in "rl":
-            _open_arm(skeleton, spin, side)
-    # Forward kinematics in world axes, to find how far the soles are from the floor.
-    placed = {}
-    for bone, spec in skeleton.bones.items():
-        if spec.clear:
-            # Only what the pose adds counts: at rest the cloth hangs where it was modelled.
-            need = {way: [min(max(0, _clear_of_leg(skeleton, placed, spec, spin[bone], side, way)
-                              - _clear_of_leg(skeleton, None, spec, Quaternion(), side, way)), math.radians(78)) for side in
-                          (bone[-1], "l" if bone[-1] == "r" else "r")] for way in (1, -1)}
-            # The cloth is one piece: a leg also lifts the panel beside it, and drags the front ones along.
-            floor = lambda way: _clear_of_floor(skeleton, placed, spec, spin[bone], way) if clip.grounded else 0
-            if spec.clear == "back":
-                swing = max(need[1][0], .85 * need[1][1], floor(1))
-            elif _covers_legs(skeleton, spec):
-                swing = -max(need[-1][0], .85 * need[-1][1], floor(-1))
-            else:   # an open coat: its fronts hang outside the legs and fall back with the rest
-                swing = max(.6 * max(need[1]), floor(1), 0)
-            spin[bone] = Quaternion((1, 0, 0), swing) @ spin[bone]
-        elif spec.sway and spec.tail[2] < sum(e[2] for e in (skeleton.bones["head"].head, skeleton.bones["head"].tail)) / 2:
-            spin[bone] = _off_the_body(skeleton, placed, spec, spin[bone])
-        around = Matrix.Translation(spec.head) @ spin[bone].to_matrix().to_4x4() @ Matrix.Translation(-Vector(spec.head))
-        placed[bone] = (placed[spec.parent] if spec.parent else Matrix()) @ around
-    soles = []
-    for side in "rl":
-        for p in skeleton.soles[side]:
-            soles.append((placed[f"foot_{side}"] @ Vector(p)).z)
-    drop = -min(soles)
-    move = Vector((pose.shift * leg, 0, drop + pose.lift * leg))
+    """Set the armature to a clip at phase t, with hair, cloth and soft parts where their springs have them."""
+    _set(rig, *secondary.clip_pose(skeleton, clip, t))
+
+
+def apply_timeline(rig, timeline, t: float) -> None:
+    """Set the armature to second t of a secondary.Timeline."""
+    _set(rig, *timeline.at(t))
+
+
+def _set(rig, spin, slide, move) -> None:
     for bone in rig.pose.bones:
         rest = bone.bone.matrix_local.to_quaternion()
         bone.rotation_quaternion = rest.inverted() @ spin[bone.name] @ rest
-        bone.location = rest.inverted() @ move if bone.name == "hips" else (0, 0, 0)
-
-
-def apply_blend(rig, skeleton, clips, plan: list[tuple[float, str]], t: float, fade: float = .3) -> None:
-    """Pose at time t of a sequence of clips [(start, name)], easing from each clip into the next."""
-    i = max(k for k, (start, _) in enumerate(plan) if start <= t + 1e-6)
-    start, name = plan[i]
-    apply_pose(rig, skeleton, clips[name], (t - start) / clips[name].seconds)
-    if i == 0 or t - start >= fade:
-        return
-    k = (t - start) / fade
-    k = k * k * (3 - 2 * k)
-    new = {b.name: (b.rotation_quaternion.copy(), b.location.copy()) for b in rig.pose.bones}
-    before, old = plan[i - 1]
-    apply_pose(rig, skeleton, clips[old], (t - before) / clips[old].seconds)
-    for bone in rig.pose.bones:
-        q, at = new[bone.name]
-        bone.rotation_quaternion = bone.rotation_quaternion.slerp(q, k)
-        bone.location = bone.location.lerp(at, k)
-
-
-def _covers_legs(skeleton, spec) -> bool:
-    """A front panel in front of the legs, as in a skirt, rather than at their sides."""
-    leg = skeleton.bones["upper_leg_r"]
-    return abs(spec.tail[0]) < abs(leg.head[0]) + .22 * (leg.head[2] - leg.tail[2])
-
-
-def _off_the_body(skeleton, placed, spec, spin) -> Quaternion:
-    """Swing long hair outwards until its tip is a little farther from the torso than it was modelled."""
-    chest = placed["chest"].inverted()
-    facing = (chest @ placed["head"]).to_3x3() @ Vector((0, math.copysign(1, spec.tail[1]), 0))
-    out = Vector((facing.x, facing.y, 0)).normalized()
-    axis = (placed[spec.parent].inverted() @ placed["chest"]).to_3x3() @ Vector((0, 0, -1)).cross(out)
-    hang = Vector(spec.tail) - Vector(spec.head)
-    for degrees in range(0, 91, 2):
-        turned = Quaternion(axis, math.radians(degrees)) @ spin
-        tip = chest @ placed[spec.parent] @ (Vector(spec.head) + turned @ hang)
-        if tip.dot(out) >= 1.08 * abs(spec.tail[1]):
-            return turned
-    return spin
-
-
-def _clear_of_floor(skeleton, placed, spec, spin, way: int) -> float:
-    """Swing that lays a long coat on the floor instead of through it when the character sits or squats."""
-    floor = min((placed[f"foot_{s}"] @ Vector(p)).z for s in "rl" for p in skeleton.soles[s])
-    above = (placed[spec.parent] @ Vector(spec.head)).z - floor
-    hang = placed[spec.parent].to_3x3() @ (spin @ (Vector(spec.tail) - Vector(spec.head)))
-    length = math.hypot(hang.y, hang.z) * 1.12
-    if above >= length:
-        return -math.pi
-    return math.acos(max(above, 0) / length) - math.atan2(way * hang.y, -hang.z)
-
-
-def _clear_of_leg(skeleton, placed, spec, spin, side: str, sign: int) -> float:
-    """Extra swing about X, in radians, that keeps a cloth panel in front of, or behind, one leg."""
-    thigh, shin = skeleton.bones[f"upper_leg_{side}"], skeleton.bones[f"lower_leg_{side}"]
-    to_parent = placed[spec.parent].inverted() if placed else Matrix()
-    hip, knee, ankle = (to_parent @ ((placed[b] if placed else Matrix()) @ Vector(p)) for b, p in (
-        (f"upper_leg_{side}", thigh.head), (f"lower_leg_{side}", shin.head), (f"lower_leg_{side}", shin.tail)))
-    root = Vector(spec.head)
-    tip = root + spin @ (Vector(spec.tail) - root)
-    length, need = (tip - root).length, 0.0
-    lean = lambda p: math.atan2(sign * (p.y - root.y), root.z - p.z)
-    margin = .10 * length
-    # A panel made of two bones must also clear what its lower half will meet.
-    reach = length + sum(math.dist(b.head, b.tail) for b in skeleton.bones.values()
-                         if b.clear and math.dist(b.head, spec.tail) < 1e-6)
-    points = [a.lerp(b, i / 6) for a, b in ((hip, knee), (knee, ankle)) for i in range(1, 7)]
-    sole = (to_parent @ placed[f"foot_{side}"]) if placed else Matrix()
-    points += [sole @ Vector(p) for p in skeleton.soles[side]]
-    for p in points:
-        p.y += sign * margin
-        down = math.hypot(p.y - root.y, p.z - root.z)
-        if p.z < root.z and .2 * length < down < reach * 1.12:
-            need = max(need, lean(p) - lean(tip))
-    return need
-
-
-def _open_arm(skeleton, spin, side: str) -> None:
-    """Open a raised arm sideways until forearm and hand clear the head, however big the head is."""
-    def place(bone):
-        spec = skeleton.bones[bone]
-        around = Matrix.Translation(spec.head) @ spin[bone].to_matrix().to_4x4() @ Matrix.Translation(-Vector(spec.head))
-        return (place(spec.parent) if spec.parent else Matrix()) @ around
-    head, original = skeleton.bones["head"], spin[f"upper_arm_{side}"]
-    bent = spin[f"lower_arm_{side}"]
-    middle = place("head") @ ((Vector(head.head) + Vector(head.tail)) / 2)
-    hand = skeleton.bones[f"hand_{side}"]
-    sign, reach = 1 if side == "r" else -1, skeleton.head_radius + .25 * (Vector(hand.tail) - Vector(hand.head)).length
-
-    def clear(degrees):
-        turn = math.radians(sign * degrees)
-        if low_hand:   # unbend the elbow until the hand is off the face
-            spin[f"lower_arm_{side}"] = Quaternion((0, 0, 1), turn) @ bent
-        else:
-            spin[f"upper_arm_{side}"] = Quaternion((0, 1, 0), turn) @ original
-        arm = place(f"lower_arm_{side}")
-        elbow, wrist = (arm @ Vector(p) for p in (skeleton.bones[f"lower_arm_{side}"].head, hand.head))
-        tip = place(f"hand_{side}") @ Vector(hand.tail)
-        if tip.z < middle.z:   # a hand at the chin is there on purpose: keep it off the skin
-            return all((wrist.lerp(tip, i / 2) - middle).length > 1.0 * skeleton.head_radius for i in range(3))
-        points = [elbow.lerp(wrist, i / 4) for i in range(5)] + [wrist.lerp(tip, i / 3) for i in range(1, 4)]
-        return all((p - middle).length > reach for p in points)
-
-    low_hand = (place(f"hand_{side}") @ Vector(hand.tail)).z < middle.z
-    if clear(0):
-        return
-    low, high = 0.0, 60.0
-    if not clear(high):
-        clear(0)
-        return
-    for _ in range(7):
-        half = (low + high) / 2
-        low, high = (low, half) if clear(half) else (half, high)
-    clear(high)
+        bone.location = rest.inverted() @ (move if bone.name == "hips" else slide.get(bone.name, Vector()))
 
 
 def rest_pose(rig) -> None:
@@ -298,6 +144,7 @@ def bake_clips(rig, skeleton, clips=CLIPS) -> None:
     """One action per clip, each on its own muted track, so the GLB and the .blend carry them by name."""
     rest_pose(rig)
     data = rig.animation_data_create()
+    sliding = ["hips"] + [n for n, s in skeleton.bones.items() if s.spring and s.spring.elasticity]
     for name, clip in clips.items():
         action = bpy.data.actions.new(name)
         data.action = action
@@ -311,7 +158,8 @@ def bake_clips(rig, skeleton, clips=CLIPS) -> None:
                     bone.rotation_quaternion = q = -q
                 last[bone.name] = q.copy()
                 bone.keyframe_insert("rotation_quaternion", frame=f)
-            rig.pose.bones["hips"].keyframe_insert("location", frame=f)
+            for bone in sliding:
+                rig.pose.bones[bone].keyframe_insert("location", frame=f)
         track = data.nla_tracks.new()
         track.name = name
         track.strips.new(name, 0, action)

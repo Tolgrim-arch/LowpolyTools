@@ -43,7 +43,7 @@ SKELETON = Skeleton.humanoid(
     hips=(0, 0, .46), spine=(0, 0, .56), chest=(0, 0, .68), neck=(0, 0, .86), head=(0, 0, .93), top=(0, 0, 1.42),
     shoulder=(.125, 0, .80), elbow=(.28, .005, .80), wrist=(.43, 0, .80), hand=(.58, 0, .80),
     hip=(.085, 0, .44), knee=(.085, -.005, .27), ankle=(.085, .03, .12), toe=(.085, -.16, .02), head_radius=.29)
-SKELETON.add("tuft", "head", (0, .02, 1.42), (.03, .10, 1.56), sway=.9)
+SKELETON.add("tuft", "head", (0, .02, 1.42), (.03, .10, 1.56), "stiff_hair")
 
 
 def build():

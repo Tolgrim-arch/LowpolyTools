@@ -108,7 +108,7 @@ def run(character, a) -> int:
 
 
 def _render(character, clips, plan, a, size, part: int, parts: int, folder: Path) -> None:
-    from . import blender
+    from . import blender, secondary
     model, atlases = topology.model(character)
     rig = blender.load(character, model, atlases, folder / f"textures_{part}")
     colour = None
@@ -116,9 +116,10 @@ def _render(character, clips, plan, a, size, part: int, parts: int, folder: Path
         h = a.background.lstrip("#")
         srgb = [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]
         colour = tuple(c / 12.92 if c <= .04045 else ((c + .055) / 1.055) ** 2.4 for c in srgb)
+    motion = secondary.Timeline(character.SKELETON, clips, plan["clips"], plan["seconds"])
     for f in range(part, round(plan["seconds"] * blender.FPS), parts):
         t = f / blender.FPS
-        blender.apply_blend(rig, character.SKELETON, clips, plan["clips"], t)
+        blender.apply_timeline(rig, motion, t)
         blender.set_expression(character.NAME, character.DRAWING.default, speech.at(plan["eyes"], t),
                                speech.at(plan["mouth"], t))
         blender.render(a.view, character, folder / f"{f:05d}.png", size, colour,

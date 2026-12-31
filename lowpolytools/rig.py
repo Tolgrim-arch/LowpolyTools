@@ -6,14 +6,48 @@ Skeleton.humanoid() can play every clip in motion.py.
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Callable
 
-from .geometry import Part, Point
+from .geometry import Part, Point, mirrored_skin
 
 CORE = ["hips", "spine", "chest", "neck", "head"]
 LIMBS = ["shoulder", "upper_arm", "lower_arm", "hand", "upper_leg", "lower_leg", "foot"]
 MAX_INFLUENCES = 4
+
+
+@dataclass(frozen=True)
+class Spring:
+    """How a part follows the body. All values are per part, whatever its size.
+
+    stiffness   how fast it returns to its place, in swings per second: 1.5 heavy cloth, 5 firm
+    damping     how soon it stops: .2 keeps bouncing, 1 returns once without passing its place
+    elasticity  how much it can stretch or squash along the bone, as a share of its length: 0 is a rod
+    gravity     0 follows the body rigidly when it leans, 1 always hangs as in the T-pose
+    limit       farthest swing from its place, in degrees
+    wind        degrees it stirs in a still pose
+    """
+    stiffness: float = 2.2
+    damping: float = .4
+    elasticity: float = 0.0
+    gravity: float = .6
+    limit: float = 40
+    wind: float = 1.0
+
+    def but(self, **changes) -> "Spring":
+        return replace(self, **changes)
+
+
+SPRINGS = {
+    "hair": Spring(2.2, .40, 0, .70, 45, 1.2),
+    "stiff_hair": Spring(4.0, .35, 0, .10, 18, .8),          # tufts and spikes that stand up
+    "cloth": Spring(1.9, .65, 0, .60, 35, .8),               # coats, skirts, capes, scarves
+    "tail": Spring(1.6, .35, 0, .10, 55, 3.0),               # animal tails, held up by themselves
+    "ear": Spring(4.5, .35, 0, .10, 25, .6),                 # long or animal ears
+    "bust": Spring(4.6, .35, .08, .05, 12, 0),
+    "glutes": Spring(5.5, .42, .05, .05, 8, 0),
+    "accessory": Spring(2.6, .25, 0, .95, 50, .6),           # earrings, pendants, straps, bags
+}
 
 
 @dataclass
@@ -21,11 +55,11 @@ class Bone:
     parent: str | None
     head: Point
     tail: Point
-    sway: float = 0.0   # how much it trails behind the body: hair, coat, tail
+    spring: Spring | None = None   # secondary motion: see secondary.py
     clear: str = ""     # "front" or "back": swings out so the leg of its side never pokes through it
 
 
-@dataclass
+@dataclass(eq=False)
 class Skeleton:
     scale: float = 1.0
     bones: dict[str, Bone] = field(default_factory=dict)
@@ -48,19 +82,27 @@ class Skeleton:
             s.add(name + "_r", parent if parent in CORE else parent + "_r", a, b, mirror=True)
         return s
 
-    def add(self, name: str, parent: str | None, head: Point, tail: Point, sway: float = 0.0, mirror: bool = False,
-            clear: str = "") -> None:
+    def add(self, name: str, parent: str | None, head: Point, tail: Point, spring: "str | Spring | None" = None,
+            mirror: bool = False, clear: str = "") -> None:
+        """`spring` is a name from SPRINGS, or one adjusted: SPRINGS["hair"].but(stiffness=3)."""
         k = self.scale
-        self.bones[name] = Bone(parent, tuple(c * k for c in head), tuple(c * k for c in tail), sway, clear)
+        spring = SPRINGS[spring] if isinstance(spring, str) else spring
+        self.bones[name] = Bone(parent, tuple(c * k for c in head), tuple(c * k for c in tail), spring, clear)
         if mirror:
             flip = lambda p: (-p[0], p[1], p[2])
             other = parent[:-1] + "l" if parent and parent.endswith("_r") else parent
-            self.add(name[:-1] + "l", other, flip(head), flip(tail), sway, clear=clear)
+            self.add(name[:-1] + "l", other, flip(head), flip(tail), spring, clear=clear)
 
-    def chain(self, name: str, parent: str, points: list[Point], sway: float = 0.0) -> None:
-        """name_1, name_2... through the points."""
+    def chain(self, name: str, parent: str, points: list[Point], spring: "str | Spring | None" = None) -> None:
+        """name_1, name_2... through the points, for hair, tails or straps that bend."""
         for i in range(len(points) - 1):
-            self.add(f"{name}_{i + 1}", parent if i == 0 else f"{name}_{i}", points[i], points[i + 1], sway)
+            self.add(f"{name}_{i + 1}", parent if i == 0 else f"{name}_{i}", points[i], points[i + 1], spring)
+
+    def hangs_from(self, bone: str, holder: str) -> bool:
+        up = self.bones[bone].parent
+        while up and up != holder:
+            up = self.bones[up].parent
+        return up == holder
 
     def find_soles(self, parts) -> None:
         """Points of each foot that touch the floor, from the shoes as modelled. They keep every clip grounded."""
@@ -93,16 +135,41 @@ class Skeleton:
         out[names[-1]] = rest
         return out
 
+    def _raw(self, skin, p: Point) -> dict[str, float]:
+        if isinstance(skin, Soft):
+            raw = self._raw(skin.base, p)
+            for name in skin.bones:
+                b = self.bones[name]
+                middle = tuple((x + y) / 2 for x, y in zip(b.head, b.tail))
+                far = math.dist(p, middle) / (skin.reach * math.dist(b.head, b.tail))
+                w = skin.amount * (1 - far * far) ** 2 if far < 1 else 0
+                raw = blend(raw, {name: 1.0}, w)
+            return raw
+        return skin(p) if callable(skin) else self.chain_weights(skin, p)
+
     def weights(self, part: Part) -> list[dict[str, float]]:
         result = []
         for p in part.verts:
-            raw = part.skin(p) if callable(part.skin) else self.chain_weights(part.skin, p)
+            raw = self._raw(part.skin, p)
             best = sorted(((w, b) for b, w in raw.items() if w > .005), reverse=True)[:MAX_INFLUENCES]
             total = sum(w for w, _ in best)
             if not best:
                 raise ValueError(f"{part.name}: a vertex has no bone")
             result.append({b: w / total for w, b in best})
         return result
+
+
+@dataclass(frozen=True)
+class Soft:
+    """Skin for a surface with soft parts on it, such as bust, glutes or belly: `base` is the usual skin, and points
+    near each bone move with it, less and less up to `reach` bone lengths from its middle."""
+    base: str | Callable
+    bones: tuple[str, ...]
+    reach: float = 1.4
+    amount: float = .9
+
+    def mirrored(self) -> "Soft":
+        return replace(self, base=mirrored_skin(self.base), bones=tuple(mirrored_skin(b) for b in self.bones))
 
 
 def _direction(a: Point, b: Point) -> tuple[Point, float]:

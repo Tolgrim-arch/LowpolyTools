@@ -16,6 +16,7 @@ from lowpolytools.__main__ import expression_table, load, names
 from lowpolytools.geometry import Part, normal
 from lowpolytools.motion import CLIPS
 from lowpolytools.reference import outline_jaw, silhouette_match
+from lowpolytools.rig import Skeleton, Soft, Spring
 from lowpolytools.topology import folds, model, spare_points
 from lowpolytools.review import CHIN_LIMIT, VISUAL, blockers, fingerprint, measure
 
@@ -118,6 +119,51 @@ class Jaw(unittest.TestCase):
 
     def test_a_blunt_chin_is_over_the_limit(self):
         self.assertGreater(self.chin((180, 25, 0, .18, .05), .1)[1], CHIN_LIMIT)
+
+
+class Secondary(unittest.TestCase):
+    def rig(self, spring, tail=(0, 0, 1.0)):
+        s = Skeleton.humanoid(hips=(0, 0, .9), spine=(0, 0, 1), chest=(0, 0, 1.2), neck=(0, 0, 1.4), head=(0, 0, 1.5),
+                              top=(0, 0, 1.7), shoulder=(.2, 0, 1.35), elbow=(.45, 0, 1.35), wrist=(.7, 0, 1.35), hand=(.85, 0, 1.35),
+                              hip=(.1, 0, .9), knee=(.1, 0, .5), ankle=(.1, 0, .1), toe=(.1, -.15, .02))
+        s.soles = {"r": [(.1, 0, 0)], "l": [(-.1, 0, 0)]}
+        s.add("bit", "chest", (0, .3, 1.3), (0, .3 + tail[1], 1.3 - tail[2] * .3), spring)
+        return s
+
+    def swings(self, spring, clip="run", **k):
+        from lowpolytools import secondary
+        return secondary.report(self.rig(spring, **k), {clip: CLIPS[clip]})[0]
+
+    def test_each_setting_does_what_it_says(self):
+        base = Spring(2, .3, 0, 0, 80, 0)
+        moved = lambda **k: self.swings(base.but(**k))["moved"][0]
+        self.assertLess(moved(stiffness=6), moved())
+        self.assertLess(moved(damping=1.5), moved())
+        self.assertLessEqual(moved(limit=2), 2 * 2 * math.pi / 180 + .01)
+        self.assertGreater(self.swings(base.but(gravity=1), "bow")["swing"][0], self.swings(base, "bow")["swing"][0] + 15)
+
+    def test_only_elastic_bones_change_length(self):
+        from lowpolytools import secondary
+        for elasticity in (0, .2):
+            skeleton = self.rig(Spring(3, .3, elasticity, 0, 40, 0))
+            slides = [secondary.clip_pose(skeleton, CLIPS["cheer"], i / 10)[1].get("bit") for i in range(10)]
+            self.assertEqual(any(v is not None and v.length > .001 for v in slides), bool(elasticity))
+
+    def test_a_loop_closes_and_a_video_starts_in_motion(self):
+        from lowpolytools import secondary
+        skeleton = self.rig("hair")
+        self.assertLess(self.swings("hair", "walk")["seam"][0], 1.5)
+        one, two = (secondary.Timeline(skeleton, CLIPS, [(0, "walk")], 1).at(0)[0]["bit"], secondary.clip_pose(skeleton, CLIPS["walk"], 0)[0]["bit"])
+        self.assertLess(one.rotation_difference(two).angle, .05)
+
+    def test_soft_skin_fades_with_distance_and_mirrors(self):
+        s = self.rig("hair")
+        s.add("bust_r", "chest", (.1, 0, 1.3), (.1, -.1, 1.3), "bust", mirror=True)
+        soft = Soft("spine>chest", ("bust_r",))
+        near, far = (s._raw(soft, p).get("bust_r", 0) for p in ((.1, -.05, 1.3), (.1, .3, 1.3)))
+        self.assertGreater(near, .8)
+        self.assertEqual(far, 0)
+        self.assertEqual(soft.mirrored().bones, ("bust_l",))
 
 
 class Characters(unittest.TestCase):
