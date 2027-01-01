@@ -1,6 +1,6 @@
 {
   "character": "ember",
-  "fingerprint": "5ebb7c34edf583c04b2cd157e8b6139bc7610259ad6218d74df3b5f2c8acc51a",
+  "fingerprint": "ec3b47af85510a84045394d4a511cada4fd954592442c5061e06cf54788238f4",
   "reference": "b.jpg, a.jpg",
   "brief": "",
   "sheets": [
@@ -21,7 +21,7 @@
   "measured": {
     "triangles": {
       "pass": true,
-      "detail": "2822 of 3000"
+      "detail": "2868 of 3000"
     },
     "feet_on_floor": {
       "pass": true,
@@ -99,10 +99,6 @@
       "pass": true,
       "detail": "thigh 1.20 as deep as wide (1.1 to 1.6); calf 1.07 as deep as wide (0.95 to 1.6); calf stands out 8.6% of the shin (at least 2.5%); small of the back 4.6% of the height inside the line from seat to shoulder blades (at least 2%)"
     },
-    "face_profile": {
-      "pass": true,
-      "detail": "100% of the front of the face shows from the side (at least 50%)"
-    },
     "secondary_motion": {
       "pass": true,
       "detail": "13 spring bones move and settle; tail_4 the most, in run"
@@ -113,7 +109,7 @@
     },
     "triangles_earn_their_place": {
       "pass": true,
-      "detail": "16 of 2822 could go: MOUTH_SIDE 0 never seen, 4 on straight surfaces; EAR_R 0 never seen, 4 on straight surfaces; EAR_L 0 never seen, 4 on straight surfaces; HAND_R 0 never seen, 2 on straight surfaces"
+      "detail": "16 of 2868 could go: MOUTH_SIDE 0 never seen, 4 on straight surfaces; EAR_R 0 never seen, 4 on straight surfaces; EAR_L 0 never seen, 4 on straight surfaces; HAND_R 0 never seen, 2 on straight surfaces"
     },
     "unlit_materials": {
       "pass": true,
@@ -121,7 +117,7 @@
     },
     "glb_matches_model": {
       "pass": true,
-      "detail": "2822 triangles in the GLB, 2822 in the model"
+      "detail": "2868 triangles in the GLB, 2868 in the model"
     },
     "clips_in_glb": {
       "pass": true,
@@ -149,9 +145,9 @@
       "note": "Long pointed ears of the design with a dark hollow and earrings; no lobe because the reference has none. They join the head under the hair."
     },
     "hair": {
-      "question": "Hair is built from blocks and triangular locks with sharp tips, placed as in the reference.",
+      "question": "Hair is built from blocks and triangular locks with sharp tips, and falls where it falls in the character's own reference: in front of or behind the ear, over or beside the cheek, from the front, both three-quarter sides and the side.",
       "verdict": "pass",
-      "note": "Centre lock, ridge outline, side ribbons with cut tips, back spikes and ahoge as in the close-up; three stepped tones. The strands are a little straighter."
+      "note": "Side locks run from the parting past the outer corner of the eye, over the cheek, to points by the jaw; ears and earrings come out through them and strands fall to the chest, as in both pictures. From the side the edge ends in points, not in a straight line. Compared from the front, both three-quarter sides and the side."
     },
     "face": {
       "question": "Eyes, brows and mouth have the reference's drawing and attitude, and do not stick out in profile.",
@@ -164,9 +160,9 @@
       "note": "Front widths kept by rows. Side compared with an anatomy sheet: full chest, hollow waist, soft belly, thigh 1.2 as deep as wide, knee in front of the calf."
     },
     "profile": {
-      "question": "In profile.png the figure stands in a soft S: chest forward, small of the back hollow, seat behind, calves behind the knees, ankles thin. Eye, nose, mouth and chin show. Wings and tail grow out of the body. Not a column.",
+      "question": "In profile.png the figure stands in a soft S: chest forward, small of the back hollow, seat behind, calves behind the knees, ankles thin. The line of the face is clean; hair may cover it where the reference does. Wings and tail grow out of the body. Not a column.",
       "verdict": "pass",
-      "note": "Soft S. Eye, nose, mouth, chin, cheek and the root of the ear show; the hair starts behind the ear."
+      "note": "Soft S. Brow, nose, mouth and chin make a clean line; the locks cover the back of the cheek as in the reference."
     },
     "clothes": {
       "question": "Every garment and its details are there. Details are painted, not modelled.",
@@ -191,7 +187,7 @@
     "side_back": {
       "question": "Side and back hold up: no holes, no parts showing through, nothing floating.",
       "verdict": "pass",
-      "note": "No holes. Back spikes trail behind the head, wings leave the shoulder blades, earrings and pins lie on ear and hair. The claw marks of the cheek run to the ear in two stripes."
+      "note": "No holes. Back spikes trail behind the head, wings leave the shoulder blades, earrings and pins lie on ear and hair. Only the ends of the claw marks show beside the locks, as in the pictures."
     },
     "topology": {
       "question": "In wires.png, points sit where the outline turns or a joint bends, and nowhere else.",

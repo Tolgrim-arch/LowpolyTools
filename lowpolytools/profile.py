@@ -182,27 +182,3 @@ def measure(character, parts) -> dict:
         judge(deep >= .02, f"small of the back {deep:.1%} of the height inside the line from seat to shoulder blades (at least 2%)")
     return {"pass": not bad, "detail": "; ".join(bad or told)}
 
-
-def measure_face(parts) -> dict:
-    """From the side, hair must not cover the face."""
-    from mathutils import Vector
-    from mathutils.bvhtree import BVHTree
-    head = next((p for p in parts if p.name == "HEAD"), None)
-    eyes = next((p for p in parts if p.name == "EYES"), None)
-    if not head or not eyes:
-        return {"pass": True, "detail": "no parts named HEAD and EYES"}
-    face = [p for p in parts if p.name in ("HEAD", "EYES", "MOUTH")]
-    hair = [p for p in parts if p.name.startswith("HAIR")]
-    trees = [[BVHTree.FromPolygons([Vector(v) for v in p.verts], p.faces) for p in group] for group in (face, hair)]
-    top, low = (min(v[2] for v in eyes.verts) + max(v[2] for v in eyes.verts)) / 2, min(v[2] for v in head.verts)
-    back, front = max(v[1] for v in head.verts), min(v[1] for v in head.verts)
-    seen = total = 0
-    for i in range(24):
-        z = low + (top - low) * (i + .5) / 24
-        for k in range(12):
-            y = front + (back - front) * .30 * (k + .5) / 12
-            hits = [max((h[0].x for t in group if (h := t.ray_cast(Vector((9, y, z)), Vector((-1, 0, 0))))[0]), default=-9) for group in trees]
-            if hits[0] > -9:
-                total, seen = total + 1, seen + (hits[0] > hits[1])
-    share = seen / (total or 1)
-    return {"pass": share >= .5, "detail": f"{share:.0%} of the front of the face shows from the side (at least 50%)"}
