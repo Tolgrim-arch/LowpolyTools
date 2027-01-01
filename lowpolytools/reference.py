@@ -4,7 +4,7 @@ from __future__ import annotations
 import colorsys
 from pathlib import Path
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 BACKGROUND_DISTANCE = 30   # at most; an even background lets darker, closer tones through
 
@@ -95,12 +95,12 @@ def jaw(im: Image.Image, skin, width: int = 720) -> list[float] | None:
 
 
 def _framed(m, size: int = 120) -> list[set[int]]:
-    """Columns filled in each row, scaled so the figure is `size` tall and centred on its middle column."""
+    """Columns filled in each row, scaled so the figure is `size` tall and centred on its median column."""
     ys = [y for y, row in enumerate(m) if any(row)]
     if not ys:
         return [set() for _ in range(size)]
-    xs = [x for row in m for x, v in enumerate(row) if v]
-    top, tall, mid = ys[0], ys[-1] - ys[0] + 1, (min(xs) + max(xs)) / 2
+    xs = sorted(x for row in m for x, v in enumerate(row) if v)
+    top, tall, mid = ys[0], ys[-1] - ys[0] + 1, xs[len(xs) // 2]   # the middle of the box moves with a raised hand
     k = tall / size
     rows = []
     for i in range(size):
@@ -117,6 +117,29 @@ def silhouette_match(a: Image.Image, b: Image.Image) -> float:
         either = sum(len(p | {c + shift for c in q}) for p, q in zip(one, two))
         best = max(best, both / (either or 1))
     return best
+
+
+def overlay(picture: Image.Image, model: Image.Image, height: int = 900) -> Image.Image:
+    """The outline of the model drawn over the picture, both figures at the same height and centred on the same column:
+    it shows where a shape differs, which two images side by side do not."""
+    boxes, cuts = [], []
+    for im in (picture, model):
+        m = mask(im, 400)
+        ys = [y for y, row in enumerate(m) if any(row)]
+        xs = [x for row in m for x, v in enumerate(row) if v]
+        middle = sorted(xs)[len(xs) // 2]   # not that of the box: a raised hand would move it
+        boxes.append((middle, ys[0], middle, ys[-1] + 1))
+        cuts.append(m)
+    k = height / (boxes[0][3] - boxes[0][1])
+    base = picture.convert("L").resize((round(picture.width * 400 / picture.height * k), round(400 * k)), Image.LANCZOS).convert("RGB")
+    (l, t, r, b), (u, v, w, z) = boxes
+    s = (b - t) / (z - v)
+    shape = Image.new("L", (len(cuts[1][0]), 400))
+    shape.putdata([255 if p else 0 for row in cuts[1] for p in row])
+    big = shape.resize((round(shape.width * s * k), round(400 * s * k)), Image.BICUBIC).point(lambda p: 255 if p > 127 else 0)
+    edge = ImageChops.difference(big.filter(ImageFilter.MaxFilter(3)), big.filter(ImageFilter.MinFilter(3)))
+    base.paste((255, 40, 90), (round(((l + r) / 2 - (u + w) / 2 * s) * k), round((t - v * s) * k)), edge)
+    return base
 
 
 def trace(image: Path, box: tuple[int, int, int, int] | None, out: Path, rows: int = 24) -> list[dict]:

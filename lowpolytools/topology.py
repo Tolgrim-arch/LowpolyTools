@@ -171,6 +171,7 @@ def model(character):
         if record["shape"] == _shape(parts):
             for part in parts:
                 _drop(part, set(record["unseen"].get(part.name, [])))
+            parts = [p for p in parts if p.faces]   # an ear under the hair goes altogether
     return parts, atlases
 
 

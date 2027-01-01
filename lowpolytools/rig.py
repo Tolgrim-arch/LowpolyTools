@@ -109,9 +109,9 @@ class Skeleton:
     def find_soles(self, parts) -> None:
         """Points of each foot that touch the floor, from the shoes as modelled. They keep every clip grounded."""
         for side in "rl":
-            foot = [p for part in parts if part.skin == f"foot_{side}" for p in part.verts]
+            foot = [p for part in parts for p, w in zip(part.verts, self.weights(part)) if w.get(f"foot_{side}", 0) > .5]
             if not foot:
-                raise ValueError(f"no part is skinned to foot_{side}: the clips need shoes or feet of their own")
+                raise ValueError(f"nothing is skinned to foot_{side}: the clips need shoes or feet of their own")
             low = min(p[2] for p in foot)
             tall = self.bones["head"].tail[2]
             self.soles[side] = [p for p in foot if p[2] < low + .012 * tall]
@@ -138,6 +138,12 @@ class Skeleton:
         return out
 
     def _raw(self, skin, p: Point) -> dict[str, float]:
+        if isinstance(skin, Worn):
+            out = {}
+            for spot, share in skin.spots[Worn.key(p)]:
+                for b, w in self._raw(skin.base, spot).items():
+                    out[b] = out.get(b, 0) + w * share
+            return out
         if isinstance(skin, Soft):
             raw = self._raw(skin.base, p)
             for name in skin.bones:
@@ -172,6 +178,18 @@ class Soft:
 
     def mirrored(self) -> "Soft":
         return replace(self, base=mirrored_skin(self.base), bones=tuple(mirrored_skin(b) for b in self.bones))
+
+
+@dataclass(frozen=True)
+class Worn:
+    """Skin for a surface made from another one (see body.garment). Each point has exactly the weights of the place it
+    was taken from: weights worked out at its own place differ a little, enough for the skin to come through in a crease."""
+    base: "str | Callable | Soft"
+    spots: dict   # key(point): [(point of the surface below, share)]
+
+    @staticmethod
+    def key(p: Point) -> Point:
+        return tuple(round(c, 6) for c in p)
 
 
 def _direction(a: Point, b: Point) -> tuple[Point, float]:

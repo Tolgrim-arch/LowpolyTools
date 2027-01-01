@@ -413,7 +413,8 @@ def sheet(images: list[tuple[str, Image.Image]], path: Path, height: int = 900) 
     return path
 
 
-def look(character, names: list[str], pose: str, references: list[Path], wires: bool, zoom: float, height: int, out: Path) -> Path:
+def look(character, names: list[str], pose: str, references: list[Path], wires: bool, zoom: float, height: int, out: Path,
+         overlay: bool = False) -> Path:
     """Quick renders of the character as built, for the many small rounds before a review."""
     import tempfile
     from . import blender
@@ -439,6 +440,8 @@ def look(character, names: list[str], pose: str, references: list[Path], wires: 
             with Image.open(blender.render(name, character, Path(work) / "look.png", (width, height), zoom=zoom)) as im:
                 shot = im.convert("RGB")
             images.append((f"{name} {pose}", blender.wires(shot, name, character, rig) if wires else shot))
+            if overlay and references and crop:
+                images.append((f"outline over reference: {name}", reference.overlay(picture, shot)))
         return sheet(images, out, height)
 
 

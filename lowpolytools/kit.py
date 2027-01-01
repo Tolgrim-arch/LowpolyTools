@@ -251,6 +251,26 @@ def mitten(part: Part, x: float, z: float, size: float, light, shade) -> Part:
                                             (.175, -.095, -.135, .012))], paint, cap_end=paint)
 
 
+def hand(part: Part, wrist: Point, size: float, tall: float, deep: float, paint) -> Part:
+    """Hand along +X, palm down: palm, index finger, the other three as one, and a thumb. It starts on a six-sided wrist
+    of half height `tall` and half depth `deep`; `size` is wrist to fingertips. For a simpler one, see `mitten`."""
+    x, y, z = wrist
+    s = size
+    ring = lambda dx, up, wide, dy, dz: [(x + dx * s, y + dy * s - wide * math.cos(a), z + dz * s + up * math.sin(a))
+                                         for a in (math.pi / 2 - i * math.pi / 3 for i in range(6))]
+    rings = [ring(0, tall, deep, 0, 0), ring(.20, .085 * s, .150 * s, -.01, 0), ring(.46, .070 * s, .195 * s, -.005, -.005)]
+    part.loft(rings, paint, cap_end=paint)
+    # Fingers: boxes from the knuckles, (along, middle in depth, half depth, middle height, half height).
+    def finger(rows):
+        part.loft([[(x + dx * s, y + (cy + a * w) * s, z + (cz + b * h) * s) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+                   for dx, cy, w, cz, h in rows], paint, cap_end=paint)
+    finger([(.42, .068, .122, -.005, .055), (.72, .070, .112, -.030, .050), (.98, .055, .075, -.085, .030)])
+    finger([(.42, -.130, .062, -.005, .055), (.72, -.150, .056, -.015, .048), (.97, -.155, .036, -.050, .028)])
+    thumb = [(.10, -.10, -.03, .085), (.30, -.27, -.09, .070), (.52, -.36, -.15, .038)]
+    return part.loft([[(x + (cx + a * w * .7) * s, y + (cy + a * w * .7) * s, z + (cz + b * w * .8) * s)
+                       for a, b in ((-1, 0), (0, -1), (1, 0), (0, 1))] for cx, cy, cz, w in thumb], paint, cap_end=paint)
+
+
 def pump(part: Part, x: float, paint) -> Part:
     """High-heeled shoe, heel .16 high."""
     prof = [(-.265, .000, .020, .022), (-.225, .000, .050, .048), (-.150, .000, .078, .062), (-.080, .020, .075, .058),
@@ -311,15 +331,17 @@ def sheet(part: Part, rings, outside, lining, edge=None, border: float = .12) ->
     return part.loft([r[-2:] for r in back], edge, closed=False)
 
 
-def ear(part: Part, at: Point, height: float, light, shade, point: float = 0.0, deep=None) -> Part:
+def ear(part: Part, at: Point, height: float, light, shade, point: float = 0.0, deep=None, small: bool = False) -> Part:
     """Right ear: lobe, a rim that is thicker at the lobe and folds over at the top, the ridge inside it, a sunk bowl
     and the flap in front of it. `at` is where its middle meets the head; point > 0 makes it pointed; `deep` is the
-    colour of the bowl (default: shade)."""
+    colour of the bowl (default: shade). `small` leaves out the points that do not show on a head under a sixth of the height."""
     #           back, up, out, as shares of the height; lobe first, then up the back and down the front
     outline = [(-.02, -.50, .04), (.14, -.46, .10), (.25, -.27, .17), (.41, .10, .29), (.45 + point * .5, .33 + point, .33),
                (.27, .49 + point * .4, .29), (.02, .44, .13), (-.09, .16, .04), (-.08, -.20, .03)]
     fold = [(.05, -.26, .07), (.11, -.27, .09), (.18, -.17, .13), (.29, .12, .22), (.31 + point * .3, .28 + point * .7, .25),
             (.20, .37 + point * .3, .22), (.05, .31, .13), (.00, .12, .06), (.00, -.10, .05)]
+    if small:
+        outline, fold = ([ring[i] for i in (0, 1, 3, 4, 5, 6, 8)] for ring in (outline, fold))
     x, y, z = at
     place = lambda b, u, o: (x + o * height, y + b * height, z + u * height)
     root = [place(b * .7, u * .75, -.12) for b, u, _ in outline]
@@ -343,15 +365,18 @@ def ear(part: Part, at: Point, height: float, light, shade, point: float = 0.0, 
     return part
 
 
-def nose(part: Part, face: Face, cx: float, cy: float, size: float, light, shade) -> Part:
-    """Small wedge that gives the profile a nose. (cx, cy) is its tip in the drawing; size is its length there."""
-    depth = lambda px, py: face.depth(px, py) - .003 * abs(face.rows[0][3])
+def nose(part: Part, face: Face, cx: float, cy: float, size: float, light, shade, sink: float | None = None) -> Part:
+    """Small wedge that gives the profile a nose. (cx, cy) is its tip in the drawing; size is its length there.
+    `sink` is how deep its base goes under the skin: raise it if a gap shows behind the nose from the side."""
+    sink = .003 * abs(face.rows[0][3]) if sink is None else sink
+    depth = lambda px, py: face.depth(px, py) - sink
     unit = abs(face.to_space(cx + size, cy, 0)[0] - face.to_space(cx, cy, 0)[0])
+    deep = abs(face.to_space(cx, cy, 1)[1] - face.to_space(cx, cy, 0)[1])   # depth may be in pixels too
     top, left, right, low = ((cx, cy - size), (cx - size * .34, cy + size * .12), (cx + size * .34, cy + size * .12),
                              (cx, cy + size * .28))
     base = len(part.verts)
     part.verts += [face.to_space(*q, depth(*q)) for q in (top, left, right, low)]
-    part.verts.append(face.to_space(cx, cy, face.depth(cx, cy) + unit * .6))
+    part.verts.append(face.to_space(cx, cy, face.depth(cx, cy) + unit * .6 / deep))
     for a, b, paint in ((0, 1, light), (1, 3, shade), (3, 2, shade), (2, 0, light)):
         part.face((base + a, base + b, base + 4), paint)
     return part

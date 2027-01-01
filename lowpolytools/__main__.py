@@ -2,7 +2,7 @@
 
   list                                   characters in the package
   review NAME --reference IMAGE          render next to the reference and open a review (needs bpy)
-  look NAME --view front,face            quick renders while modelling: any view, pose or clip moment, --wires, --reference
+  look NAME --view front,face            quick renders while modelling: any view, pose or clip moment, --wires, --reference, --overlay
   trim NAME                              drop faces that are never seen in any clip or test pose
   springs NAME                           hair, cloth and soft parts: settings and how far they swing
   status NAME                            what still stops delivery
@@ -64,6 +64,7 @@ def main(argv=None) -> int:
     q.add_argument("--pose", default="", help="a clip, clip@0.3 for a moment of it, a test pose, or one of the character's POSES")
     q.add_argument("--reference", type=Path, action="append", default=[], help="put the matching crop beside each view")
     q.add_argument("--wires", action="store_true")
+    q.add_argument("--overlay", action="store_true", help="draw the model's outline over the reference")
     q.add_argument("--zoom", type=float, default=1)
     q.add_argument("--height", type=int, default=900)
     q.add_argument("--out", type=Path, default=Path("look.png"))
@@ -105,7 +106,7 @@ def main(argv=None) -> int:
 
     if a.cmd == "look":
         from .review import look
-        print(look(load(a.name), a.view.split(","), a.pose, a.reference, a.wires, a.zoom, a.height, a.out))
+        print(look(load(a.name), a.view.split(","), a.pose, a.reference, a.wires, a.zoom, a.height, a.out, a.overlay))
         return 0
 
     character, folder = load(a.name), a.dir / a.name
