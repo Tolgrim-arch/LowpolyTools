@@ -26,7 +26,7 @@ C = {k: v + (255,) for k, v in C.items()}
 FACE = BODY.face()
 DRAWING = FaceDrawing.anime(centre=(0, 118), spacing=38, width=24, height=27, mouth=(0, 150), iris=(112, 150, 132, 255),
                             pupil_colour=(50, 74, 70, 255), ink=(84, 50, 56, 255))
-SKELETON = BODY.skeleton(head_radius=62)
+SKELETON = BODY.skeleton(head_radius=78)
 SKELETON.add("bob_r", "head", BODY.to_space(40, 100, -14), BODY.to_space(46, 170, -18), "hair", mirror=True)
 
 
@@ -64,6 +64,6 @@ def build():
     side = Part("HAIR_SIDE_R", skin="bob_r")
     for i, (angle, low) in enumerate(((72, 156), (95, 153), (118, 148), (140, 156), (163, 152))):   # from the temple to the nape
         s, c = math.sin(math.radians(angle)), math.cos(math.radians(angle))
-        lock(side, (s * 42, 84, c * 46), (s * 54, low, c * 58), 9 + 7 * abs(c), 9 + 7 * s, "hair_mid" if i % 2 else "hair")
+        lock(side, (s * 42, 84, c * 46), (s * 49, low, c * 58), 9 + 7 * abs(c), 9 + 7 * s, "hair_mid" if i % 2 else "hair")
     parts += kit.pair(side)
     return parts, {"body": atlas} | faces

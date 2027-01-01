@@ -37,13 +37,38 @@ def jaw(top, tip, sharp: float = .7, steps: int = 4) -> list[tuple]:
     return rows
 
 
+def _relief(rows, brow: float, eyes: float, mouth: float, chin: float) -> list[tuple]:
+    """Rows with the front pushed in or out at each feature, as a share of the depth of the face. Adds the rows that are missing."""
+    tip, deep = rows[-1][0], max(r[3] for r in rows)
+    marks = [(brow - (tip - brow) * .35, 0), (brow, .045), (eyes, -.055), (mouth - (mouth - eyes) * .3, .0), (mouth, .055),
+             ((mouth + chin) / 2, -.035), (chin, .055), (tip, .0)]
+    def between(points, y):
+        for a, b in zip(points, points[1:]):
+            if a[0] <= y <= b[0]:
+                t = (y - a[0]) / ((b[0] - a[0]) or 1)
+                return [p + (q - p) * t for p, q in zip(a, b)]
+    rows, near = [tuple(r) for r in rows], .035 * (tip - rows[0][0])
+    for y, _ in (marks[1], marks[2], marks[4], marks[5], marks[6]):
+        close = [i for i, r in enumerate(rows[:-1]) if abs(r[0] - y) < near]
+        if close:       # slide a row that is almost there, along the outline
+            i = min(close, key=lambda i: abs(rows[i][0] - y))
+            rows[i] = tuple(between(rows, y))
+        else:
+            rows = sorted([*rows, tuple(between(rows, y))])
+    return [(y, half, mid, front + deep * (between(marks, y) or (0, 0))[1], back) for y, half, mid, front, back in rows]
+
+
 class Face:
     """Head made of rings: (row, half width, centre x, front depth, back depth), in drawing coordinates.
     `square` is how flat the front of the face is; `chin` is the same at the tip of the jaw, where 2 is round and less
-    is a wedge. A flat chin looks narrow from the front and wide from three quarters."""
+    is a wedge. A flat chin looks narrow from the front and wide from three quarters.
+    `features` are the rows of brow, eyes, mouth and chin in the drawing. With them the face gets relief from the side (brow,
+    eye hollow, lips, dent and chin) where rows of equal depth would make a wall; the front view does not change."""
 
     def __init__(self, rows, to_space: Callable, from_space: Callable, sides: int = 14, square: float = 2.6,
-                 chin: float = 1.5):
+                 chin: float = 1.5, features: Sequence[float] | None = None):
+        if features:
+            rows = _relief(sorted(rows), *features)
         self.rows, self.to_space, self.from_space = sorted(rows), to_space, from_space
         self.sides, self.square, self.chin = sides, square, chin
 
@@ -69,6 +94,11 @@ class Face:
                 k = self.bend(cy, half)
                 return middle + front * (1 - u ** k) ** (1 / k)
         return 0.0
+
+    def over(self, cx: float, cy: float, lift: float = 1.5) -> Point:
+        """Point just in front of the skin at (cx, cy). Locks that frame the face go through these: placed by eye from the
+        front, they end up so far forward that they hide it from the side."""
+        return self.to_space(cx, cy, self.depth(cx, cy) + lift)
 
     def _ring(self, row) -> list[tuple[float, float]]:
         """(x, depth) of the points of one ring, in drawing coordinates."""
@@ -103,7 +133,7 @@ class Face:
                 for axis, limit, side in ((0, left, 1), (0, right, -1), (1, top, 1), (1, bottom, -1)):
                     quad = _cut(quad, axis, limit, side)
                 quad = [q for k, q in enumerate(quad) if math.dist(q, quad[k - 1]) > 1e-6]
-                if len(quad) > 2 and abs(normal([self.to_space(*q) for q in quad])[2]) < .55:   # not under the jaw
+                if len(quad) > 2 and abs(normal([self.to_space(*q) for q in quad])[2]) < .85:   # not under the jaw
                     facets.append(quad)
         facets = _joined(facets, self.to_space, lift * .3)
         for facet in facets:
@@ -365,18 +395,21 @@ def ear(part: Part, at: Point, height: float, light, shade, point: float = 0.0, 
     return part
 
 
-def nose(part: Part, face: Face, cx: float, cy: float, size: float, light, shade, sink: float | None = None) -> Part:
-    """Small wedge that gives the profile a nose. (cx, cy) is its tip in the drawing; size is its length there.
-    `sink` is how deep its base goes under the skin: raise it if a gap shows behind the nose from the side."""
+def nose(part: Part, face: Face, cx: float, cy: float, size: float, light, shade, out: float = .6, bridge: float = 1.0,
+         sink: float | None = None) -> Part:
+    """Small wedge that gives the profile a nose. (cx, cy) is its tip in the drawing; size is its length there, and `out`
+    how far it stands out, as a share of it. `bridge` makes the ridge start that many lengths higher, near the eyes:
+    with 1 it looks like a loose triangle in profile. `sink` is how deep its base goes under the skin: raise it if a gap
+    shows behind the nose."""
     sink = .003 * abs(face.rows[0][3]) if sink is None else sink
     depth = lambda px, py: face.depth(px, py) - sink
     unit = abs(face.to_space(cx + size, cy, 0)[0] - face.to_space(cx, cy, 0)[0])
     deep = abs(face.to_space(cx, cy, 1)[1] - face.to_space(cx, cy, 0)[1])   # depth may be in pixels too
-    top, left, right, low = ((cx, cy - size), (cx - size * .34, cy + size * .12), (cx + size * .34, cy + size * .12),
+    top, left, right, low = ((cx, cy - size * bridge), (cx - size * .34, cy + size * .12), (cx + size * .34, cy + size * .12),
                              (cx, cy + size * .28))
     base = len(part.verts)
     part.verts += [face.to_space(*q, depth(*q)) for q in (top, left, right, low)]
-    part.verts.append(face.to_space(cx, cy, face.depth(cx, cy) + unit * .6 / deep))
+    part.verts.append(face.to_space(cx, cy, face.depth(cx, cy) + unit * out / deep))
     for a, b, paint in ((0, 1, light), (1, 3, shade), (3, 2, shade), (2, 0, light)):
         part.face((base + a, base + b, base + 4), paint)
     return part
@@ -528,7 +561,7 @@ def claw_foot(part: Part, x: float, size: float, paint, shade, claw, toes: int =
     """Clawed foot on the floor, toes forward. `size` is heel to claw tip; its ankle is about .3 of it wide and .6 high.
     spread > 1 opens the toes and widens the sole."""
     s = size
-    rows = [(.24, .03, .16, .07), (.14, 0, .44, .125), (-.04, 0, .56, .135), (-.22, 0, .36, .17 * spread), (-.42, .01, .19, .21 * spread)]
+    rows = [(.35, .04, .17, .07), (.17, 0, .46, .125), (-.04, 0, .56, .135), (-.22, 0, .36, .17 * spread), (-.42, .01, .19, .21 * spread)]
     rings = [[(x - w * s, y * s, lo * s), (x + w * s, y * s, lo * s), (x + w * .95 * s, y * s, (lo + hi) * .5 * s),
               (x + w * .5 * s, y * s, hi * s), (x - w * .5 * s, y * s, hi * s), (x - w * .95 * s, y * s, (lo + hi) * .5 * s)]
              for y, lo, hi, w in rows]

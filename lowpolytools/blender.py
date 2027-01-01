@@ -182,6 +182,24 @@ def deformed(rig) -> dict[str, list[Vector]]:
     return {o.name: [v.co.copy() for v in o.evaluated_get(graph).data.vertices] for o in rig.children}
 
 
+def leave_out(rig, skeleton, what: str = "") -> None:
+    """Hide parts from the renders: "arms", or the start of part names, separated by commas. Empty shows all again."""
+    names = [w for w in what.split(",") if w]
+    for o in rig.children:
+        bones = {g.name for g in o.vertex_groups}
+        arm = any(b[:-2] in ("lower_arm", "hand", "upper_arm") for b in bones) and not bones & {"hips", "spine"}
+        o.hide_render = "arms" in names and arm or any(o.name.startswith(n) for n in names)
+        old = o.modifiers.get("no arms")
+        if old:
+            o.modifiers.remove(old)
+        if "arms" in names and not arm and "upper_arm_r" in bones:   # one mesh with the trunk: hide that share of it
+            group = o.vertex_groups.get("arms only") or o.vertex_groups.new(name="arms only")
+            limbs = {g.index for g in o.vertex_groups if g.name[:-2] in ("upper_arm", "lower_arm", "hand")}
+            group.add([v.index for v in o.data.vertices if sum(g.weight for g in v.groups if g.group in limbs) > .97], 1, "REPLACE")
+            mask = o.modifiers.new("no arms", "MASK")
+            mask.vertex_group, mask.invert_vertex_group, mask.show_viewport = "arms only", True, False
+
+
 def sample_poses(rig, character, per_clip: int = 5) -> list[dict]:
     """The rest pose, moments of every clip and the test poses, as {part: vertices}."""
     rest_pose(rig)

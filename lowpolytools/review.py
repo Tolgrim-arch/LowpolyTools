@@ -14,7 +14,7 @@ from pathlib import Path
 
 from PIL import Image, ImageChops, ImageDraw
 
-from . import reference, topology
+from . import profile, reference, topology
 from .expressions import EYES, MOODS, MOUTHS
 from .geometry import normal
 from .motion import TEST_POSES, clips_for
@@ -42,6 +42,7 @@ VISUAL = {
     "hair": "Hair is built from blocks and triangular locks with sharp tips, placed as in the reference.",
     "face": "Eyes, brows and mouth have the reference's drawing and attitude, and do not stick out in profile.",
     "body": "Bust, waist, hips and legs have the reference's shape. No plain tubes.",
+    "profile": "In profile.png the figure stands in a soft S: chest forward, small of the back hollow, seat behind, calves behind the knees, ankles thin. Eye, nose, mouth and chin show. Wings and tail grow out of the body. Not a column.",
     "clothes": "Every garment and its details are there. Details are painted, not modelled.",
     "hands_feet": "Hands have at least a thumb, and shoes have the right type and shape.",
     "colours": "Colours match the reference: flat, soft, painted shadows with hard edges.",
@@ -414,13 +415,14 @@ def sheet(images: list[tuple[str, Image.Image]], path: Path, height: int = 900) 
 
 
 def look(character, names: list[str], pose: str, references: list[Path], wires: bool, zoom: float, height: int, out: Path,
-         overlay: bool = False) -> Path:
+         without: str = "", overlay: bool = False) -> Path:
     """Quick renders of the character as built, for the many small rounds before a review."""
     import tempfile
     from . import blender
     parts, atlases = character.build()
     with tempfile.TemporaryDirectory() as work:
         rig = blender.load(character, parts, atlases, Path(work))
+        blender.leave_out(rig, character.SKELETON, without)
         poses = {**clips_for(character), **TEST_POSES, **getattr(character, "POSES", {})}
         rows = {r[0]: (*r, 0, None)[:4] for r in character.REFERENCE_VIEWS}
         images = []
@@ -490,6 +492,12 @@ def review(character, folder: Path, references: list[Path], brief: str = "") -> 
     sheets.append(sheet([(v, shots[v]) for v in rest], folder / "other_views.png"))
 
     sheets.append(sheet([(v, shot(v, (640, 640))) for v in blender.VIEWS if v.startswith("head")], folder / "head.png", 640))
+    tiles = [("side", shots["side"])]
+    for label, hidden in (("side without arms", "arms"), ("body: without arms, coat or hair", "arms,COAT,LAPEL,CAPE,HAIR,WING")):
+        blender.leave_out(rig, character.SKELETON, hidden)
+        tiles.append((label, shot("side", (640, 900))))
+    blender.leave_out(rig, character.SKELETON)
+    sheets.append(sheet([*tiles, ("head_side", shot("head_side", (900, 900)))], folder / "profile.png"))
     rows = []
     looks = [(f"{mood}: {e} + {m}", e, m) for mood, (e, m) in MOODS.items()]
     looks += [(f"mouth {m}", character.DRAWING.default[0], m) for m in MOUTHS if m not in {m for _, m in MOODS.values()}]
@@ -553,6 +561,8 @@ def review(character, folder: Path, references: list[Path], brief: str = "") -> 
     checks["drawing_on_the_skin"] = measure_drawing(character, parts, atlases)
     checks["one_pixel_size"] = measure_pixels(character, parts, atlases)
     checks["nothing_floats"] = measure_floating(character, parts)
+    checks["body_profile"] = profile.measure(character, parts)
+    checks["face_profile"] = profile.measure_face(parts)
     checks["secondary_motion"] = measure_springs(character)
     checks["no_clashes"] = measure_clashes(character, rig, parts)
     count, wasted = sum(p.triangles() for p in parts), topology.waste(character, parts, blender.sample_poses(rig, character))

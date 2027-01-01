@@ -186,7 +186,8 @@ class Body:
             faces += _band(last, ring)
             last = ring
         last = [f"l{i}" for i in range(6)]
-        for r, row in enumerate(LEG):
+        # Inside a shoe the ankle goes on: pointing the toes would open a gap above it.
+        for r, row in enumerate(LEG if feet else [*LEG, (722, 15, 34, 437, 464)]):
             ring = [f"L{r}{i}" for i in range(6)]
             spots.update(zip(ring, _leg_ring(*row)))
             faces += _band(last, ring)
@@ -304,8 +305,9 @@ class Body:
         k = self.unit * self.head
         return p[0] / k, HEAD_AXIS[0] - (p[2] - self.at(0, *HEAD_AXIS)[2]) / k
 
-    def face(self, cheeks=CHEEKS, chin=CHIN, sharp: float = .8, sides: int = 12) -> kit.Face:
-        return kit.Face([*SKULL, *kit.jaw(cheeks, chin, sharp, 3)], self.to_space, self.from_space, sides=sides, square=2.5)
+    def face(self, cheeks=CHEEKS, chin=CHIN, sharp: float = .8, sides: int = 12, relief: bool = True) -> kit.Face:
+        return kit.Face([*SKULL, *kit.jaw(cheeks, chin, sharp, 3)], self.to_space, self.from_space, sides=sides, square=2.5,
+                        features=(103, 119, 150, 159) if relief else None)
 
     def ears(self, light: Painter, shade: Painter, point: float = 0.0) -> list[Part]:
         return kit.pair(kit.ear(Part("EAR_R", skin="head"), self.to_space(43, 119, 0), 27 * self.unit * self.head, light, shade, point, small=True))
@@ -317,7 +319,7 @@ class Body:
         l, t, r, b = box
         front = atlas.region((l, t, (l + r) // 2, b), (-55, 45, 55, 170), colours["skin"])
         side = atlas.region(((l + r) // 2, t, r, b), (-60, 45, 60, 170), colours["skin"])   # from back to front
-        side.poly([(-60, 126), (-6, 128), (6, 136), (36, 159), (60, 164), (60, 170), (-60, 170)], colours["skin_mid"])   # under the jaw
+        side.poly([(-60, 126), (-6, 128), (6, 136), (30, 158), (44, 168), (60, 170), (-60, 170)], colours["skin_mid"])   # under the jaw
         def paint(pts, n):
             if abs(n[2]) > .8:
                 return (shade if n[2] < 0 else light)(pts, n)
@@ -329,7 +331,7 @@ class Body:
             middle = self.to_space(0, 0, 0)[1]
             return [side.uv((middle - p[1]) / (self.unit * self.head), y) for p, (_, y) in zip(pts, spots)]
         head = face.mesh(paint, shade, light)
-        kit.nose(head, face, 0, 137, 13, light, shade, sink=2)
+        kit.nose(head, face, 0, 137, 13, light, shade, sink=2, bridge=1.9)
         planes = [face.plane(name, home[key], .8 * self.unit) for name, key in (("EYES", "eyes"), ("MOUTH", "mouth"))]
         return [head, *planes, *(self.ears(light, shade, point) if ears else [])]
 
@@ -340,7 +342,7 @@ class Body:
 
         limits: functions of (x, y, s), in the drawing's pixels and x >= 0, that are positive where there is cloth,
         such as `lambda x, y, s: 330 - y` for a shirt that ends at the belly."""
-        source = self.mesh(lambda pts, n: [(0, 0)] * len(pts), hands=False, feet=False)[0]
+        source = self.mesh(lambda pts, n: [(0, 0)] * len(pts), hands=False)[0]
         places = _drawing(self)
         return _shell(Part(name, skin=self.skin), source, [places[tuple(round(c, 6) for c in v)] for v in source.verts], limits, gap, paint, hem)
 
