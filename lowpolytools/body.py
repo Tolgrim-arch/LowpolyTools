@@ -310,7 +310,7 @@ class Body:
                         features=(103, 119, 150, 159) if relief else None)
 
     def ears(self, light: Painter, shade: Painter, point: float = 0.0) -> list[Part]:
-        return kit.pair(kit.ear(Part("EAR_R", skin="head"), self.to_space(43, 119, 0), 27 * self.unit * self.head, light, shade, point, small=True))
+        return kit.pair(kit.ear(Part("EAR_R", skin="head"), self.to_space(43, 119, 0), 27 * self.unit * self.head, light, shade, point, small=True, lean=.45))
 
     def head_parts(self, face: kit.Face, atlas: Atlas, home: dict, colours: dict, box=(0, 620, 600, 920), point: float = 0.0,
                    ears: bool = True) -> list[Part]:

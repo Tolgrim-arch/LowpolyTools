@@ -2,11 +2,11 @@
 
 LowpolyTools es una herramienta de línea de comandos y un plugin con SKILLS para que agentes de IA (Claude Code, Gemini CLI, Codex y otros) creen personajes low-poly de estilo anime. Los personajes salen listos para usarse en videos de YouTube, Instagram y TikTok: con esqueleto, animaciones, expresiones y boca que se mueve al hablar.
 
-![Los tres personajes de ejemplo saludando: sushi_ben, kai y ember](docs/images/personajes.png)
+![Tres de los personajes de ejemplo saludando: sushi_ben, kai y ember](docs/images/personajes.png)
 
 *Los tres saludan con la misma animación. De izquierda a derecha: `sushi_ben`, recreado desde una imagen; `kai`, diseñado solo con palabras; y `ember`, recreado en pixel art desde dos imágenes.*
 
-**Versión actual: 0.7.1.** [Qué sabe hacer](#qué-sabe-hacer) · [Instalación](#instalación) · [Uso](#uso) · [Evolución](#evolución) · [Qué falta por probar](#qué-falta-por-probar)
+**Versión actual: 0.8.0.** [Qué sabe hacer](#qué-sabe-hacer) · [Instalación](#instalación) · [Uso](#uso) · [Evolución](#evolución) · [Qué falta por probar](#qué-falta-por-probar)
 
 ## Cómo funciona
 
@@ -19,6 +19,7 @@ LowpolyTools es una herramienta de línea de comandos y un plugin con SKILLS par
 
 ### Modelar
 
+- Un cuerpo femenino base, `base_female`: una sola malla con esqueleto y pesos, que se reproporciona con unos pocos números (altura, cabeza, piernas, hombros, busto, cintura, caderas). La ropa se corta del propio cuerpo y se dobla igual que él.
 - Piezas reutilizables para cabeza, mandíbula, orejas, nariz, cuello, manos, zapatos, mechones de cabello, ropa por capas, alas, colas, cuernos, garras y accesorios.
 - Humanoides siempre en T-Pose, con un esqueleto común adaptado a las proporciones de cada personaje.
 - Postura y profundidad naturales de lado, aunque la referencia solo muestre el frente.
@@ -29,6 +30,8 @@ LowpolyTools es una herramienta de línea de comandos y un plugin con SKILLS par
 | `sushi_ben` | 2891 | 36 |
 | `kai` | 1678 | 20 |
 | `ember` | 2978 | 32 |
+| `base_female` (cuerpo base) | 1032 | 23 |
+| `lia` (ejemplo hecho con el cuerpo base) | 1492 | 25 |
 
 ![Vistas de ember](examples/ember/review/other_views.png)
 
@@ -122,7 +125,7 @@ El mismo personaje en el primer intento y ahora:
 
 ![sushi_ben en el primer intento, a la izquierda, y en la versión actual, a la derecha](docs/images/antes_despues.png)
 
-| | Primer intento | 0.7.1 |
+| | Primer intento | 0.8.0 |
 |---|---|---|
 | Construcción | Primitivas unidas | Formas trazadas sobre la referencia |
 | Esqueleto y animaciones | Ninguno | Esqueleto humanoide y 12 animaciones |
@@ -130,7 +133,7 @@ El mismo personaje en el primer intento y ahora:
 | Habla y video | No | Sí |
 | Movimiento secundario | No | Sí |
 | Control de calidad | No | Obligatorio para entregar |
-| Personajes | 1 | 3 |
+| Personajes | 1 | 5, uno de ellos el cuerpo base |
 
 | Versión | Qué aportó |
 |---|---|
@@ -143,14 +146,16 @@ El mismo personaje en el primer intento y ahora:
 | 0.6 | Pixel art en texturas y cara, varias imágenes de referencia, alas, colas, cuernos y garras, `look`, y ojos y boca que siguen la forma de la cabeza. `ember` fue la prueba. |
 | 0.7 | Perfil: postura en S, profundidad creíble de piernas y torso, y rostro visible de lado, todo medido en la revisión. |
 | 0.7.1 | Cara con relieve de perfil (frente, nariz, labios y mentón), y cintura, muslos y postura tomados de una lámina de anatomía. |
+| 0.8 | Cuerpo femenino base reutilizable y ropa cortada de él; `lia` es el ejemplo. `look` superpone el contorno del modelo a la referencia y muestra cualquier expresión. |
 
 Cada personaje sirve para encontrar fallos de la herramienta. Todos quedan anotados, con su causa y su solución, en el [registro de fricciones](docs/friction.md) (en inglés).
 
 ## Qué falta por probar
 
 - **Instalar el plugin desde GitHub** en Claude Code, Gemini CLI y Codex. Solo se ha probado desde una carpeta local.
-- **Que Gemini o Codex creen un personaje por su cuenta.** Los tres ejemplos los hizo Claude.
-- **Pruebas automáticas en GitHub.** Hay 32 pruebas, pero se ejecutan a mano con `python -m unittest discover tests`.
+- **Que Gemini o Codex creen un personaje por su cuenta.** Todos los ejemplos los hizo Claude.
+- **Pruebas automáticas en GitHub.** Hay 38 pruebas, pero se ejecutan a mano con `python -m unittest discover tests`.
+- **La cabeza de `base_female` y `lia` es provisional.** Se sustituirá por la cabeza base nueva, y solo entonces se publicarán sus archivos en `examples/`.
 - **Diferencias conocidas de `ember`** con su referencia: los cuernos más verticales y las alas no tienen el borde dentado.
 
 ## Contenido del repositorio

@@ -15,7 +15,7 @@ from pathlib import Path
 from PIL import Image, ImageChops, ImageDraw
 
 from . import profile, reference, topology
-from .expressions import EYES, MOODS, MOUTHS
+from .expressions import EYES, MOODS, MOUTHS, offset
 from .geometry import normal
 from .motion import TEST_POSES, clips_for
 
@@ -217,9 +217,31 @@ def measure_clashes(character, rig, parts) -> dict:
     return {"pass": not worst, "detail": "; ".join(worst[:3]) or "arms clear each other and the head, and legs and hair clear the clothes, in every clip"}
 
 
+FRONT = .5   # how much a facet has to look ahead for a drawing on it to read from the front
+TURNED = .12
+
+
+def off_the_front(part, image, default: str) -> dict[str, float]:
+    """Share of each mouth painted where the face already turns away: it runs over the edge of the jaw."""
+    (w, h), out = image.size, {}
+    front = [i for i, f in enumerate(part.faces) if -normal([part.verts[v] for v in f])[1] > FRONT]
+    paint = image.getchannel("A").point(lambda a: 255 * (a > 127))
+    for name in MOUTHS:
+        dx, dy = offset(part.name, name, default)
+        whole, good = Image.new("L", (w, h)), Image.new("L", (w, h))
+        for i, uvs in enumerate(part.uvs):
+            spots = [((u + dx) * w, (1 - v + dy) * h) for u, v in uvs]
+            for mask in (whole, good) if i in front else (whole,):
+                ImageDraw.Draw(mask).polygon(spots, fill=255)
+        all_of_it, kept = (ImageChops.multiply(paint, m).histogram()[255] for m in (whole, good))
+        out[name] = 1 - kept / max(all_of_it, 1)
+    return out
+
+
 def measure_drawing(character, parts, atlases) -> dict:
     """Share of the painted eyes and mouth that the skin covers, because their plane cuts through the head, and how far
-    in front of the skin the paint floats: too far, and it hangs beyond the cheek when the head turns."""
+    in front of the skin the paint floats: too far, and it hangs beyond the cheek when the head turns. Also how much of
+    any expression is cut off by the jaw."""
     from mathutils import Vector
     from mathutils.bvhtree import BVHTree
     head = next(p for p in parts if p.name == "HEAD")
@@ -244,8 +266,12 @@ def measure_drawing(character, parts, atlases) -> dict:
                     seen, hidden = seen + 1, hidden + (hit is not None and hit.y < y)
                     gaps.append(tree.find_nearest(Vector((x, y, z)))[3])
         lost[part.name], floats[part.name] = hidden / (seen or 1), sorted(gaps)[int(.98 * len(gaps))] / wide if gaps else 0
-    return {"pass": max(lost.values()) < .01 and max(floats.values()) < FLOAT_LIMIT, "detail": ", ".join(
-        f"{n} {v:.1%} under the skin and up to {floats[n]:.1%} of the face's width in front of it" for n, v in lost.items())}
+    mouth = next((p for p in parts if p.name == "MOUTH"), None)
+    over = off_the_front(mouth, atlases[mouth.texture].image, character.DRAWING.default[1]) if mouth else {"": 0}
+    worst = max(over, key=over.get)
+    return {"pass": max(lost.values()) < .01 and max(floats.values()) < FLOAT_LIMIT and over[worst] < TURNED, "detail": ", ".join(
+        f"{n} {v:.1%} under the skin and up to {floats[n]:.1%} of the face's width in front of it" for n, v in lost.items()) +
+        f"; {over[worst]:.0%} of the mouth {worst} over the edge of the jaw (at most {TURNED:.0%}: lower mouth_size or raise the mouth)"}
 
 
 def measure_pixels(character, parts, atlases) -> dict:
@@ -415,7 +441,7 @@ def sheet(images: list[tuple[str, Image.Image]], path: Path, height: int = 900) 
 
 
 def look(character, names: list[str], pose: str, references: list[Path], wires: bool, zoom: float, height: int, out: Path,
-         without: str = "", overlay: bool = False) -> Path:
+         without: str = "", overlay: bool = False, face: str = "") -> Path:
     """Quick renders of the character as built, for the many small rounds before a review."""
     import tempfile
     from . import blender
@@ -423,6 +449,8 @@ def look(character, names: list[str], pose: str, references: list[Path], wires: 
     with tempfile.TemporaryDirectory() as work:
         rig = blender.load(character, parts, atlases, Path(work))
         blender.leave_out(rig, character.SKELETON, without)
+        if face:
+            blender.set_expression(character.NAME, character.DRAWING.default, *(MOODS.get(face) or face.split(",")))
         poses = {**clips_for(character), **TEST_POSES, **getattr(character, "POSES", {})}
         rows = {r[0]: (*r, 0, None)[:4] for r in character.REFERENCE_VIEWS}
         images = []

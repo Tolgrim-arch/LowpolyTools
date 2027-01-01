@@ -4,6 +4,15 @@ What went wrong while making characters, and what changed in LowpolyTools so tha
 
 | Friction | Cause | Change in the tool |
 |---|---|---|
+| Every female character started from zero: body, skeleton, weights and clothes traced again | The kit had loose pieces, not a body | `body.Body`: one surface with its skeleton and weights, re-proportioned with a few numbers. `base_female.py` is it alone and `lia.py` a character made from it |
+| Skin and underwear came through trousers in a squat | The cloth's weights were worked out at its own place, a little off the skin's | `Body.garment` cuts cloth from the body and `rig.Worn` gives it the exact weights of the skin below; `mesh(under=...)` leaves out covered skin |
+| An open mouth ran over the edge of a narrow jaw and no check said so | `drawing_on_the_skin` only looked at the default expression, and mouths had one size | `anime(mouth_size=)`; the same check now measures every mouth |
+| Comparing proportions with a picture by eye, side by side, took many rounds | Two pictures never have exactly the same place and scale | `look --overlay` draws the model's outline over the reference |
+| Seeing one expression from three quarters needed a whole review | `look` only showed the default face | `look --face furious`, or `--face angry,shout` |
+| The lobe of the ear hung in the air beside a narrow jaw | The ear was vertical and the head narrows towards the chin | `kit.ear(lean=)`, and `small=` for heads with few pixels |
+| The nose vanished on a head measured in pixels | `kit.nose` took depth for metres | It asks the face for its scale |
+| Arms could not be hidden on a body made of one mesh | `--without arms` hid whole parts | It hides what the arm bones move |
+| The review crashed when `trim` left a part empty | Parts without faces were kept | `topology.model` drops them |
 | The corrected profile still had a wall for a face, a loose triangle for a nose, a box for a waist and thin thighs, and the new checks passed it | `face_profile` only asked whether hair hid the face, and `body_profile` accepted thighs less deep than wide | `Face(features=...)` and `nose(bridge=...)`; depths and posture taken from an anatomy sheet with a side view; the same two checks now ask for relief and deeper thighs |
 | The mouth lost its middle when the lips came forward | `Face.plane` left out steep facets, as if they were under the jaw | Limit at .85 |
 | Seen from the side, ember was a straight column with a helmet of hair and planks for wings (reported by the user) | Everything was traced from front pictures, and the review only measured the front | `profile.py`: `Skeleton.stand` bends the figure, `leg_depths` and `trunk_depths` give depth; `body_profile` and `face_profile` checks, `profile.png` sheet, a visual point of its own, and a skill section |

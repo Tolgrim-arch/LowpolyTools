@@ -24,7 +24,7 @@ C = dict(skin=(244, 214, 194), skin_mid=(224, 180, 162), cloth=(150, 158, 178), 
 C = {k: v + (255,) for k, v in C.items()}
 
 FACE = BODY.face()
-DRAWING = FaceDrawing.anime(centre=(0, 117), spacing=37, width=23, height=25, mouth=(0, 150), iris=(126, 138, 168, 255),
+DRAWING = FaceDrawing.anime(centre=(0, 117), spacing=37, width=23, height=25, mouth=(0, 146), mouth_size=.7, iris=(126, 138, 168, 255),
                             pupil_colour=(58, 60, 88, 255), ink=(62, 52, 64, 255))
 SKELETON = BODY.skeleton()
 

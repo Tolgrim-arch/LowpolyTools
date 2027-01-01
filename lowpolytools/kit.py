@@ -361,10 +361,11 @@ def sheet(part: Part, rings, outside, lining, edge=None, border: float = .12) ->
     return part.loft([r[-2:] for r in back], edge, closed=False)
 
 
-def ear(part: Part, at: Point, height: float, light, shade, point: float = 0.0, deep=None, small: bool = False) -> Part:
+def ear(part: Part, at: Point, height: float, light, shade, point: float = 0.0, deep=None, small: bool = False, lean: float = 0.0) -> Part:
     """Right ear: lobe, a rim that is thicker at the lobe and folds over at the top, the ridge inside it, a sunk bowl
     and the flap in front of it. `at` is where its middle meets the head; point > 0 makes it pointed; `deep` is the
-    colour of the bowl (default: shade). `small` leaves out the points that do not show on a head under a sixth of the height."""
+    colour of the bowl (default: shade). `small` leaves out the points that do not show on a head under a sixth of the height;
+    `lean` tucks the lobe in, so that it follows a narrow jaw instead of hanging beside it."""
     #           back, up, out, as shares of the height; lobe first, then up the back and down the front
     outline = [(-.02, -.50, .04), (.14, -.46, .10), (.25, -.27, .17), (.41, .10, .29), (.45 + point * .5, .33 + point, .33),
                (.27, .49 + point * .4, .29), (.02, .44, .13), (-.09, .16, .04), (-.08, -.20, .03)]
@@ -373,7 +374,7 @@ def ear(part: Part, at: Point, height: float, light, shade, point: float = 0.0, 
     if small:
         outline, fold = ([ring[i] for i in (0, 1, 3, 4, 5, 6, 8)] for ring in (outline, fold))
     x, y, z = at
-    place = lambda b, u, o: (x + o * height, y + b * height, z + u * height)
+    place = lambda b, u, o: (x + (o + min(u, 0) * lean) * height, y + b * height, z + u * height)
     root = [place(b * .7, u * .75, -.12) for b, u, _ in outline]
     rim, edge = [place(*q) for q in outline], [place(*q) for q in fold]
     part.loft([root, rim, edge], light)
@@ -390,7 +391,7 @@ def ear(part: Part, at: Point, height: float, light, shade, point: float = 0.0, 
     # A larger copy behind, in the shade tone, reads as the drawn line that parts the ear from the head.
     mid = [sum(q[i] for q in outline) / len(outline) for i in range(2)]
     base = len(part.verts)
-    part.verts += [place(mid[0] + (b - mid[0]) * 1.13, mid[1] + (u - mid[1]) * 1.09, o * .55) for b, u, o in outline]
+    part.verts += [place(mid[0] + (b - mid[0]) * 1.13, mid[1] + (u - mid[1]) * (.97 if small and u < 0 else 1.09), o * .55) for b, u, o in outline]
     part.face(range(base, base + len(outline)), shade)
     return part
 

@@ -12,6 +12,7 @@ from PIL import Image, ImageDraw
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from lowpolytools import expressions, kit, speech
+from lowpolytools.body import Body
 from lowpolytools.__main__ import expression_table, load, names
 from lowpolytools.geometry import Part, mirrored_skin, normal
 from lowpolytools.motion import CLIPS, clips_for
@@ -21,7 +22,7 @@ from lowpolytools.rig import Skeleton, Soft, Spring
 from lowpolytools import profile
 from lowpolytools.profile import leg_depths, trunk_depths
 from lowpolytools.topology import folds, model, spare_points
-from lowpolytools.review import CHIN_LIMIT, VISUAL, blockers, fingerprint, measure, measure_pixels
+from lowpolytools.review import CHIN_LIMIT, VISUAL, blockers, fingerprint, measure, measure_pixels, off_the_front, TURNED
 
 
 class Geometry(unittest.TestCase):
@@ -321,6 +322,57 @@ class Profile(unittest.TestCase):
         self.assertEqual(len({fixed[b] for b in bones if b.startswith("wing")}), 1)
         self.assertEqual(fixed["hair_r"], fixed["head"])
         self.assertEqual(fixed["hand_r"], fixed["upper_arm_l"])
+
+
+class SharedBody(unittest.TestCase):
+    """The body that new characters start from."""
+    PAINT = staticmethod(lambda pts, n: [(0, 0)] * len(pts))
+    SHIRT = [lambda x, y, s: 346 - y, lambda x, y, s: y - 183, lambda x, y, s: 222 - x]
+
+    def test_it_has_the_height_asked_for_and_two_equal_sides(self):
+        for body in (Body(), Body(height=1.3, head=1.5, legs=.7, torso=.9, hips=.8, bust=0, limbs=1.3)):
+            points = [v for p in body.mesh(self.PAINT) + [body.face().mesh(self.PAINT, None, self.PAINT)] for v in p.verts]
+            self.assertAlmostEqual(max(p[2] for p in points) - min(p[2] for p in points), body.height, 2)
+            spots = {tuple(round(c, 5) + 0 for c in p) for p in points}
+            self.assertEqual(spots, {(round(-x, 5) + 0, y, z) for x, y, z in spots})
+
+    def test_joints_follow_the_proportions(self):
+        short, long = Body(legs=.7), Body(legs=1.2)
+        share = lambda b: b.skeleton().bones["upper_leg_r"].head[2] / b.height
+        self.assertLess(share(short), share(long))
+        for body in (short, long):   # the knee stays on the ring of the knee
+            knee = body.skeleton().bones["lower_leg_r"].head
+            near = min(body.mesh(self.PAINT)[0].verts, key=lambda v: math.dist(v, knee))
+            self.assertLess(math.dist(near, knee), .05 * body.height)
+
+    def test_only_neck_wrists_and_ankles_are_open(self):
+        part = Body().mesh(self.PAINT)[0]
+        edges = {(f[i - 1], f[i]) for f in part.faces for i in range(len(f))}
+        border = {i for a, b in edges if (b, a) not in edges for i in (a, b)}
+        self.assertEqual(len(border), 4 * 6 + len([i for i in border if abs(part.verts[i][0]) < .06 and part.verts[i][2] > 1]))
+
+    def test_a_garment_bends_like_the_skin_under_it_and_stays_outside(self):
+        body = Body(height=1.5, hips=.85)
+        rig, skin = body.skeleton(), body.mesh(self.PAINT)[0]
+        shirt = body.garment("SHIRT", self.SHIRT, .01, self.PAINT)
+        matched, below = 0, rig.weights(skin)
+        for v, own in zip(shirt.verts, rig.weights(shirt)):
+            i = min(range(len(below)), key=lambda i: math.dist(skin.verts[i], v))
+            if .005 < math.dist(skin.verts[i], v) < .0101:
+                matched += 1
+                for bone in {*own, *below[i]}:
+                    self.assertAlmostEqual(own.get(bone, 0), below[i].get(bone, 0), 3)
+        self.assertGreater(matched, 30)
+
+    def test_covered_skin_is_left_out(self):
+        whole, dressed = (Body().mesh(self.PAINT, under=u)[0].triangles() for u in ((), [self.SHIRT]))
+        self.assertLess(dressed, whole * .7)
+
+    def test_a_mouth_over_the_edge_of_the_jaw_is_noticed(self):
+        drawing = expressions.FaceDrawing.anime((0, 117), 37, 23, 25, (0, 156), mouth_size=1.6)
+        atlases, home = drawing.atlases()
+        over = off_the_front(Body().face().plane("MOUTH", home["mouth"], .001), atlases["mouth"].image, "closed")
+        self.assertGreater(over["shout"], TURNED)
 
 
 class Readme(unittest.TestCase):

@@ -29,12 +29,30 @@ Setup, from the repository or plugin root: `pip install -e ".[blender]"`. `bpy` 
    - With a reference: `lowpolytools trace IMAGE --box L,T,R,B` for each view. It saves an enlarged crop with a pixel grid and prints where the figure starts and ends on each row. Write down coordinates for every garment, every hair lock corner by corner, eyes, brows and mouth. `lowpolytools palette IMAGE` gives the colours. Note which views have perspective.
    - Without one: write the design in a paragraph (proportions, hair, clothes, colours, attitude) and fix the height of chin, shoulders, hips and knees first.
    - Never guess proportions from a thumbnail.
-2. **Copy the closest example** into a new module in `lowpolytools/characters/`: `kai.py` (original, short, only kit pieces) `sushi_ben.py` (traced from a picture, long hair and coat) or `ember.py` (two pictures, pixel art, wings, tail, claws, trinkets). It must define `NAME`, `HEIGHT`, `TRIANGLE_LIMIT`, `REFERENCE_VIEWS`, `C` (palette), `DRAWING`, `SKELETON` and `build()`. Keep traced numbers in the picture's own pixels and convert them with one function.
+2. **Copy the closest example** into a new module in `lowpolytools/characters/`: `lia.py` (a woman or girl: start here, see below), `kai.py` (original, short, only kit pieces), `sushi_ben.py` (traced from a picture, long hair and coat) or `ember.py` (two pictures, pixel art, wings, tail, claws, trinkets). It must define `NAME`, `HEIGHT`, `TRIANGLE_LIMIT`, `REFERENCE_VIEWS`, `C` (palette), `DRAWING`, `SKELETON` and `build()`. Keep traced numbers in the picture's own pixels and convert them with one function.
 3. **Build in a T-pose with `lowpolytools/kit.py`** before writing geometry of your own: `Face`, `jaw`, `nose`, `ear`, `skull_cap`, `combed` (back of the head), `spike`, `tail`, `sheet` (coats, capes, skirts), `wrapped_sleeve`, `limb`, `mitten`, `pump`, `sneaker`, `tube` (horns, tails, loose strands), `ribbon` (bent locks with an outline), `wing`, `claw_foot`, `elf_ear`, `frame`, `bar` and `stud` (buckles, clips, spikes), `pair` (mirrors a part whose name ends in `_R`). For the rest: `loft` and `slab` in `geometry.py`. See `references/techniques.md`.
 4. **Paint** (`painting.py`): draw on an atlas region and project it from the front. `FaceDrawing.anime(...)` draws every eye and mouth expression from a few numbers; to copy a particular face, trace its `Eye` shapes instead. For the optional pixelated finish, set `PIXEL = 4` in the module; for real pixel art, see `references/techniques.md`. Choose one finish for the whole character: with pixel-art textures, draw the face with `PixelFace`, never with `FaceDrawing`, even if the reference mixes both.
 5. **Skin and animate** with the `lowpoly-animation` skill.
    Then run `lowpolytools trim NAME`: it leaves out the faces that no clip or test pose ever shows, and refuses if the picture would change. Repeat it after changing the shape.
 6. **Review with the `lowpoly-review` skill**, fix, and repeat. Expect several rounds.
+
+## Start from the shared female body
+
+`body.Body` gives neck to feet as one surface, with hands, skeleton, weights and soft bones already tested in every clip and test pose. Do not model another one: change its numbers.
+
+```python
+BODY = Body(height=1.55, head=1.28, legs=.92, waist=1.08, hips=.84, bust=.7)   # 1 is the proportion of base_female
+SKELETON = BODY.skeleton()
+shirt = [lambda x, y, s: 346 - y, lambda x, y, s: y - 183, lambda x, y, s: 222 - x]   # positive where there is cloth
+parts = BODY.mesh(BODY.paint(atlas, C), feet=False, under=[shirt])                     # skin under the shirt is left out
+parts.append(BODY.garment("SHIRT", shirt, .012, BODY.two_tone(light, dark), dark))     # cut from the body, 12 mm larger
+```
+
+- Everything is written in the pixels of one drawing, whatever the proportions: x from the middle, y down, s from back to front. Rows: base of the neck 186, bust 236, waist 286, hips 346, crotch 384, knee 548, ankle 695, sole 751. Along the arm, x: shoulder 59, elbow 144, wrist 231.
+- `garment` bends exactly as the skin does. Its gap may be a function of the place, for a loose belly or a flared hem. `BODY.draw(region, other)` projects a drawing on the trunk. `hair` does the same with the head: a cap without bald patches, from which locks hang.
+- Put shoes and gloves of the kit at `BODY.at(x, y, s)`, and turn off `feet` or `hands`.
+- A sports top and shorts are painted on the skin, so the body is never bare. Keep them.
+- Skirts, coats and anything that hangs free still come from `kit.sheet` and its own bones.
 
 ## Several pictures of one character
 
@@ -49,6 +67,7 @@ Most crude faces come from a wide, blunt chin. It hides in the front view and sh
 - Build the rows below the cheeks with `kit.jaw(cheeks, tip, sharp)`: `sharp` .5 for a soft oval, .8 for a V.
 - In `tip`, give a small half width and a negative back depth, so that the chin ends in front of the neck and the jaw rises to the ears.
 - `Face(chin=1.5)` makes the chin a wedge seen from above. 2 is round, more is a box.
+- The mouth has to fit in it: lower `mouth_size` in `FaceDrawing.anime` until the shout stays on the front of the face.
 - The review fails a chin wider than 64% of the face just above its tip, and a jaw wider than the reference's. If the design wants a big jaw, set `WIDE_CHIN = True`.
 - If the neck shows under the jaw, model it (`limb`, bone `neck`): a raised jaw uncovers holes in collars and hoods.
 

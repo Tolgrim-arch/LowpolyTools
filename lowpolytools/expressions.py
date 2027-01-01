@@ -103,8 +103,9 @@ class FaceDrawing:
 
     @classmethod
     def anime(cls, centre: tuple[float, float], spacing: float, width: float, height: float,
-              mouth: tuple[float, float], **options) -> "FaceDrawing":
-        """Large rounded anime eyes. centre is between the eyes; spacing is the distance between their centres."""
+              mouth: tuple[float, float], mouth_size: float = 1.0, **options) -> "FaceDrawing":
+        """Large rounded anime eyes. centre is between the eyes; spacing is the distance between their centres.
+        mouth_size: lower it on a narrow jaw, until the shout fits."""
         unit = width / 34
         eyes = []
         for s in (-1, 1):
@@ -121,7 +122,7 @@ class FaceDrawing:
         half = reach * 320 / 512
         return cls((cx - reach, cy - half * 1.2, cx + reach, cy + half * .8),
                    (mouth[0] - 25 * unit, mouth[1] - 25 * unit, mouth[0] + 25 * unit, mouth[1] + 25 * unit),
-                   tuple(eyes), mouth, mouth_size=unit, unit=unit, pupil=True, **options)
+                   tuple(eyes), mouth, mouth_size=unit * mouth_size, unit=unit, pupil=True, **options)
 
     # ----- eyes --------------------------------------------------------------------------------
     def draw_eyes(self, r, name: str) -> None:
