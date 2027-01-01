@@ -36,8 +36,8 @@ def unh(p):
 
 DRAWING = FaceDrawing.anime(centre=(100, 121), spacing=80, width=42, height=50, mouth=(100, 172), iris=(112, 156, 134, 255),
                             pupil_colour=(44, 62, 62, 255), ink=(46, 42, 58, 255))
-FACE = kit.Head([(4, 40), (20, 68), (50, 91), (95, 97), (138, 93), (168, 70), (186, 42), (202, 7)], h, unh, DRAWING, mid=100, nose=155,
-                front=.215, back=.215, out=9, chin=10, unit=1 / 400)
+FACE = kit.Head([(4, 40), (20, 68), (50, 91), (95, 97), (138, 93), (168, 70), (186, 42), (202, 7)], h, unh, DRAWING, mid=100, nose=143,
+                front=.215, back=.215, out=7, chin=15, unit=1 / 400)
 
 SKELETON = Skeleton.humanoid(
     hips=(0, 0, .46), spine=(0, 0, .56), chest=(0, 0, .68), neck=(0, 0, .86), head=(0, 0, .93), top=(0, 0, 1.42),

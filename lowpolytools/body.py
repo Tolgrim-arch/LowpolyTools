@@ -50,7 +50,7 @@ LEG_TOP = [(68, 380, 492), (50, 384, 525), (22, 388, 525), (9, 394, 490), (16, 3
 # Arm rings: x, half height, half depth, s of the middle.
 ARM_RINGS = [(68, 14, 13, 457), (130, 12.5, 12.5, 454), (ELBOW, 12.6, 13, 452), (158, 11.5, 11.5, 453), (WRIST, 6.5, 7, 453)]
 # Head rings under a rounded crown: y, half width, middle, front, back (from HEAD_AXIS).
-OUTLINE = [(48, 9), (55, 29), (66, 42), (82, 48.5), (106, 46.5), (122, 43), (138, 34.5), (152, 19), (164, 4)]   # of the face, as kit.Head takes it
+OUTLINE = [(48, 12), (55, 29), (66, 42), (82, 48.5), (106, 46.5), (122, 43), (136, 38.5), (150, 25), (161, 5)]   # of the face, as kit.Head takes it
 
 
 def _ramp(y: float, table) -> float:
@@ -304,7 +304,7 @@ class Body:
         k = self.unit * self.head
         return p[0] / k, HEAD_AXIS[0] - (p[2] - self.at(0, *HEAD_AXIS)[2]) / k
 
-    def face(self, drawing, outline=OUTLINE, nose: float = 137, out: float = 4, chin: float = 7, **options) -> kit.Head:
+    def face(self, drawing, outline=OUTLINE, nose: float = 130, out: float = 4, chin: float = 9, **options) -> kit.Head:
         """The head, shaped round its `DRAWING`, so that no fold crosses eyes or mouth."""
         return kit.Head(outline, self.to_space, self.from_space, drawing, nose, 52, 53, out, chin, **options)
 
@@ -318,10 +318,9 @@ class Body:
         l, t, r, b = box
         front = atlas.region((l, t, (l + r) // 2, b), (-55, 45, 55, 170), colours["skin"])
         side = atlas.region(((l + r) // 2, t, r, b), (-60, 45, 60, 170), colours["skin"])   # from back to front
-        side.poly([(-60, 126), (-6, 128), (6, 136), (30, 158), (44, 168), (60, 170), (-60, 170)], colours["skin_mid"])   # under the jaw
         def paint(pts, n):
-            if abs(n[2]) > .8:
-                return (shade if n[2] < 0 and n[1] > -.2 else light)(pts, n)
+            if n[2] > .8:
+                return light(pts, n)
             spots = [self.from_space(p) for p in pts]
             if n[1] > .6:
                 return [side.uv(-55, y) for _, y in spots]

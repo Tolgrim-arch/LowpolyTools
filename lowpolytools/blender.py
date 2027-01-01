@@ -36,8 +36,11 @@ def views(character) -> dict:
     return {**VIEWS, **getattr(character, "VIEWS", {})}
 
 
-def material(name: str, image_path: Path, alpha: bool, hard: bool = False):
-    """Unlit: the painted texture is the final colour."""
+SIDE_ON = math.sin(math.radians(62))    # past this angle between the front of the head and the camera, MOUTH_SIDE takes over
+
+
+def material(name: str, image_path: Path, alpha: bool, hard: bool = False, part=None):
+    """Unlit: the painted texture is the final colour. part: MOUTH or MOUTH_SIDE, which show from the front or the side."""
     mat = bpy.data.materials.new(name)
     mat.use_nodes = True
     tree = mat.node_tree
@@ -64,6 +67,8 @@ def material(name: str, image_path: Path, alpha: bool, hard: bool = False):
         last = mix.outputs[0]
     else:
         last = emission.outputs[0]
+    if part:
+        last = _by_side(tree, part, last, uv)
     # Hide faces that look away, as game engines and three.js do with single-sided materials.
     mat.use_backface_culling = True
     side, cull, gone = (tree.nodes.new(f"ShaderNode{n}") for n in ("NewGeometry", "MixShader", "BsdfTransparent"))
@@ -72,6 +77,53 @@ def material(name: str, image_path: Path, alpha: bool, hard: bool = False):
     link(gone.outputs[0], cull.inputs[2])
     link(cull.outputs[0], out.inputs["Surface"])
     return mat
+
+
+def _by_side(tree, part, last, uv):
+    """Hide the plane when the camera is on the other's side. What decides is how far the camera lies along the axis from ear
+    to ear, and the shader knows that axis from the plane itself, so it works in every pose and in the viewport too."""
+    from .geometry import normal
+    face, uvs = part.faces[0], part.uvs[0]
+    points = [Vector(part.verts[i]) for i in face]
+    n = Vector(normal(points))
+    side = 1 if part.name == "MOUTH_SIDE" and points[0].x > 0 else -1 if part.name == "MOUTH_SIDE" else 0
+    k = max(range(1, len(face)), key=lambda i: abs(uvs[i][0] - uvs[0][0]) - 2 * abs(uvs[i][1] - uvs[0][1]))
+    tangent = ((points[k] - points[0]) * (1 if uvs[k][0] > uvs[0][0] else -1)).normalized()
+    across = n.cross(tangent)
+    node, link = tree.nodes.new, tree.links.new
+
+    def maths(operation, a, b):
+        out = node("ShaderNodeMath")
+        out.operation = operation
+        for socket, value in zip(out.inputs, (a, b)):
+            if isinstance(value, (int, float)):
+                socket.default_value = value
+            else:
+                link(value, socket)
+        return out.outputs[0]
+
+    def vector(operation, a, b):
+        out = node("ShaderNodeVectorMath")
+        out.operation = operation
+        link(a, out.inputs[0]), link(b, out.inputs[1])
+        return out.outputs["Value" if operation == "DOT_PRODUCT" else "Vector"]
+    geometry, along = node("ShaderNodeNewGeometry"), node("ShaderNodeTangent")
+    along.direction_type, along.uv_map = "UV_MAP", "UVMap"
+    view, up = geometry.outputs["Incoming"], geometry.outputs["True Normal"]
+    other = vector("CROSS_PRODUCT", up, along.outputs[0])
+    a = maths("MULTIPLY", vector("DOT_PRODUCT", view, along.outputs[0]), tangent.x)
+    b = maths("ADD", maths("MULTIPLY", vector("DOT_PRODUCT", view, up), n.x), maths("MULTIPLY", vector("DOT_PRODUCT", view, other), across.x))
+    if side:   # the two halves are mirrored: which one this is shows in the half of the drawing it takes
+        split = node("ShaderNodeSeparateXYZ")
+        link(uv.outputs[0], split.inputs[0])
+        middle = (min if points[0].x > 0 else max)(u for u, _ in uvs)
+        left = maths("LESS_THAN", split.outputs[0], middle)
+        b = maths("MULTIPLY", b, maths("SUBTRACT", 1, maths("MULTIPLY", left, 2)) if side > 0 else maths("SUBTRACT", maths("MULTIPLY", left, 2), 1))
+    turned = maths("ABSOLUTE", maths("ADD", a, b), 0)
+    hide = maths("LESS_THAN" if side else "GREATER_THAN", turned, SIDE_ON)
+    mix, clear = node("ShaderNodeMixShader"), node("ShaderNodeBsdfTransparent")
+    link(hide, mix.inputs[0]), link(last, mix.inputs[1]), link(clear.outputs[0], mix.inputs[2])
+    return mix.outputs[0]
 
 
 def load(character, parts, atlases, work: Path):
@@ -84,7 +136,11 @@ def load(character, parts, atlases, work: Path):
     for key, atlas in atlases.items():
         path = work / f"{name}_{key}.png"
         atlas.save(path, pixel)
-        mats[key] = material(f"{name}_{key}", path, key != "body", pixel > 1 or atlas.pixelated)
+        hard, drawn = pixel > 1 or atlas.pixelated, {p.name: p for p in parts if p.texture == "mouth"}
+        both = key == "mouth" and "MOUTH_SIDE" in drawn
+        mats[key] = material(f"{name}_{key}", path, key != "body", hard, drawn["MOUTH"] if both else None)
+        if both:
+            mats["MOUTH_SIDE"] = material(f"{name}_mouth_side", path, True, hard, drawn["MOUTH_SIDE"])
     character.SKELETON.find_soles(parts)
     rig = armature(name, character.SKELETON)
     for part in parts:
@@ -94,7 +150,7 @@ def load(character, parts, atlases, work: Path):
         for poly, uvs in zip(mesh.polygons, part.uvs):
             for loop, uv in zip(poly.loop_indices, uvs):
                 layer.data[loop].uv = uv
-        mesh.materials.append(mats[part.texture])
+        mesh.materials.append(mats.get(part.name) or mats[part.texture])
         obj = bpy.data.objects.new(part.name, mesh)
         bpy.context.scene.collection.objects.link(obj)
         obj.parent = rig
@@ -250,9 +306,11 @@ def play(rig, name: str, frame: int) -> dict[str, tuple[float, ...]]:
 
 
 def set_expression(name: str, default: tuple[str, str], eyes: str | None = None, mouth: str | None = None) -> None:
-    for key, plane, wanted, home in (("eyes", "EYES", eyes, default[0]), ("mouth", "MOUTH", mouth, default[1])):
+    for key, plane, wanted, home in (("eyes", "EYES", eyes, default[0]), ("mouth", "MOUTH", mouth, default[1]),
+                                     ("mouth_side", "MOUTH", mouth, default[1])):
         u, v = expressions.offset(plane, wanted or home, home)
-        bpy.data.materials[f"{name}_{key}"].node_tree.nodes["expression"].inputs["Location"].default_value = (u, -v, 0)
+        if f"{name}_{key}" in bpy.data.materials:
+            bpy.data.materials[f"{name}_{key}"].node_tree.nodes["expression"].inputs["Location"].default_value = (u, -v, 0)
 
 
 def render(view: str, character, path: Path, size=(700, 900), background=(.045, .045, .047), samples: int = 6,
@@ -371,6 +429,8 @@ def export_glb(path: Path) -> Path:
         mat["name"] = mat["name"].removesuffix("_export")
         mat["extensions"] = {"KHR_materials_unlit": {}}
         mat["pbrMetallicRoughness"].update(metallicFactor=0, roughnessFactor=1)
+        if mat["name"].endswith("_mouth_side"):   # a plain viewer shows MOUTH alone; web/lowpoly-character.js swaps them
+            mat["pbrMetallicRoughness"]["baseColorFactor"] = [1, 1, 1, 0]
         if mat["name"] in cut:   # hard edges need no sorting, so cut-out hair and wings never draw in the wrong order
             mat.update(alphaMode="MASK", alphaCutoff=.5)
     gltf["extensionsUsed"] = sorted(set(gltf.get("extensionsUsed", [])) | {"KHR_materials_unlit"})

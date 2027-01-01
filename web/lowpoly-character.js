@@ -10,6 +10,7 @@ export class LowpolyCharacter {
     this.clips = Object.fromEntries(gltf.animations.map((c) => [c.name, c]));
     this.mixer = new THREE.AnimationMixer(this.object);
     this.planes = {};
+    let side;
     this.object.traverse((o) => {
       if (!o.isMesh) return;
       o.frustumCulled = false; // skinned bounds are those of the rest pose
@@ -20,9 +21,29 @@ export class LowpolyCharacter {
         o.material.map.needsUpdate = true;
         this.planes[plane] = o.material;
       }
+      if (o.name === 'MOUTH_SIDE') side = o;
     });
     for (const plane of ['EYES', 'MOUTH']) if (!this.planes[plane]) throw new Error(`the GLB has no ${plane} plane`);
+    if (side) this.turnMouth(side);
     this.sequence([[0, 'idle']]);
+  }
+
+  /** From the side, the flat mouth is edge-on: past 62 degrees from the front of the head, MOUTH_SIDE shows instead. */
+  turnMouth(side) {
+    side.material = side.material.clone();
+    side.material.map = this.planes.MOUTH.map; // the same expression on both
+    const head = side.skeleton.bones.findIndex((b) => b.name === 'head');
+    const ears = new THREE.Vector3(), eye = new THREE.Vector3(), turn = new THREE.Matrix4();
+    for (const o of [this.object.getObjectByName('MOUTH'), side]) {
+      o.onBeforeRender = (renderer, scene, camera) => {
+        const bone = o.skeleton.bones[head];
+        turn.multiplyMatrices(bone.matrixWorld, o.skeleton.boneInverses[head]);
+        ears.set(1, 0, 0).transformDirection(turn);
+        if (camera.isOrthographicCamera) camera.getWorldDirection(eye);
+        else eye.setFromMatrixPosition(camera.matrixWorld).sub(ears.clone().setFromMatrixPosition(bone.matrixWorld)).normalize();
+        o.material.opacity = (Math.abs(eye.dot(ears)) > 0.883) === (o === side) ? 1 : 0;
+      };
+    }
   }
 
   /** plan: [[start, clip], ...], as in the .json written by `lowpolytools animate`. The last clip repeats. */
@@ -65,7 +86,7 @@ export class LowpolyCharacter {
   toon({ shade = 0.72, direction = [-0.6, 0.8, 0.9], edge = 0.02 } = {}) {
     const light = new THREE.Vector3(...direction).normalize();
     this.object.traverse((o) => {
-      if (!o.isMesh || Object.values(this.planes).includes(o.material)) return;
+      if (!o.isMesh || Object.values(this.planes).includes(o.material) || o.name === 'MOUTH_SIDE') return;
       o.material = o.material.clone();
       o.material.onBeforeCompile = (shader) => {
         shader.uniforms.toonLight = { value: light };

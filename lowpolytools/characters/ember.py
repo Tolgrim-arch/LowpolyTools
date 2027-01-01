@@ -600,8 +600,9 @@ def hair_parts(p):
     cap.loft(crown, p["hair_wrap"])
     # Back: from ear to ear round the nape, ending in uneven points.
     rows = [(67, 27, 26), (80, 32, 31), (97, 36, 33.5), (122, 29.5, 28)]
-    turns = [math.radians(48 + i * 264 / 9) for i in range(10)]      # from cheek to cheek, behind the front locks
-    loops = [[h(a * math.sin(t), y, (17 if math.cos(t) > 0 else b) * math.cos(t)) for t in turns] for y, a, b in rows]
+    starts = [48, 66, 101, 104]      # below the temple it starts behind the ear, so that ear and cheek show from the side
+    loops = [[h(a * math.sin(t), y, (17 if math.cos(t) > 0 else b) * math.cos(t))
+              for t in (math.radians(s + i * (360 - 2 * s) / 9) for i in range(10))] for (y, a, b), s in zip(rows, starts)]
     low = [(x * (1.04 if i % 2 else .84), y * (1.08 if i % 2 else .86), z - (13 if i % 2 else 5)) for i, (x, y, z) in enumerate(loops[-1])]
     kit.sheet(cap, [low] + loops[::-1], p["hair_wrap"], p["hair_deep"])
 
@@ -609,9 +610,9 @@ def hair_parts(p):
     o = lambda d, y, depth: h(d, y, depth)
     f = FACE.over      # the inner edge lies on the face, so that eye, nose and mouth show from the side
     curtain = [[o(12, 47.5, 0), o(7, 51, 11), o(.5, 56.5, 14)], [o(22, 57.5, 1), o(16, 60, 13), f(8, 65, 6.5)],
-               [o(31, 69, -2), o(24.5, 71, 10), f(14.5, 78, 4)], [o(34.5, 88, -5), o(31, 89, -5), o(25.6, 88.5, -1)],
-               [o(34, 101, -4), o(30.5, 102, -5), o(25.6, 101, -2)], [o(31, 113, 0), o(25.5, 115, 9), f(19.5, 112, 1.2)],
-               [o(25.5, 131, 3), o(21, 122, 11), f(14, 124.5, 1)]]
+               [o(31, 69, -2), o(24.5, 71, 10), f(14.5, 78, 4)], [o(34.5, 88, -11), o(31, 89, -10), o(25.6, 90, -6)],
+               [o(34, 101, -15), o(30.5, 102, -14), o(25, 101, -11)], [o(31, 113, -13), o(25.5, 115, -11), o(19.5, 112, -10)],
+               [o(25.5, 131, -4), o(21, 124, -6), o(15, 124.5, -8)]]
     kit.ribbon(side, curtain, p["hair_wrap"], p["rim"], rim=1.4, rim_rows=5)
     tuft = lambda a, b, w, d: kit.spike(side, a, b, w, d, p["hair_wrap"], p["hair_dark"])
     tuft(o(25, 67, -14), o(53, 85, -42), 12, 9)
@@ -629,7 +630,7 @@ def hair_parts(p):
     kit.tube(bang, [(*o(6, 52, 2), 1.3), (*o(9.5, 42, 4), 1.5), (*o(5, 37, 6), 1.5), (*o(-3.5, 43, 8), 0)], p["hair_dark"], 4)
 
     strand = Part("HAIR_STRAND_R", skin="hair_r")
-    kit.ribbon(strand, [[o(25, 112, 6), o(20, 113, 15), f(15, 112, .8)], [o(24, 127, 10), o(18.5, 128, 17), o(13.5, 127, 17)],
+    kit.ribbon(strand, [[o(25, 112, -12), o(20, 113, -9), o(15, 112, -10)], [o(24, 127, 1), o(18.5, 128, 6), o(13.5, 127, 4)],
                         [o(24, 140, 18), o(18.8, 141, 23), o(14.5, 140, 21)], [o(26.5, 152, 31), o(21, 152, 33.5), o(16, 152, 32)]],
                p["strand"], p["hair_dark"])
     tip = Part("HAIR_TIP_R", "cut", "hair_r")
@@ -762,8 +763,8 @@ def trinkets(p):
 
 
 J = lambda x, y, back=0.0: (x, back, FLOOR - y)
-FACE = kit.Head([(57, 11), (70, 21), (82, 24.9), (105, 24.9), (112, 21), (120, 16), (126.5, 9.5), (131.5, 2)], h, unh, DRAWING, nose=113,
-                front=21.8, back=24, out=3.4, chin=4.6)
+FACE = kit.Head([(57, 11), (70, 21), (82, 24.9), (105, 24.9), (112, 21), (120, 16), (126.5, 9.5), (131.5, 2)], h, unh, DRAWING, nose=108,
+                front=21.8, back=24, out=3, chin=5.5)
 
 SKELETON = Skeleton.humanoid(
     hips=J(0, 268, 2), spine=J(0, 232, 1), chest=J(0, 200, 1), neck=J(0, 143, 1), head=J(0, 127, 2), top=J(0, 49, 2),

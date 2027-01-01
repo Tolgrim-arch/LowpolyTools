@@ -254,10 +254,12 @@ def bent_drawings(head, planes, atlases, default: dict) -> list[str]:
             dots = alpha.resize((size, size), Image.BOX).load()
             painted = [(x, y) for x in range(size) for y in range(size) if dots[x, y] > 127]
             off = sum(q not in owner for q in painted) / (len(painted) or 1)
+            if part.name == "MOUTH_SIDE" and painted and not any(q in owner for q in painted):
+                out.add(f"{key} {name} does not show from the side")
             folds = sum(q in bent for q in painted) / (len(painted) or 1)
             cross = any(q in owner and r in owner and not flat(normals[owner[q]], normals[owner[r]]) and dots[r] > 127
                         for q in painted for r in ((q[0] + 1, q[1]), (q[0], q[1] + 1)) if max(r) < size)
-            for bad, why in ((off > .03, "runs off its plane"), (folds > .03, "lies over a fold of the head"), (cross, "is folded")):
+            for bad, why in ((off > .03 and part.name != "MOUTH_SIDE", "runs off its plane"), (folds > .03, "lies over a fold of the head"), (cross and part.name != "MOUTH_SIDE", "is folded")):
                 if bad:
                     out.add(f"{key} {name} {why}")
     return sorted(out)
@@ -295,7 +297,7 @@ def measure_drawing(character, parts, atlases) -> dict:
                     seen, hidden = seen + 1, hidden + (hit is not None and hit.y < y)
                     gaps.append(tree.find_nearest(Vector((x, y, z)))[3])
         lost[part.name], floats[part.name] = hidden / (seen or 1), sorted(gaps)[int(.98 * len(gaps))] / wide if gaps else 0
-    bent = bent_drawings(head, [p for p in parts if p.name in ("EYES", "MOUTH")], atlases, dict(zip(("eyes", "mouth"), character.DRAWING.default)))
+    bent = bent_drawings(head, [p for p in parts if p.name in ("EYES", "MOUTH", "MOUTH_SIDE")], atlases, dict(zip(("eyes", "mouth"), character.DRAWING.default)))
     return {"pass": max(lost.values()) < .01 and max(floats.values()) < FLOAT_LIMIT and not bent, "detail": ", ".join(
         f"{n} {v:.1%} under the skin and up to {floats[n]:.1%} of the face's width in front of it" for n, v in lost.items()) +
         "; " + (", ".join(bent[:4]) or "every expression lies flat")}

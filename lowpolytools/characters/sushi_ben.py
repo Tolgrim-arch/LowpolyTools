@@ -172,16 +172,16 @@ def hair_parts(p) -> list[Part]:
 
     on = lambda cx, cy, lift=.02: FACE.over(cx, cy, lift)   # locks lie on the cheek: farther forward they would hide the profile
     left = Part("HAIR_LOCK_L", skin="hair_l")
-    left.slab([h(41, 17, .165), h(16, 50, .10), h(0, 70, -.02), h(9, 100, -.03), h(17, 145, -.01), h(16, 195, .08),
+    left.slab([h(41, 17, .165), h(16, 50, .10), h(0, 70, -.06), h(9, 100, -.12), h(17, 145, -.10), h(16, 195, .06),
                h(9, 215, .16), h(11, 228, .18), h(19, 233, .19), h(29, 218, .19), h(34, 196, .12),
-               h(33, 150, .04), h(36, 110, .03), h(38, 75, .09), h(43, 40, .20)], .055, light, side)
+               h(33, 150, -.06), h(36, 110, -.09), h(38, 75, .05), h(43, 40, .20)], .055, light, side)
     left.slab([h(28, 216, .195), h(36, 230, .20), h(22, 249, .20), h(20, 231, .185)], .035, dark, dark)
 
     right = Part("HAIR_LOCK_R", skin="hair_r")
     # Two pieces: one wide outline with a notch bends inside it and lets the forehead through.
-    right.slab([h(102, 5, .165), h(138, 48, .10), h(161, 74, -.02), h(155, 105, -.03), h(146, 135, -.02), h(142, 168, .02),
+    right.slab([h(102, 5, .165), h(138, 48, .10), h(161, 74, -.06), h(155, 105, -.12), h(146, 135, -.11), h(142, 168, -.04),
                 h(138, 192, .08), h(137, 203, .16), h(159, 219, .18), h(141, 223, .20), h(119, 209, .21),
-                h(123, 195, .13), h(131, 150, .04), h(134, 120, .03), on(128, 90, .01), h(121, 57, .19)],
+                h(123, 195, .13), h(131, 150, -.05), h(134, 120, -.09), h(131, 90, -.02), h(121, 57, .19)],
                .055, light, side)
     right.slab([h(97, 24, .20), h(102, 5, .165), h(121, 57, .20), on(113, 92, .035), on(101, 111, .025), on(86, 133), on(92, 107, .03),
                 on(97, 85, .04)], .03, light, side)
@@ -326,8 +326,8 @@ K = HEIGHT / UNITS
 UNDER = ("SHIRT_SLEEVE_R", "SHIRT_SLEEVE_L")   # worn below the coat: never seen from behind
 
 # Joints in drawing units: right side only, the left is mirrored.
-FACE = kit.Head([(34, 26), (52, 42), (80, 50), (136, 49.5), (158, 34), (170, 20), (182, 3)], h, unh, DRAWING, mid=86, nose=143,
-                front=.172, back=.19, out=9, chin=8, unit=1 / 300)
+FACE = kit.Head([(34, 26), (52, 42), (80, 51), (136, 50.5), (158, 34), (170, 20), (182, 3)], h, unh, DRAWING, mid=86, nose=136,
+                front=.172, back=.19, out=6, chin=12, unit=1 / 300)
 
 SKELETON = Skeleton.humanoid(
     hips=(0, .02, 1.62), spine=(0, .02, 1.90), chest=(0, .02, 2.10), neck=(0, .02, 2.36), head=(0, .02, 2.50),
