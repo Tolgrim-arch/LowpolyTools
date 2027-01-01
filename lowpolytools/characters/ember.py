@@ -601,7 +601,7 @@ def hair_parts(p):
     cap.loft(crown, p["hair_wrap"])
     # Back: from ear to ear round the nape, ending in uneven points.
     rows = [(67, 27, 26), (80, 32, 31), (97, 36, 33.5), (122, 29.5, 28)]
-    starts = [48, 66, 101, 104]      # below the temple it starts behind the ear, so that ear and cheek show from the side
+    starts = [48, 60, 76, 82]      # behind the locks that frame the face
     loops = [[h(a * math.sin(t), y, (17 if math.cos(t) > 0 else b) * math.cos(t))
               for t in (math.radians(s + i * (360 - 2 * s) / 9) for i in range(10))] for (y, a, b), s in zip(rows, starts)]
     low = [(x * (1.04 if i % 2 else .84), y * (1.08 if i % 2 else .86), z - (13 if i % 2 else 5)) for i, (x, y, z) in enumerate(loops[-1])]
@@ -609,15 +609,17 @@ def hair_parts(p):
 
     side = Part("HAIR_SIDE_R", skin="head")
     o = lambda d, y, depth: h(d, y, depth)
-    f = FACE.over      # the inner edge lies on the face, so that eye, nose and mouth show from the side
+    f = FACE.over      # the inner edge lies on the face: it runs down past the eye and ends in a point on the jaw
     curtain = [[o(12, 47.5, 0), o(7, 51, 11), o(.5, 56.5, 14)], [o(22, 57.5, 1), o(16, 60, 13), f(8, 65, 6.5)],
-               [o(31, 69, -2), o(24.5, 71, 10), f(14.5, 78, 4)], [o(34.5, 88, -11), o(31, 89, -10), o(25.6, 90, -6)],
-               [o(34, 101, -15), o(30.5, 102, -14), o(25, 101, -11)], [o(31, 113, -13), o(25.5, 115, -11), o(19.5, 112, -10)],
-               [o(25.5, 131, -4), o(21, 124, -6), o(15, 124.5, -8)]]
+               [o(31, 69, -2), o(24.5, 71, 10), f(14.5, 78, 5.5)], [o(34.5, 88, -3), o(31, 89, 7), f(23.6, 88, 1.4)],
+               [o(34, 100, -3), o(30.5, 101, 6), f(22.5, 100, 2.6)], [o(32, 110, -2), o(27, 111, 11), f(17, 112, 4)],
+               [f(13, 126, 4)] * 3]
     kit.ribbon(side, curtain, p["hair_wrap"], p["rim"], rim=1.4, rim_rows=5)
     tuft = lambda a, b, w, d: kit.spike(side, a, b, w, d, p["hair_wrap"], p["hair_dark"])
     tuft(o(25, 67, -14), o(53, 85, -42), 12, 9)
     tuft(o(26, 86, -20), o(49, 104, -46), 12, 8)
+    for a, b, w in ((o(30.5, 98, 6), o(25, 131, 8), 4.5), (o(33, 97, -1), o(30, 128, 0), 6.5)):      # thin locks over the root of the ear
+        kit.spike(side, a, b, w, 2, p["hair_wrap"], p["hair_dark"])
     for a, b in ((o(29, 110, -13), o(43, 121, -34)), (o(27, 119, -8), o(36, 133, -24))):
         kit.stud(side, a, tuple(q - r for q, r in zip(b, a)), 6.5, p["hair_wrap"], p["hair_deep"])
 
@@ -631,7 +633,7 @@ def hair_parts(p):
     kit.tube(bang, [(*o(6, 52, 2), 1.3), (*o(9.5, 42, 4), 1.5), (*o(5, 37, 6), 1.5), (*o(-3.5, 43, 8), 0)], p["hair_dark"], 4)
 
     strand = Part("HAIR_STRAND_R", skin="hair_r")
-    kit.ribbon(strand, [[o(25, 112, -12), o(20, 113, -9), o(15, 112, -10)], [o(24, 127, 1), o(18.5, 128, 6), o(13.5, 127, 4)],
+    kit.ribbon(strand, [[o(25, 112, 4), o(21, 112, 9), o(18, 112, 9)], [o(24.5, 127, 8), o(19, 128, 14), o(14.5, 127, 14)],
                         [o(24, 140, 18), o(18.8, 141, 23), o(14.5, 140, 21)], [o(26.5, 152, 31), o(21, 152, 33.5), o(16, 152, 32)]],
                p["strand"], p["hair_dark"])
     tip = Part("HAIR_TIP_R", "cut", "hair_r")

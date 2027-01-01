@@ -89,10 +89,6 @@
       "pass": true,
       "detail": "thigh 1.14 as deep as wide (1.1 to 1.6); calf 1.14 as deep as wide (0.95 to 1.6); calf stands out 2.8% of the shin (at least 2.5%); back hidden: the hoodie is loose and falls straight"
     },
-    "face_profile": {
-      "pass": true,
-      "detail": "99% of the front of the face shows from the side (at least 50%)"
-    },
     "secondary_motion": {
       "pass": true,
       "detail": "1 spring bones move and settle; tuft the most, in nod"
@@ -139,7 +135,7 @@
       "note": "Lobe, folded rim, ridge and bowl can be told apart in side and three-quarter; the outline parts the ear from the head."
     },
     "hair": {
-      "question": "Hair is built from blocks and triangular locks with sharp tips, placed as in the reference.",
+      "question": "Hair is built from blocks and triangular locks with sharp tips, and falls where it falls in the character's own reference: in front of or behind the ear, over or beside the cheek, from the front, both three-quarter sides and the side.",
       "verdict": "pass",
       "note": "Fringe of five locks and spikes with a single sharp tip each, darker undersides, also on the nape."
     },
@@ -154,7 +150,7 @@
       "note": "Short legs and torso suited to a big head; the hoodie widens to the hem and now has a chest and a back from the side."
     },
     "profile": {
-      "question": "In profile.png the figure stands in a soft S: chest forward, small of the back hollow, seat behind, calves behind the knees, ankles thin. Eye, nose, mouth and chin show. Wings and tail grow out of the body. Not a column.",
+      "question": "In profile.png the figure stands in a soft S: chest forward, small of the back hollow, seat behind, calves behind the knees, ankles thin. The line of the face is clean; hair may cover it where the reference does. Wings and tail grow out of the body. Not a column.",
       "verdict": "pass",
       "note": "Brow, nose, chin and ear fully visible. Soft S; the hoodie falls loose and hides the back by design."
     },

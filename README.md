@@ -6,7 +6,7 @@ LowpolyTools es una herramienta de línea de comandos y un plugin con SKILLS par
 
 *Los tres saludan con la misma animación. De izquierda a derecha: `sushi_ben`, recreado desde una imagen; `kai`, diseñado solo con palabras; y `ember`, recreado desde dos imágenes.*
 
-**Versión actual: 0.11.0.** [Qué sabe hacer](#qué-sabe-hacer) · [Instalación](#instalación) · [Uso](#uso) · [Evolución](#evolución) · [Qué falta por probar](#qué-falta-por-probar)
+**Versión actual: 0.11.1.** [Qué sabe hacer](#qué-sabe-hacer) · [Instalación](#instalación) · [Uso](#uso) · [Evolución](#evolución) · [Qué falta por probar](#qué-falta-por-probar)
 
 ## Cómo funciona
 
@@ -28,9 +28,9 @@ LowpolyTools es una herramienta de línea de comandos y un plugin con SKILLS par
 
 | Personaje | Triángulos | Huesos |
 |---|---|---|
-| `sushi_ben` | 2709 | 36 |
+| `sushi_ben` | 2715 | 36 |
 | `kai` | 1513 | 20 |
-| `ember` | 2822 | 32 |
+| `ember` | 2868 | 32 |
 | `base_female` (cuerpo base) | 845 | 23 |
 | `lia` (ejemplo hecho con el cuerpo base) | 1231 | 25 |
 
@@ -60,7 +60,7 @@ LowpolyTools es una herramienta de línea de comandos y un plugin con SKILLS par
 
 ### Revisar antes de entregar
 
-- Más de 20 comprobaciones medidas por personaje: parecido de la silueta, perfil del cuerpo y del rostro, barbilla ancha, ropa atravesada o estirada, piezas flotando, pies hundidos en el suelo, triángulos inútiles, píxeles de distinto tamaño o un `.glb` que no se mueve igual que el modelo, entre otras.
+- Más de 20 comprobaciones medidas por personaje: parecido de la silueta, perfil del cuerpo, barbilla ancha, ropa atravesada o estirada, piezas flotando, pies hundidos en el suelo, triángulos inútiles, píxeles de distinto tamaño o un `.glb` que no se mueve igual que el modelo, entre otras.
 - Además, el agente debe mirar los renders y escribir su veredicto. `finish` se niega a entregar mientras falte algo.
 
 ## Instalación
@@ -126,7 +126,7 @@ El mismo personaje en el primer intento y ahora:
 
 ![sushi_ben en el primer intento, a la izquierda, y en la versión actual, a la derecha](docs/images/antes_despues.png)
 
-| | Primer intento | 0.11.0 |
+| | Primer intento | 0.11.1 |
 |---|---|---|
 | Construcción | Primitivas unidas | Formas trazadas sobre la referencia |
 | Esqueleto y animaciones | Ninguno | Esqueleto humanoide y 12 animaciones |
@@ -151,6 +151,7 @@ El mismo personaje en el primer intento y ahora:
 | 0.9 | Cabeza base nueva para todos los personajes: cráneo profundo, nariz como parte de la malla, mentón pequeño y ojos y boca sobre zonas planas. Sustituye a la anterior, que se eliminó. |
 | 0.10 | Caras siempre en pixel art: se eliminó el dibujo vectorial, hay un juego completo de ojos, cejas y bocas punto a punto, y la revisión rechaza cualquier otra cara. |
 | 0.11 | La cabeza se sostiene en todos los ángulos: mejilla llena en tres cuartos, mandíbula con quiebro, nariz más alta y una boca propia para el perfil. La revisión mira la cabeza girada de ocho formas y rechaza una mejilla hundida. |
+| 0.11.1 | `ember` y `sushi_ben` recuperan el peinado de sus referencias sobre la cabeza nueva. Se elimina la regla que obligaba a enseñar la oreja y la mejilla: el pelo sigue la referencia del personaje. |
 
 Cada personaje sirve para encontrar fallos de la herramienta. Todos quedan anotados, con su causa y su solución, en el [registro de fricciones](docs/friction.md) (en inglés).
 

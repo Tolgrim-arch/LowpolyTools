@@ -40,10 +40,10 @@ VISUAL = {
     "silhouette": "Outline, proportions and pose match the reference in every view shown.",
     "head_shape": "In head.png, the chin is narrow unless the design says otherwise, the jaw rises to the ears, and forehead and nose hold from the front, three-quarter, side and back. Not a ball or a box. In turns.png, at every angle and on both sides, the far cheek runs in one clean line to a small chin, without steps, and both eyes and the mouth stay on the face.",
     "ears": "Ears have a lobe, a folded rim, an inner ridge and a hollow, not a plain block; they sit between eyes and mouth, and join the head without gaps.",
-    "hair": "Hair is built from blocks and triangular locks with sharp tips, placed as in the reference.",
+    "hair": "Hair is built from blocks and triangular locks with sharp tips, and falls where it falls in the character's own reference: in front of or behind the ear, over or beside the cheek, from the front, both three-quarter sides and the side.",
     "face": "Eyes, brows and mouth have the reference's drawing and attitude, and do not stick out in profile.",
     "body": "Bust, waist, hips and legs have the reference's shape. No plain tubes.",
-    "profile": "In profile.png the figure stands in a soft S: chest forward, small of the back hollow, seat behind, calves behind the knees, ankles thin. Eye, nose, mouth and chin show. Wings and tail grow out of the body. Not a column.",
+    "profile": "In profile.png the figure stands in a soft S: chest forward, small of the back hollow, seat behind, calves behind the knees, ankles thin. The line of the face is clean; hair may cover it where the reference does. Wings and tail grow out of the body. Not a column.",
     "clothes": "Every garment and its details are there. Details are painted, not modelled.",
     "hands_feet": "Hands have at least a thumb, and shoes have the right type and shape.",
     "colours": "Colours match the reference: flat, soft, painted shadows with hard edges.",
@@ -664,7 +664,6 @@ def review(character, folder: Path, references: list[Path], brief: str = "") -> 
     checks["pixel_art_face"] = measure_pixels(character, parts, atlases)
     checks["nothing_floats"] = measure_floating(character, parts)
     checks["body_profile"] = profile.measure(character, parts)
-    checks["face_profile"] = profile.measure_face(parts)
     checks["secondary_motion"] = measure_springs(character)
     checks["no_clashes"] = measure_clashes(character, rig, parts)
     count, wasted = sum(p.triangles() for p in parts), topology.waste(character, parts, blender.sample_poses(rig, character))

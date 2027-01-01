@@ -251,19 +251,20 @@ def hair_parts(p) -> list[Part]:
     fringe.slab([h(39, 20, .165), h(56, 9, .11), h(84, 8, .11), h(101, 14, .165), h(98, 23, .195), h(71, 57, .222),
                  h(42, 23, .195)], .025, light, light)
 
-    on = lambda cx, cy, lift=.02: FACE.over(cx, cy, lift)   # locks lie on the cheek: farther forward they would hide the profile
+    on = lambda cx, cy, lift=.02: FACE.over(cx, cy, lift)   # the inner edge of the locks lies on the face, just outside the eyes
+    inner = lambda s: lambda pts, n: (light if n[0] * s > .1 or n[2] > .2 else side)(pts, n)      # dark only on the edge next to the face
     left = Part("HAIR_LOCK_L", skin="hair_l")
-    left.slab([h(41, 17, .165), h(16, 50, .10), h(0, 70, -.06), h(9, 100, -.12), h(17, 145, -.10), h(16, 195, .06),
+    left.slab([h(41, 17, .165), h(16, 50, .10), h(2, 72, .02), h(10, 103, .05), h(12, 145, .05), h(11, 195, .08),
                h(9, 215, .16), h(11, 228, .18), h(19, 233, .19), h(29, 218, .19), h(34, 196, .12),
-               h(33, 150, -.06), h(36, 110, -.09), h(38, 75, .05), h(43, 40, .20)], .055, light, side)
+               h(32, 150, .11), on(37.5, 130, .03), on(37.5, 100, .03), on(40, 75, .02), h(43, 40, .20)], .055, light, inner(-1))
     left.slab([h(28, 216, .195), h(36, 230, .20), h(22, 249, .20), h(20, 231, .185)], .035, dark, dark)
 
     right = Part("HAIR_LOCK_R", skin="hair_r")
     # Two pieces: one wide outline with a notch bends inside it and lets the forehead through.
-    right.slab([h(102, 5, .165), h(138, 48, .10), h(161, 74, -.06), h(155, 105, -.12), h(146, 135, -.11), h(142, 168, -.04),
+    right.slab([h(102, 5, .165), h(138, 48, .10), h(160, 74, .02), h(153, 105, .05), h(150, 145, .05), h(144, 180, .06),
                 h(138, 192, .08), h(137, 203, .16), h(159, 219, .18), h(141, 223, .20), h(119, 209, .21),
-                h(123, 195, .13), h(131, 150, -.05), h(134, 120, -.09), h(131, 90, -.02), h(121, 57, .19)],
-               .055, light, side)
+                h(123, 195, .13), h(132, 150, .11), on(132, 130, .03), on(131, 105, .03), on(127, 88, .03), h(121, 57, .19)],
+               .055, light, inner(1))
     right.slab([h(97, 24, .20), h(102, 5, .165), h(121, 57, .20), on(113, 92, .035), on(101, 111, .025), on(86, 133), on(92, 107, .03),
                 on(97, 85, .04)], .03, light, side)
     right.slab([h(141, 220, .195), h(160, 225, .19), h(140, 238, .205), h(133, 257, .20), h(125, 238, .215)], .035,
