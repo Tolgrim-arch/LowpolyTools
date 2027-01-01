@@ -1,6 +1,6 @@
 {
   "character": "sushi_ben",
-  "fingerprint": "e534d460c2fa6cbcf1ec55ce791ad27f8eeb7d033d3a97d841f8a6a8ab119764",
+  "fingerprint": "ff87d6fe717ec78784a328a09dffebaecb24d828804c64f3aa6ae818851797ba",
   "reference": "sushi_ben.jpg",
   "brief": "",
   "sheets": [
@@ -21,7 +21,7 @@
   "measured": {
     "triangles": {
       "pass": true,
-      "detail": "2715 of 3000"
+      "detail": "2721 of 3000"
     },
     "feet_on_floor": {
       "pass": true,
@@ -109,7 +109,7 @@
     },
     "triangles_earn_their_place": {
       "pass": true,
-      "detail": "86 of 2715 could go: COAT 0 never seen, 44 on straight surfaces; EAR_R 0 never seen, 12 on straight surfaces; EAR_L 0 never seen, 10 on straight surfaces; MOUTH 0 never seen, 4 on straight surfaces"
+      "detail": "86 of 2721 could go: COAT 0 never seen, 44 on straight surfaces; EAR_R 0 never seen, 12 on straight surfaces; EAR_L 0 never seen, 10 on straight surfaces; MOUTH 0 never seen, 4 on straight surfaces"
     },
     "unlit_materials": {
       "pass": true,
@@ -117,7 +117,7 @@
     },
     "glb_matches_model": {
       "pass": true,
-      "detail": "2715 triangles in the GLB, 2715 in the model"
+      "detail": "2721 triangles in the GLB, 2721 in the model"
     },
     "clips_in_glb": {
       "pass": true,
@@ -187,7 +187,7 @@
     "side_back": {
       "question": "Side and back hold up: no holes, no parts showing through, nothing floating.",
       "verdict": "pass",
-      "note": "Side and back sheets show no holes. With arms down, small brown lapel edges are still visible at the shoulder from behind."
+      "note": "Side and back sheets show no holes. With arms down, small brown lapel edges are still visible at the shoulder from behind. The neck goes up into the skull, seen without hair from the side and back, at rest, nodding, turning and bowing."
     },
     "topology": {
       "question": "In wires.png, points sit where the outline turns or a joint bends, and nowhere else.",
@@ -202,7 +202,7 @@
     "deformation": {
       "question": "In every clip, joints bend without collapsing and no part comes through another.",
       "verdict": "pass",
-      "note": "All 12 clips: legs stay inside the coat, the ponytail stays off the back, and no shirt shows from behind."
+      "note": "All 12 clips: legs stay inside the coat, the ponytail stays off the back, and no shirt shows from behind. The skirt came through the back of the coat in the bow: fixed and looked at again."
     },
     "motion": {
       "question": "Each clip reads as its name at a glance, with weight; hair, cloth and soft parts lag and settle, neither stiff nor like jelly.",

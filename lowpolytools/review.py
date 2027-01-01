@@ -393,6 +393,18 @@ def measure_floating(character, parts) -> dict:
         if gap > FLOATING:
             middle = sum(points, Vector()) / len(points) / character.HEIGHT
             loose.append((gap, f"{part.name} by {gap:.1%} at ({middle.x:.2f}, {middle.y:.2f}, {middle.z:.2f}) of the height"))
+    # The head counts as joined only through the neck: locks that touch a collar say nothing. From the axis of the neck there
+    # must be a wall to the back and to both sides at every height, or the background shows between skull and neck.
+    head, bones = next((p for p in parts if p.name == "HEAD"), None), character.SKELETON.bones
+    if head and "neck" in bones and "head" in bones:
+        walls = [BVHTree.FromPolygons([Vector(v) for v in p.verts], p.faces) for p in parts if not p.name.startswith("HAIR")]
+        low, high = Vector(bones["neck"].head), Vector(bones["head"].head)
+        wide = max(v[0] for v in head.verts) * 2
+        up = high + (Vector(bones["head"].tail) - high) * .3
+        points = [low.lerp(high, i / 12) for i in range(12)] + [high.lerp(up, i / 12) for i in range(13)]
+        open_ = [q for q in points if not all(any(t.ray_cast(q, Vector(d), wide)[0] for t in walls) for d in ((0, 1, 0), (1, 0, 0), (-1, 0, 0)))]
+        if open_:
+            loose.append((1, f"HEAD is apart from the neck for {len(open_) * (up - low).length / 24 / character.HEIGHT:.1%} of the height: use Head.neck"))
     return {"pass": not loose, "detail": "; ".join(t for _, t in sorted(loose, reverse=True)[:4]) or "every loose piece touches another"}
 
 
@@ -662,7 +674,7 @@ def review(character, folder: Path, references: list[Path], brief: str = "") -> 
     checks["head_turned"] = measure_turned(parts)
     checks["drawing_on_the_skin"] = measure_drawing(character, parts, atlases)
     checks["pixel_art_face"] = measure_pixels(character, parts, atlases)
-    checks["nothing_floats"] = measure_floating(character, parts)
+    checks["nothing_floats"] = measure_floating(character, character.build()[0])   # before trim(), which opens the skull under the hair
     checks["body_profile"] = profile.measure(character, parts)
     checks["secondary_motion"] = measure_springs(character)
     checks["no_clashes"] = measure_clashes(character, rig, parts)

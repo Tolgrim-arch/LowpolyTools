@@ -149,7 +149,7 @@ def _escapes(tree, origin, direction, own: int) -> bool:
             return True
         if n.dot(direction) > 0 and index != own:   # a bent quad may pass over its own middle
             return False
-        origin = hit + direction * 1e-4
+        origin = hit + direction * 1e-6     # short: cloth and its lining may lie closer than a tenth of a millimetre
     return False
 
 

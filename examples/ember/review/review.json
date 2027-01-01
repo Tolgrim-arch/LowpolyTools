@@ -1,6 +1,6 @@
 {
   "character": "ember",
-  "fingerprint": "ec3b47af85510a84045394d4a511cada4fd954592442c5061e06cf54788238f4",
+  "fingerprint": "1ee83221a4fb512382aabb9d58e3e6cc3f9a6fdaf8199a0aca7c6a7703b60d30",
   "reference": "b.jpg, a.jpg",
   "brief": "",
   "sheets": [
@@ -21,7 +21,7 @@
   "measured": {
     "triangles": {
       "pass": true,
-      "detail": "2868 of 3000"
+      "detail": "2884 of 3000"
     },
     "feet_on_floor": {
       "pass": true,
@@ -109,7 +109,7 @@
     },
     "triangles_earn_their_place": {
       "pass": true,
-      "detail": "16 of 2868 could go: MOUTH_SIDE 0 never seen, 4 on straight surfaces; EAR_R 0 never seen, 4 on straight surfaces; EAR_L 0 never seen, 4 on straight surfaces; HAND_R 0 never seen, 2 on straight surfaces"
+      "detail": "24 of 2884 could go: HEAD 8 never seen, 0 on straight surfaces; MOUTH_SIDE 0 never seen, 4 on straight surfaces; EAR_R 0 never seen, 4 on straight surfaces; EAR_L 0 never seen, 4 on straight surfaces"
     },
     "unlit_materials": {
       "pass": true,
@@ -117,7 +117,7 @@
     },
     "glb_matches_model": {
       "pass": true,
-      "detail": "2868 triangles in the GLB, 2868 in the model"
+      "detail": "2884 triangles in the GLB, 2884 in the model"
     },
     "clips_in_glb": {
       "pass": true,
@@ -187,7 +187,7 @@
     "side_back": {
       "question": "Side and back hold up: no holes, no parts showing through, nothing floating.",
       "verdict": "pass",
-      "note": "No holes. Back spikes trail behind the head, wings leave the shoulder blades, earrings and pins lie on ear and hair. Only the ends of the claw marks show beside the locks, as in the pictures."
+      "note": "No holes. Back spikes trail behind the head, wings leave the shoulder blades, earrings and pins lie on ear and hair. Only the ends of the claw marks show beside the locks, as in the pictures. The neck goes up into the skull, seen without hair from the side and back, at rest, nodding, turning and bowing."
     },
     "topology": {
       "question": "In wires.png, points sit where the outline turns or a joint bends, and nowhere else.",

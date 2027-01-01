@@ -15,7 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from lowpolytools import expressions, kit, speech
 from lowpolytools.body import Body
 from lowpolytools.__main__ import expression_table, load, names
-from lowpolytools.geometry import Part, mirrored_skin, normal
+from lowpolytools.geometry import Part, mirrored_skin, normal, ring_z
 from lowpolytools.motion import CLIPS, clips_for
 from lowpolytools.painting import Atlas
 from lowpolytools.reference import mask, outline_jaw, silhouette_match
@@ -23,7 +23,7 @@ from lowpolytools.rig import Skeleton, Soft, Spring
 from lowpolytools import profile
 from lowpolytools.profile import leg_depths, trunk_depths
 from lowpolytools.topology import folds, model, spare_points
-from lowpolytools.review import CHIN_LIMIT, VISUAL, blockers, fingerprint, measure, measure_pixels, measure_turned, bent_drawings
+from lowpolytools.review import CHIN_LIMIT, VISUAL, blockers, fingerprint, measure, measure_floating, measure_pixels, measure_turned, bent_drawings
 
 
 class Geometry(unittest.TestCase):
@@ -116,6 +116,21 @@ class Heads(unittest.TestCase):
             if 20 < abs(x) < 80 and z < 45:
                 skin.verts[i] = (x, y + 60, z)
         self.assertFalse(measure_turned([skin, *planes])["pass"])
+
+    def test_a_head_apart_from_its_neck_is_refused(self):
+        import bpy  # noqa: F401  (mathutils)
+        from types import SimpleNamespace as Any
+        paint = lambda p, n: [(0, 0)] * len(p)
+        _, head = self.head()
+        skin = head.mesh(paint, paint, paint)
+        chin, rings = min(v[2] for v in skin.verts), lambda z: ring_z(z, 18, 18, 18, 8)
+        bone = lambda a, b: Any(head=(0, 0, a), tail=(0, 0, b))
+        who = Any(HEIGHT=200, SKELETON=Any(bones={"neck": bone(chin - 30, chin), "head": bone(chin, 200)}))
+        joined = head.neck(Part("NECK"), [rings(chin - 40), rings(chin - 1)], paint)
+        short = Part("NECK").loft([rings(chin - 40), rings(chin - 1)], paint)
+        lock = Part("HAIR_LOCK").loft([ring_z(z, 60, 60, 60, 8) for z in (chin - 40, chin + 90)], paint)
+        self.assertTrue(measure_floating(who, [skin, joined])["pass"])
+        self.assertFalse(measure_floating(who, [skin, short, lock])["pass"])
 
     def test_half_a_mouth_lies_flat_on_each_cheek(self):
         import bpy  # noqa: F401  (mathutils)

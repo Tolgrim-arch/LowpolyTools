@@ -133,7 +133,7 @@ class Head:
         k = min([PROFILE] + [room(y) / x for x, y in mouth if x > 0])
         on_cheek = lambda x, q: (x / k, q[1], (q[0] + x, q[1], q[2] - x * slant))
         self.profile = [on_cheek(0, high), on_cheek(wide[0], high), on_cheek(wide[1], deep), on_cheek(0, deep)]
-        self.unit, self.centre = unit, (top, inner)
+        self.unit, self.centre, self.nose = unit, (top, inner), nose
 
     def half(self, y: float) -> float:
         """Half width of the face at a row of the drawing."""
@@ -189,6 +189,12 @@ class Head:
                 part.verts.append(at)
             index.append(spots[key])
         part.face(index, paint(face) if lift else paint)
+
+    def neck(self, part: Part, rings, paint) -> Part:
+        """Neck from the given rings (the last one under the jaw) up into the skull, to the row of the nose. The jaw rises
+        towards the ears, so a neck that ends at the height of the chin leaves a gap behind it."""
+        top = self._at((0, self.nose, 0))[2]
+        return part.loft([*rings, [(x, y, top) for x, y, _ in rings[-1]]], paint)
 
     def planes(self, home: dict, lift: float) -> list[Part]:
         """EYES and MOUTH: flat planes, parallel to the flat ground that the head keeps for them. MOUTH_SIDE: the same mouth

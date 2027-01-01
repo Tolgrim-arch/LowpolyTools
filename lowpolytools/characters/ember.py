@@ -662,6 +662,7 @@ def body_parts(p):
     shrug.loft([ring_z(FLOOR - y, a, f, b, 12) for y, a, f, b in shell], p["shrug"])
     choker = Part("CHOKER", skin="neck").loft([ring_z(FLOOR - y, a, f, b, 10) for y, a, f, b in ((139.5, 13.8, 12.6, 12.4), (127, 12.4, 11.4, 11.4))],
                                               lambda pts, n: (p["black_light"] if n[0] < -.6 else p["black"])(pts, n), cap_end=p["skin_mid"])
+    FACE.neck(choker, [ring_z(FLOOR - 129, 10.2, 9.4, 9.4, 8)], p["skin_mid"])
     shorts = Part("SHORTS", skin=LOOSE_LEG)
     rows = [(297, 30, 15, 17), (286, 53, 30.5, 36.5), (272, 48, 30, 41), (257, 38.5, 27, 34), (244, 31, 22.5, 23.5), (231.5, 25.8, 19.4, 17)]
     shorts.loft([ring_z(FLOOR - y, a, f, b, 12) for y, a, f, b in rows], p["shorts"], cap_start=p["denim_dark"])

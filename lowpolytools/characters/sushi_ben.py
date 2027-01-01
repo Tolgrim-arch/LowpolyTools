@@ -293,8 +293,7 @@ def torso_parts(p) -> list[Part]:
             (163, .262, .262, .135), (154, .252, .225, .140), (146, .230, .150, .135), (141, .165, .105, .115),
             (138, .075, .072, .080)]
     torso.loft([ring_z(zz(r), a, f, b, 14) for r, a, f, b in rows], p["torso"], cap_end=p["skin_dark"])
-    torso.loft([ring_z(zz(142), .066, .066, .066, 8, cy=.0), ring_z(zz(124), .056, .058, .058, 8, cy=.02)],
-               p["skin_dark"])
+    FACE.neck(torso, [ring_z(zz(142), .066, .066, .066, 8, cy=.0), ring_z(zz(124), .056, .058, .058, 8, cy=.02)], p["skin_dark"])
     # Collar: blue inside, white flaps that open over the chest.
     collar = Part("COLLAR", skin="chest")
     for s in (-1, 1):
@@ -372,7 +371,7 @@ def coat_parts(p) -> list[Part]:
         (.72, (.500, -.265), (.560, -.050), (.375, .300), .360, .72),
         (1.08, (.462, -.243), (.510, -.040), (.342, .280), .335, 1.08),
         (1.35, (.425, -.220), (.460, -.030), (.310, .260), .310, 1.35),
-        (1.80, (.352, -.190), (.372, -.010), (.250, .200), .240, 1.80),
+        (1.80, (.352, -.190), (.372, -.010), (.250, .235), .285, 1.80),
         (1.98, (.335, -.190), (.372, .000), (.260, .190), .225, 1.98),
         (2.10, (.372, -.185), (.425, .010), (.300, .185), .215, 2.10),
         (2.335, (.395, -.110), (.420, .010), (.300, .165), .190, 2.335),
@@ -405,7 +404,7 @@ def coat_parts(p) -> list[Part]:
 
 
 K = HEIGHT / UNITS
-UNDER = ("SHIRT_SLEEVE_R", "SHIRT_SLEEVE_L")   # worn below the coat: never seen from behind
+UNDER = ("SKIRT", "SHIRT_SLEEVE_R", "SHIRT_SLEEVE_L")   # worn below the coat: never seen from behind
 
 # Joints in drawing units: right side only, the left is mirrored.
 FACE = kit.Head([(34, 26), (52, 42), (80, 51), (136, 50.5), (158, 34), (170, 20), (182, 3)], h, unh, DRAWING, mid=86, nose=136,
