@@ -167,6 +167,24 @@ class Head:
         front, they end up so far forward that they hide it from the side."""
         return self.to_space(cx, cy, self.depth(cx, cy) + lift)
 
+    def around(self, angle: float, row: float, lift: float = 0.0, hang: float | None = None) -> Point:
+        """Point over the skin seen from above: angle in degrees from the front, positive to the viewer's right. Below the
+        row `hang` hair no longer follows the skin, but falls straight."""
+        a, y = math.radians(angle), row if hang is None else min(row, hang)
+        y = min(max(y, self.outline[0][0] + .5), self.outline[-1][0] - .5)
+        sx, cz, far = math.sin(a), math.cos(a) / self.unit, 0.0
+        for f in self.faces:
+            cut = [(p[0] + (q[0] - p[0]) * (y - p[1]) / (q[1] - p[1]), p[2] + (q[2] - p[2]) * (y - p[1]) / (q[1] - p[1]))
+                   for p, q in zip(f, f[1:] + f[:1]) if (p[1] - y) * (q[1] - y) < 0]
+            for (x0, z0), (x1, z1) in zip(cut[::2], cut[1::2]):
+                area = sx * (z1 - z0) - cz * (x1 - x0)
+                if abs(area) > 1e-9:
+                    r, along = (x0 * z1 - z0 * x1) / area, (x0 * cz - z0 * sx) / area
+                    if -1e-6 <= along <= 1 + 1e-6:
+                        far = max(far, r)
+        x, d = math.sin(a) * (far + lift), math.cos(a) * (far + lift)
+        return self.to_space(self.mid + x, row - lift * (.9 if row <= self.outline[0][0] + 4 else 0), d)
+
     def mesh(self, paint, under, crown, name: str = "HEAD") -> Part:
         part, spots = Part(name, skin="head"), {}
         for face, tone in [(f, paint) for f in self.faces] + [(f, under) for f in self.under] + [(self.cap, crown)]:
@@ -415,20 +433,40 @@ def ear(part: Part, at: Point, height: float, light, shade, point: float = 0.0, 
     return part
 
 
-def locks(part: Part, roots: list[Point], notches: list[Point], tips: list[Point], light, mid, inside) -> Part:
-    """A fringe or a curtain of pointed locks that share their roots, so that no gap opens between them. Give, in order
-    round the head, n + 1 roots, n + 1 notches under them, and n tips. The second tone is a wedge that starts at a root:
-    lay the roots on the cap and give both the same tone, and no line shows where they meet."""
-    middle = [sum(r[i] for r in roots) / len(roots) for i in range(2)]
-    for i, tip in enumerate(tips):
-        a, b, c, d = roots[i], roots[i + 1], notches[i + 1], notches[i]
-        away = [tip[k] + (a[k] + b[k]) / 2 - 2 * middle[k] for k in range(2)]
-        for outline, tone in (((a, b, tip, d), light), ((b, c, tip), mid)):
-            n = normal(list(outline))
-            outline = outline[::-1] if n[0] * away[0] + n[1] * away[1] < 0 else outline
-            # Two sides at the same place get mixed up by renderers: the inner one is a hair closer to the middle.
-            under = [(q[0] + (middle[0] - q[0]) * .03, q[1] + (middle[1] - q[1]) * .03, q[2]) for q in outline[::-1]]
-            for side, paint in ((outline, tone), (under, inside)):
+def lock(part: Part, head: Head, root: float, tip: tuple[float, float], width: float, region, inside, lift: float = 4.0,
+         body: float = 5.0, hang: float | None = None, bend: float = 0.0) -> Part:
+    """One big lock of hair: it starts at the crown, runs over the skull and ends in a sharp point. Build a head of hair from
+    a few, of different widths, each over the next: fringe last.
+
+    root: angle at the crown; tip: (angle, row) of the point. Angles are those of `Head.around`. width: of its widest part, lift:
+    of its edges over the skin, body: how much more its ridge stands out, all in units of the drawing. bend: degrees that
+    the middle of the lock swings to one side. region: its texture, in (units from the ridge, row), shared by all the locks."""
+    top, end = head.outline[0][0], tip[1]
+    middle = head.to_space(head.mid, 0, 0)
+    crown = head.to_space(head.mid, top - lift * .3 - 2, -6)      # one point for every lock
+    tall = head.outline[-1][0] - top       # the same rows for every lock, so that their edges meet
+    rows = [top, top + tall * .05, top + tall * .19, top + tall * .36, (top + tall * .36 + end * 1.5) / 2.5, end]
+    sections = []
+    for row, share in zip(rows, (0, .55, .85, 1, .75, 0)):
+        t = (row - top) / (end - top)
+        angle = root + (tip[0] - root) * min(t * 1.5, 1) ** .8 + bend * math.sin(math.pi * t)
+        out = head.around(angle, row, lift, hang)
+        radius = math.hypot(out[0] - middle[0], out[1] - middle[1]) / math.dist(head.to_space(0, 0, 0), head.to_space(1, 0, 0))
+        half = min(math.degrees(width * share / 2 / max(radius, 1)), 50)
+        places = [(head.around(angle + s * half, row, lift + (body if not s else 0), hang), s * width * share / 2, row) for s in (-1, 0, 1)]
+        sections.append(places if share else [(crown if row == top else out, 0.0, row)] * 3)
+    for a, b in zip(sections, sections[1:]):
+        for i in (0, 1):
+            quad = [a[i], a[i + 1], b[i + 1], b[i]]
+            quad = [q for k, q in enumerate(quad) if q[0] != quad[k - 1][0]]
+            pts = [q[0] for q in quad]
+            n, away = normal(pts), [sum(p[k] for p in pts) - len(pts) * middle[k] for k in range(2)]
+            if n[0] * away[0] + n[1] * away[1] + n[2] * (pts[0][2] - middle[2]) * .01 < 0:
+                quad = quad[::-1]
+            uvs = [region.uv(u, v) for _, u, v in quad]
+            # Two sides at the same place get mixed up by renderers: the inner one is a little closer to the middle.
+            under = [(p[0] + (middle[0] - p[0]) * .03, p[1] + (middle[1] - p[1]) * .03, p[2]) for p, _, _ in quad[::-1]]
+            for side, paint in (([q[0] for q in quad], lambda _, n: uvs), (under, inside)):
                 base = len(part.verts)
                 part.verts += side
                 part.face(range(base, base + len(side)), paint)

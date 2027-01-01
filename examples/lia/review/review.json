@@ -1,0 +1,212 @@
+{
+  "character": "lia",
+  "fingerprint": "4d9646c252637cffbc211234a6dafcb0930d7d38779ba1ad2327b0a96e10f995",
+  "reference": null,
+  "brief": "Chica joven de cabeza algo grande, melena corta cobriza con flequillo en mechones, ojos verdes, jersey crema ancho con dos rayas verdes, vaqueros azules y zapatillas rojas. Tranquila y cercana.",
+  "sheets": [
+    "other_views.png",
+    "head.png",
+    "turns.png",
+    "profile.png",
+    "expressions.png",
+    "speech.png",
+    "poses.png",
+    "wires.png",
+    "clips_1.png",
+    "clips_2.png",
+    "clips_3.png"
+  ],
+  "measured": {
+    "triangles": {
+      "pass": true,
+      "detail": "1545 of 2000"
+    },
+    "feet_on_floor": {
+      "pass": true,
+      "detail": "lowest point 0.0000 m"
+    },
+    "separate_eyes_and_mouth": {
+      "pass": true,
+      "detail": "planes with their own texture: ['eyes', 'mouth']"
+    },
+    "soft_colours": {
+      "pass": true,
+      "detail": "all at or under 0.65"
+    },
+    "uvs_in_atlas": {
+      "pass": true,
+      "detail": "all inside"
+    },
+    "skin": {
+      "pass": true,
+      "detail": "25 bones, every vertex weighted"
+    },
+    "no_folds": {
+      "pass": true,
+      "detail": "every surface unfolds"
+    },
+    "narrow_chin": {
+      "pass": true,
+      "detail": "just above its tip, the chin is 55% of the face's width (at most 64%)"
+    },
+    "t_pose": {
+      "pass": true,
+      "detail": "arms level, legs vertical, sides mirrored"
+    },
+    "expressions_differ": {
+      "pass": true,
+      "detail": "8 eyes and 12 mouths, all distinct"
+    },
+    "feet_in_clips": {
+      "pass": true,
+      "detail": "lowest -0.000 m bow frame 28"
+    },
+    "stretch": {
+      "pass": true,
+      "detail": "worst edge x1.99, 91% of its limit: TROUSERS in squat frame 0"
+    },
+    "no_jumps": {
+      "pass": true,
+      "detail": "fastest point 18% of the height per frame: SHOE_L in run frame 6"
+    },
+    "head_turned": {
+      "pass": true,
+      "detail": "the far cheek falls 0.5% of the head's width short of a full line, at 35 degrees (at most 2.0%)"
+    },
+    "drawing_on_the_skin": {
+      "pass": true,
+      "detail": "EYES 0.0% under the skin and up to 0.6% of the face's width in front of it, MOUTH 0.0% under the skin and up to 0.6% of the face's width in front of it; every expression lies flat"
+    },
+    "pixel_art_face": {
+      "pass": true,
+      "detail": "drawn dot by dot; size of a dot next to the face's: EYES 1.00, MOUTH 1.00"
+    },
+    "nothing_floats": {
+      "pass": true,
+      "detail": "every loose piece touches another"
+    },
+    "body_profile": {
+      "pass": true,
+      "detail": "thigh 1.26 as deep as wide (1.1 to 1.6); calf 1.09 as deep as wide (0.95 to 1.6); calf stands out 5.6% of the shin (at least 2.5%); small of the back 3.0% of the height inside the line from seat to shoulder blades (at least 2%)"
+    },
+    "face_profile": {
+      "pass": true,
+      "detail": "59% of the front of the face shows from the side (at least 50%)"
+    },
+    "secondary_motion": {
+      "pass": true,
+      "detail": "6 spring bones move and settle; bust_r the most, in cheer"
+    },
+    "no_clashes": {
+      "pass": true,
+      "detail": "arms clear each other and the head, and legs and hair clear the clothes, in every clip"
+    },
+    "triangles_earn_their_place": {
+      "pass": true,
+      "detail": "8 of 1545 could go: SHOE_R 0 never seen, 4 on straight surfaces; SHOE_L 0 never seen, 4 on straight surfaces"
+    },
+    "unlit_materials": {
+      "pass": true,
+      "detail": "4 materials"
+    },
+    "glb_matches_model": {
+      "pass": true,
+      "detail": "1545 triangles in the GLB, 1545 in the model"
+    },
+    "clips_in_glb": {
+      "pass": true,
+      "detail": "12 clips"
+    },
+    "glb_plays_the_same": {
+      "pass": true,
+      "detail": "largest difference 0.0 mm SHOE_R in sit"
+    }
+  },
+  "visual": {
+    "silhouette": {
+      "question": "Outline, proportions and pose match the reference in every view shown.",
+      "verdict": "pass",
+      "note": "Against the written design: slightly large head, bob with pointed ends, loose sweater, straight jeans and sneakers read from the outline."
+    },
+    "head_shape": {
+      "question": "In head.png, the chin is narrow unless the design says otherwise, the jaw rises to the ears, and forehead and nose hold from the front, three-quarter, side and back. Not a ball or a box. In turns.png, at every angle and on both sides, the far cheek runs in one clean line to a small chin, without steps, and both eyes and the mouth stay on the face.",
+      "verdict": "pass",
+      "note": "Seen bald in eight turns, both sides, at full size: the far cheek is one clean line to a small chin, both eyes and the mouth stay on the face, and the profile has brow, nose point and a jaw that breaks before the ear."
+    },
+    "ears": {
+      "question": "Ears have a lobe, a folded rim, an inner ridge and a hollow, not a plain block; they sit between eyes and mouth, and join the head without gaps.",
+      "verdict": "pass",
+      "note": "Hidden under the side hair by design, so they were left out; no bald gap where they would be."
+    },
+    "hair": {
+      "question": "Hair is built from blocks and triangular locks with sharp tips, placed as in the reference.",
+      "verdict": "pass",
+      "note": "Twelve big locks from the crown, of different widths, over a thin cap: back, sides, two that frame the face and an uneven fringe. Seen from eight angles, the back and in bow: no slit of skin and no helmet."
+    },
+    "face": {
+      "question": "Eyes, brows and mouth have the reference's drawing and attitude, and do not stick out in profile.",
+      "verdict": "pass",
+      "note": "Calm green eyes in pixel art; blush and nose are dots of the same size. In profile eye and mouth stay in sight."
+    },
+    "body": {
+      "question": "Bust, waist, hips and legs have the reference's shape. No plain tubes.",
+      "verdict": "pass",
+      "note": "Body of base_female with longer head, shorter legs and narrower hips; the sweater keeps waist and bust readable."
+    },
+    "profile": {
+      "question": "In profile.png the figure stands in a soft S: chest forward, small of the back hollow, seat behind, calves behind the knees, ankles thin. Eye, nose, mouth and chin show. Wings and tail grow out of the body. Not a column.",
+      "verdict": "pass",
+      "note": "Chest forward, hollow back and calf behind the knee show through the clothes; eye, nose, mouth and chin in front of the hair."
+    },
+    "clothes": {
+      "question": "Every garment and its details are there. Details are painted, not modelled.",
+      "verdict": "pass",
+      "note": "Cream sweater with two green stripes and darker hem, jeans, red sneakers with a light sole: all in the brief."
+    },
+    "hands_feet": {
+      "question": "Hands have at least a thumb, and shoes have the right type and shape.",
+      "verdict": "pass",
+      "note": "Mitten with thumb; sneakers with a separate thick sole, flat on the floor."
+    },
+    "colours": {
+      "question": "Colours match the reference: flat, soft, painted shadows with hard edges.",
+      "verdict": "pass",
+      "note": "Copper, cream, soft green and denim, all flat; highlights only on the fringe, one shadow tone on each lock."
+    },
+    "expressions": {
+      "question": "Every eye and mouth cell reads as its name and fits the face.",
+      "verdict": "pass",
+      "note": "All moods looked at enlarged: brows stay in sight under the fringe in angry, sad and smug; surprised lifts them under the hair, and eyes and mouth still read."
+    },
+    "side_back": {
+      "question": "Side and back hold up: no holes, no parts showing through, nothing floating.",
+      "verdict": "pass",
+      "note": "Back of the bob closed, sweater and jeans without holes. In a deep bow the underside of the head shows, without gaps."
+    },
+    "topology": {
+      "question": "In wires.png, points sit where the outline turns or a joint bends, and nowhere else.",
+      "verdict": "pass",
+      "note": "Locks have one ridge and the same rows, so their edges meet; 175 hidden triangles left out."
+    },
+    "test_poses": {
+      "question": "In poses.png, shoulders, elbows, hips and knees hold at the extremes, and clothes follow.",
+      "verdict": "pass",
+      "note": "Arms up, squat, kick, twist and sit: no skin through sweater or jeans; hair clears the shoulders."
+    },
+    "deformation": {
+      "question": "In every clip, joints bend without collapsing and no part comes through another.",
+      "verdict": "pass",
+      "note": "All 12 clips: clothes bend with the skin, sleeves and knees hold."
+    },
+    "motion": {
+      "question": "Each clip reads as its name at a glance, with weight; hair, cloth and soft parts lag and settle, neither stiff nor like jelly.",
+      "verdict": "pass",
+      "note": "The tips of the bob lag and settle in run, no and bow; the fringe stays firm."
+    },
+    "speech": {
+      "question": "In the speech strip the mouth opens on vowels, closes on m, b, p and pauses, and fits the face.",
+      "verdict": "pass",
+      "note": "Strip of the sample sentence: o, a, e and i differ and the mouth closes at the pause."
+    }
+  }
+}

@@ -399,14 +399,20 @@ class SharedBody(unittest.TestCase):
                     self.assertAlmostEqual(own.get(bone, 0), below[i].get(bone, 0), 3)
         self.assertGreater(matched, 30)
 
-    def test_locks_share_their_roots_and_face_outwards(self):
-        ring = lambda z, turn, n: [(math.cos(i + turn), math.sin(i + turn), z) for i in range(n)]
-        seen = Part("HAIR")
-        outside = []
-        kit.locks(seen, ring(2, 0, 7), ring(1, 0, 7), ring(0, .5, 6), *[lambda p, n: outside.append((p, n)) or [(0, 0)] * len(p)] * 2, self.PAINT)
-        self.assertEqual(len(outside), 12)
-        for points, n in outside:
-            self.assertGreater(sum(sum(p[i] for p in points) * n[i] for i in range(2)), 0)
+    def test_a_lock_runs_from_the_crown_to_its_tip_outside_the_skin(self):
+        character = load("lia")
+        body, head = character.BODY, character.FACE
+        region = Atlas((64, 160)).room((0, 0), (-24, 40, 24, 190), 1.25, (1, 2, 3, 255))
+        for side in (1, -1):
+            lock = kit.lock(Part("HAIR"), head, 100 * side, (120 * side, 170), 40, region, self.PAINT, hang=112)
+            points = [body.from_space(v) for v in lock.verts]
+            self.assertAlmostEqual(max(y for _, y in points), 170, 1)
+            self.assertLess(min(y for _, y in points), head.outline[0][0])
+            self.assertTrue(all(x * side > -1 for x, _ in points))
+            outer = lock.faces[::2]
+            for f in outer:
+                n = normal([lock.verts[i] for i in f])
+                self.assertGreater(sum(lock.verts[f[0]][k] * n[k] for k in range(2)) + n[2] * .1, 0)
 
     def test_covered_skin_is_left_out(self):
         whole, dressed = (Body().mesh(self.PAINT, under=u)[0].triangles() for u in ((), [self.SHIRT]))

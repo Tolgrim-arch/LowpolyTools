@@ -4,8 +4,6 @@ Copy this file to make another one. Everything is in the pixels of `body.py`: se
 """
 from __future__ import annotations
 
-import math
-
 from .. import kit
 from ..body import DOT, Body
 from ..expressions import PixelFace
@@ -19,7 +17,7 @@ HEIGHT = BODY.height
 REFERENCE_VIEWS = []
 
 C = dict(skin=(250, 222, 202), skin_mid=(232, 186, 168), blush=(246, 196, 182), cloth=(150, 158, 178), cloth_dark=(116, 122, 146), trim=(226, 228, 234),
-         hair=(196, 132, 104), hair_mid=(178, 114, 92), hair_dark=(146, 90, 80), knit=(236, 222, 196), knit_dark=(206, 184, 160), stripe=(126, 160, 152),
+         hair=(196, 132, 104), hair_light=(212, 150, 118), hair_mid=(178, 114, 92), hair_dark=(146, 90, 80), knit=(236, 222, 196), knit_dark=(206, 184, 160), stripe=(126, 160, 152),
          denim=(98, 112, 146), denim_dark=(74, 84, 116), shoe=(206, 116, 104), sole=(244, 240, 230))
 C = {k: v + (255,) for k, v in C.items()}
 
@@ -36,7 +34,7 @@ def build():
     faces, home = DRAWING.atlases()
     sweater = [lambda x, y, s: 346 - y, lambda x, y, s: y - 183 + x * .1, lambda x, y, s: 222 - x]
     trousers = [lambda x, y, s: y - 320, lambda x, y, s: 672 - y]
-    parts = BODY.mesh(BODY.paint(atlas, C), feet=False, under=[sweater, trousers]) + BODY.head_parts(FACE, atlas, home, C, ears=False)   # under the hair
+    parts = BODY.mesh(BODY.paint(atlas, C), feet=False, under=[sweater, trousers]) + BODY.head_parts(FACE, atlas, home, C, ears=False)
 
     # Clothes: cut from the body, a little larger.
     knit = atlas.room((190, 288), (-95, 172, 95, 372), DOT, C["knit"])
@@ -50,27 +48,28 @@ def build():
                               BODY.two_tone(p["denim"], p["denim_dark"]), p["denim_dark"]))
     parts += kit.pair(kit.sneaker(Part("SHOE_R", skin="foot_r"), BODY.at(25, 730, 450)[0], p["shoe"], p["sole"], .46))
 
-    # Hair, in the pixels of the face: x from the middle, y down, depth to the front.
-    at, unit = BODY.to_space, BODY.unit * BODY.head
-    parts.append(BODY.hair("HAIR_CAP", FACE, [lambda x, y, d: 128 - y + max(0, 8 - d), lambda x, y, d: 84 - y + max(0, 30 - d) * 3],
-                           lambda x, y, d: 6 * unit, p["hair"], p["hair"]))
-    tones = p["hair"], p["hair_mid"], p["hair_dark"]
-    # Fringe: (x, row) of notches and tips, on the skin.
-    on = lambda x, y, lift: at(x, y, FACE.depth(x, y) + lift)
-    notches = [(-49, 112), (-33, 92), (-13, 90), (6, 87), (25, 91), (49, 112)]
-    parts.append(kit.locks(Part("HAIR_FRINGE", skin="head"), [on(x * 1.04, 80, 8) for x, _ in notches], [on(x, y, 6) for x, y in notches],
-                           [on(x, y, 7) for x, y in ((-43, 120), (-25, 101), (-3, 110), (14, 98), (40, 117))], *tones))
-    # Bob: one curtain round the head from temple to temple. Angles from the front; the first and last locks frame the face.
-    def ring(angle, y, x, d):
-        a = math.radians(angle)
-        return at(math.sin(a) * x, y, math.cos(a) * d - 3)
-    half = [62, 92, 120, 150]
-    angles = half + [360 - a for a in reversed(half)]
-    low = [(70, 170), (101, 158), (132, 160), (180, 163), (228, 160), (259, 158), (290, 170)]
+    # Hair: a cap that only closes the gaps, and a few big locks from the crown, each over the one before.
+    unit = BODY.unit * BODY.head
+    parts.append(BODY.hair("HAIR_CAP", FACE, [lambda x, y, d: 120 - y + max(0, -6 - d) * 2, lambda x, y, d: 82 - y + max(0, 40 - d) * 2],
+                           lambda x, y, d: 3 * unit, p["hair"], p["hair"]))
+    strands, shine = (atlas.room((x, 288), (-24, 40, 24, 190), DOT, C["hair"]) for x in (410, 450))    # the second has a highlight
+    for room in (strands, shine):
+        room.poly([(14, 78), (24, 62), (24, 190), (8, 190)], C["hair_mid"])       # the side that turns away
+        room.poly([(-12, 120), (-9, 112), (-7, 190), (-13, 190)], C["hair_mid"])
+    shine.poly([(-13, 70), (-4, 68), (-5, 80), (-8, 88), (-12, 82)], C["hair_light"])
+    shine.poly([(0, 68), (5, 69), (3, 79), (0, 76)], C["hair_light"])
+
     def swing(q):   # fixed at the root, loose at the tips, and shared at the nape
         y = BODY.from_space(q)[1]
-        loose, right = min(max((y - 104) / 50, 0), 1), min(max(.5 + q[0] / (40 * unit), 0), 1)
+        loose, right = min(max((y - 110) / 60, 0), 1), min(max(.5 + q[0] / (40 * unit), 0), 1)
         return {"head": 1 - loose, "bob_r": loose * right, "bob_l": loose * (1 - right)}
-    parts.append(kit.locks(Part("HAIR_BOB", skin=swing), [ring(a, 84, 53, 58) for a in angles], [ring(a, 144, 54, 60) for a in angles],
-                           [ring(a, y, 52, 59) for a, y in low], *tones))
+    bob = Part("HAIR_BOB", skin=swing)
+    for root, tip, width, lift in ((180, (180, 168), 52, 5), (128, (138, 178), 56, 7), (-128, (-140, 172), 56, 7), (88, (96, 170), 48, 9), (-88, (-98, 178), 48, 9)):
+        kit.lock(bob, FACE, root, tip, width, strands, p["hair_dark"], lift, 5, hang=112)
+    for root, tip, width in ((74, (69, 172), 34), (-74, (-67, 164), 34)):   # frame the face
+        kit.lock(bob, FACE, root, tip, width, strands, p["hair_dark"], 10, 4, hang=112)
+    fringe = Part("HAIR_FRINGE", skin="head")
+    for root, tip, width, lift in ((6, (4, 109), 32, 5), (56, (54, 136), 32, 9), (26, (31, 102), 42, 8), (-54, (-52, 130), 36, 9), (-16, (-28, 103), 46, 10)):
+        kit.lock(fringe, FACE, root, tip, width, shine, p["hair_dark"], lift, 4)
+    parts += [bob, fringe]
     return parts, {"body": atlas} | faces

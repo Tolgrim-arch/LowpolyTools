@@ -27,7 +27,7 @@ ARM = (213, 456)                # y and s of the arm's axis
 # Right half of the trunk: (x, y, s). First letter: n neck, a armhole, b bust, m shoulder blade, u under the bust, w waist,
 # h hip, g glutes, v crotch, l leg. Then: c centre front, f front, s side, b back, z centre back.
 TRUNK = {
-    "tc": (0, 152, 473), "tf": (10, 152, 470), "ts": (14.5, 146, 461), "tb": (9, 142, 452), "tz": (0, 142, 450),
+    "tc": (0, 152, 473), "tf": (10, 152, 470), "ts": (14.5, 138, 461), "tb": (9, 136, 452), "tz": (0, 136, 450),
     "nc": (0, 191, 471), "nf": (10, 186, 469), "ns": (16, 180, 461), "nb": (10, 180, 451), "nz": (0, 180, 448),
     "a0": (51, 199, 457), "a1": (42, 212, 477), "a2": (43, 228, 477), "a3": (42, 239, 460), "a4": (41, 229, 443), "a5": (42, 211, 442),
     "cc": (0, 212, 491),

@@ -30,7 +30,7 @@ Setup, from the repository or plugin root: `pip install -e ".[blender]"`. `bpy` 
    - Without one: write the design in a paragraph (proportions, hair, clothes, colours, attitude) and fix the height of chin, shoulders, hips and knees first.
    - Never guess proportions from a thumbnail.
 2. **Copy the closest example** into a new module in `lowpolytools/characters/`: `lia.py` (a woman or girl: start here, see below), `kai.py` (original, short, only kit pieces), `sushi_ben.py` (traced from a picture, long hair and coat) or `ember.py` (two pictures, pixel art, wings, tail, claws, trinkets). It must define `NAME`, `HEIGHT`, `TRIANGLE_LIMIT`, `REFERENCE_VIEWS`, `C` (palette), `DRAWING`, `SKELETON` and `build()`. Keep traced numbers in the picture's own pixels and convert them with one function.
-3. **Build in a T-pose with `lowpolytools/kit.py`** before writing geometry of your own: `Head`, `ear`, `skull_cap`, `combed` (back of the head), `locks` (fringes and bobs: pointed locks with shared roots), `spike`, `tail`, `sheet` (coats, capes, skirts), `wrapped_sleeve`, `limb`, `mitten`, `pump`, `sneaker`, `tube` (horns, tails, loose strands), `ribbon` (bent locks with an outline), `wing`, `claw_foot`, `elf_ear`, `frame`, `bar` and `stud` (buckles, clips, spikes), `pair` (mirrors a part whose name ends in `_R`). For the rest: `loft` and `slab` in `geometry.py`. See `references/techniques.md`.
+3. **Build in a T-pose with `lowpolytools/kit.py`** before writing geometry of your own: `Head`, `ear`, `skull_cap`, `combed` (back of the head), `lock` (one big lock from the crown to its point: build hair from a few), `spike`, `tail`, `sheet` (coats, capes, skirts), `wrapped_sleeve`, `limb`, `mitten`, `pump`, `sneaker`, `tube` (horns, tails, loose strands), `ribbon` (bent locks with an outline), `wing`, `claw_foot`, `elf_ear`, `frame`, `bar` and `stud` (buckles, clips, spikes), `pair` (mirrors a part whose name ends in `_R`). For the rest: `loft` and `slab` in `geometry.py`. See `references/techniques.md`.
 4. **Paint** (`painting.py`): draw on an atlas region and project it from the front. The face is **always pixel art**, for every character, even if the reference has smooth lines: a standing rule of the user, not a choice, so never ask. `PixelFace.anime(...)` gives every eye, brow and mouth dot by dot from a few numbers (`sprites.py`). To recreate a character, redraw as text the sprites that make its look (`eyes=`, `brows=`, `mouths=`, `iris_sprite=`), as `sushi_ben.py` does: with the stock eyes a fierce woman turns into a sweet girl. There are no smooth textures either: atlases are small, one dot is one texel, and the dots on the skin and on the face are the same size. See `references/techniques.md`. Look at the face enlarged before going on: `lowpolytools look NAME --view head --face smug`.
 5. **Skin and animate** with the `lowpoly-animation` skill.
    Then run `lowpolytools trim NAME`: it leaves out the faces that no clip or test pose ever shows, and refuses if the picture would change. Repeat it after changing the shape.
@@ -60,6 +60,16 @@ parts.append(BODY.garment("SHIRT", shirt, .012, BODY.two_tone(light, dark), dark
 - Use each for what it shows best: the straight one for proportions, the painted close-up for colours, face and trinkets. Where they disagree, choose the finished one and say so.
 - `REFERENCE_VIEWS` rows are `(view, crop, picture number, pose)`. Define `POSES` for the reference's pose and `VIEWS` for its camera (with sideways aim and roll), so that the review compares like with like.
 - If the design has colours over the saturation limit, list them in `VIVID`. The review checks that they really are in the picture.
+
+## Hair
+
+Draw it as an artist blocks it: a few big locks (10 to 14), each from the crown to one sharp point, of clearly different widths.
+
+- `kit.lock(part, FACE, root, tip, width, region, inside, lift, body, hang)` follows the skull, so you only choose angle, row of the point and width. `lia.py` is the example: a thin cap in the tone of the hair closes the gaps, then back, sides, locks that frame the face, and the fringe last, each with a little more `lift`.
+- Overlap them at the widest row: any space between two locks shows as a slit of skin when the head turns. Vary lengths; equal teeth look like a comb.
+- Fringe: three uneven locks in the middle, the longest between the eyes, and the brows still in sight, or angry and sad look the same.
+- All locks share one small pixel-art `region`: a darker side, one strand, and highlights only on the fringe. Highlights on every lock turn into a headband.
+- Never a smooth cap with a row of small points at its edge: that is a helmet. Look at `turn+50,turn-50,head_side,head_back`, and at `head_back` in `bow`.
 
 ## The head
 
