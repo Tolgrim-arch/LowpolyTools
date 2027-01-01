@@ -6,7 +6,7 @@ LowpolyTools es una herramienta de línea de comandos y un plugin con SKILLS par
 
 *Los tres saludan con la misma animación. De izquierda a derecha: `sushi_ben`, recreado desde una imagen; `kai`, diseñado solo con palabras; y `ember`, recreado desde dos imágenes.*
 
-**Versión actual: 0.10.0.** [Qué sabe hacer](#qué-sabe-hacer) · [Instalación](#instalación) · [Uso](#uso) · [Evolución](#evolución) · [Qué falta por probar](#qué-falta-por-probar)
+**Versión actual: 0.11.0.** [Qué sabe hacer](#qué-sabe-hacer) · [Instalación](#instalación) · [Uso](#uso) · [Evolución](#evolución) · [Qué falta por probar](#qué-falta-por-probar)
 
 ## Cómo funciona
 
@@ -28,9 +28,9 @@ LowpolyTools es una herramienta de línea de comandos y un plugin con SKILLS par
 
 | Personaje | Triángulos | Huesos |
 |---|---|---|
-| `sushi_ben` | 2686 | 36 |
-| `kai` | 1502 | 20 |
-| `ember` | 2809 | 32 |
+| `sushi_ben` | 2709 | 36 |
+| `kai` | 1513 | 20 |
+| `ember` | 2822 | 32 |
 | `base_female` (cuerpo base) | 845 | 23 |
 | `lia` (ejemplo hecho con el cuerpo base) | 1231 | 25 |
 
@@ -126,7 +126,7 @@ El mismo personaje en el primer intento y ahora:
 
 ![sushi_ben en el primer intento, a la izquierda, y en la versión actual, a la derecha](docs/images/antes_despues.png)
 
-| | Primer intento | 0.10.0 |
+| | Primer intento | 0.11.0 |
 |---|---|---|
 | Construcción | Primitivas unidas | Formas trazadas sobre la referencia |
 | Esqueleto y animaciones | Ninguno | Esqueleto humanoide y 12 animaciones |
@@ -150,6 +150,7 @@ El mismo personaje en el primer intento y ahora:
 | 0.8 | Cuerpo femenino base reutilizable y ropa cortada de él; `lia` es el ejemplo. `look` superpone el contorno del modelo a la referencia y muestra cualquier expresión. |
 | 0.9 | Cabeza base nueva para todos los personajes: cráneo profundo, nariz como parte de la malla, mentón pequeño y ojos y boca sobre zonas planas. Sustituye a la anterior, que se eliminó. |
 | 0.10 | Caras siempre en pixel art: se eliminó el dibujo vectorial, hay un juego completo de ojos, cejas y bocas punto a punto, y la revisión rechaza cualquier otra cara. |
+| 0.11 | La cabeza se sostiene en todos los ángulos: mejilla llena en tres cuartos, mandíbula con quiebro, nariz más alta y una boca propia para el perfil. La revisión mira la cabeza girada de ocho formas y rechaza una mejilla hundida. |
 
 Cada personaje sirve para encontrar fallos de la herramienta. Todos quedan anotados, con su causa y su solución, en el [registro de fricciones](docs/friction.md) (en inglés).
 
@@ -157,8 +158,8 @@ Cada personaje sirve para encontrar fallos de la herramienta. Todos quedan anota
 
 - **Instalar el plugin desde GitHub** en Claude Code, Gemini CLI y Codex. Solo se ha probado desde una carpeta local.
 - **Que Gemini o Codex creen un personaje por su cuenta.** Todos los ejemplos los hizo Claude.
-- **Pruebas automáticas en GitHub.** Hay 39 pruebas, pero se ejecutan a mano con `python -m unittest discover tests`.
-- **`base_female` y `lia`.** Ya usan la cabeza nueva. Sus archivos irán a `examples/` cuando termine de afinarse el perfil.
+- **Pruebas automáticas en GitHub.** Hay 41 pruebas, pero se ejecutan a mano con `python -m unittest discover tests`.
+- **`base_female` y `lia`.** Ya usan la cabeza nueva. Sus archivos irán a `examples/` cuando pasen la revisión con la cabeza de la 0.11.
 - **Diferencias conocidas de `ember`** con su referencia: los cuernos más verticales y las alas no tienen el borde dentado.
 
 ## Contenido del repositorio

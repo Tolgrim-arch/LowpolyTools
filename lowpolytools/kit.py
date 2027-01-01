@@ -50,6 +50,7 @@ class Head:
         top, low = min(y for _, y in eyes), max(y for _, y in eyes)
         gap, edge = min(x for x, _ in eyes) * .9, max(x for x, _ in eyes)
         wide = self.half((top + low) / 2)
+        reach = edge
         edge = max(min(edge * 1.01, self.half(low)), .74 * wide)
         # The line leaves the brow at `inner`, high between the eyes, and slopes out to the nose. The lower edge of the
         # ground drops from there to (lash, under), just below the paint, and goes on to the temple at `outer`.
@@ -57,8 +58,8 @@ class Head:
         steep = max((y - inner) / (x - gap) for x, y in eyes)
         lash = min(gap + (under - inner) / max(steep, 1e-6), edge * .9)
         outer = min(low, under + max([(min(y + (low - top) * .1, under) - under) / (x - lash) for x, y in eyes if x > lash] or [0]) * (edge - lash))
-        if edge > min(self.half(top), self.half(outer)) or low >= above_mouth:
-            raise ValueError(f"the eyes need a face {edge:.1f} wide to each side from row {top:.1f} to {outer:.1f}, over the mouth ({above_mouth:.1f})")
+        if max(edge, reach / 1.02) > min(self.half(top), self.half(outer), self.half(low)) or low >= above_mouth:
+            raise ValueError(f"the eyes need a face {max(edge, reach):.1f} wide to each side from row {top:.1f} to {outer:.1f}, over the mouth ({above_mouth:.1f})")
         on_eye = lambda x, y: (x, y, front - max(x - gap, 0) * tan)
         # The flat ground of the mouth: a shield that hangs from the tip of the nose down to the chin.
         slope = (out + chin) / (tip - nose)
@@ -101,10 +102,11 @@ class Head:
         corner = nose + (tip - nose) * .42
         ear = (self.half(corner) * .97, corner, -back * .1)
         jaw = (self.half(below), below, end[2] + (ear[2] - end[2]) * .72)
-        # The cheek is flat ground too, turned outwards as much as the eyes. It is what keeps the face full when the head
+        # The cheek is flat ground too, turned outwards a little more than the eyes. It is what keeps the face full when the head
         # turns: a face that falls straight back beside the mouth shows a step under the far eye and a beak for a chin.
-        wide = max(self.half(above) * .8 - side, 0), max(self.half(below) * .92 - narrow, 0)
-        apple, jowl = ((q[0] + w, q[1], q[2] - w * tan) for q, w in zip((high, deep), wide))
+        slant = math.tan(math.radians(turn + 12))
+        wide = max(self.half(above) * .93 - side, 0), max(self.half(below) * .97 - narrow, 0)
+        apple, jowl = ((q[0] + w, q[1], q[2] - w * slant) for q, w in zip((high, deep), wide))
         nape = (self.half(low) * .45, corner, -back * .5)
         self.faces.append([lid[0], flip(lid[0]), tip_of_nose])
         both([lid[0], drop, tip_of_nose])
@@ -129,7 +131,7 @@ class Head:
         # Seen from the side, half a mouth starts at the line of the face and runs back over the cheek.
         room = lambda y: wide[0] + (wide[1] - wide[0]) * min(max((y - above) / (below - above), 0), 1)
         k = min([PROFILE] + [room(y) / x for x, y in mouth if x > 0])
-        on_cheek = lambda x, q: (x / k, q[1], (q[0] + x, q[1], q[2] - x * tan))
+        on_cheek = lambda x, q: (x / k, q[1], (q[0] + x, q[1], q[2] - x * slant))
         self.profile = [on_cheek(0, high), on_cheek(wide[0], high), on_cheek(wide[1], deep), on_cheek(0, deep)]
         self.unit, self.centre = unit, (top, inner)
 
@@ -212,7 +214,7 @@ class Head:
         return [*out, part]
 
 
-PROFILE = 1.15    # width of half a mouth on the cheek next to its width from the front, where there is room for it
+PROFILE = 1.3    # width of half a mouth on the cheek next to its width from the front, where there is room for it
 
 
 def _cut(polygon, axis: int, limit: float, side: int) -> list:

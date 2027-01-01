@@ -20,7 +20,7 @@ REFERENCE_VIEWS = [("front", (.02, .02, .68, .99), 0, "reference"), ("side", (.6
 # The picture has no perspective, and shows the other side.
 VIEWS = {"front": (0, 0, None, .52, 1.18), "side": (-90, 0, None, .52, 1.18)}
 
-C = dict(skin=(244, 214, 194), skin_mid=(224, 180, 162), cloth=(150, 158, 178), cloth_dark=(116, 122, 146), trim=(226, 228, 234))
+C = dict(skin=(244, 214, 194), skin_mid=(224, 180, 162), blush=(238, 192, 174), cloth=(150, 158, 178), cloth_dark=(116, 122, 146), trim=(226, 228, 234))
 C = {k: v + (255,) for k, v in C.items()}
 
 DRAWING = PixelFace.anime((0, 117.5), DOT, mouth=147.5, ink=(62, 52, 64, 255),

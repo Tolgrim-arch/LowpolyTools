@@ -1,6 +1,6 @@
 {
   "character": "sushi_ben",
-  "fingerprint": "74b80e7be086b4af6c730e2121d446dac2452a5d48db4270621aa286dce6e759",
+  "fingerprint": "c4e12a4729706af1afb99e5f21152a5cbee31fe3cf6f0f0e17d5b2a5a5f4dfa6",
   "reference": "sushi_ben.jpg",
   "brief": "",
   "sheets": [
@@ -8,6 +8,7 @@
     "compare_2.png",
     "other_views.png",
     "head.png",
+    "turns.png",
     "profile.png",
     "expressions.png",
     "speech.png",
@@ -20,7 +21,7 @@
   "measured": {
     "triangles": {
       "pass": true,
-      "detail": "2686 of 3000"
+      "detail": "2709 of 3000"
     },
     "feet_on_floor": {
       "pass": true,
@@ -60,11 +61,11 @@
     },
     "silhouette_match": {
       "pass": true,
-      "detail": "front 72%, three_quarter 73% (at least 70%)"
+      "detail": "front 72%, three_quarter 72% (at least 70%)"
     },
     "jaw_matches": {
       "pass": true,
-      "detail": "front: 0.43/0.61/0.71/0.96, reference 0.41/0.64/0.89/0.99 (width from the chin up; at most 0.15 wider)"
+      "detail": "front: 0.38/0.56/0.85/0.93, reference 0.41/0.64/0.89/0.99 (width from the chin up; at most 0.15 wider)"
     },
     "feet_in_clips": {
       "pass": true,
@@ -78,13 +79,17 @@
       "pass": true,
       "detail": "fastest point 18% of the height per frame: SHOE_L in run frame 6"
     },
+    "head_turned": {
+      "pass": true,
+      "detail": "the far cheek falls 0.0% of the head's width short of a full line, at 35 degrees (at most 2.0%)"
+    },
     "drawing_on_the_skin": {
       "pass": true,
       "detail": "EYES 0.0% under the skin and up to 0.9% of the face's width in front of it, MOUTH 0.0% under the skin and up to 0.9% of the face's width in front of it; every expression lies flat"
     },
-    "one_pixel_size": {
+    "pixel_art_face": {
       "pass": true,
-      "detail": "one finish on every texture"
+      "detail": "drawn dot by dot; size of a dot next to the face's: EYES 1.00, MOUTH 1.00"
     },
     "nothing_floats": {
       "pass": true,
@@ -96,7 +101,7 @@
     },
     "face_profile": {
       "pass": true,
-      "detail": "98% of the front of the face shows from the side (at least 50%)"
+      "detail": "100% of the front of the face shows from the side (at least 50%)"
     },
     "secondary_motion": {
       "pass": true,
@@ -108,15 +113,15 @@
     },
     "triangles_earn_their_place": {
       "pass": true,
-      "detail": "78 of 2686 could go: COAT 0 never seen, 44 on straight surfaces; EAR_R 0 never seen, 12 on straight surfaces; EAR_L 0 never seen, 10 on straight surfaces; LEG_R 0 never seen, 4 on straight surfaces"
+      "detail": "86 of 2709 could go: COAT 0 never seen, 44 on straight surfaces; EAR_R 0 never seen, 12 on straight surfaces; EAR_L 0 never seen, 10 on straight surfaces; MOUTH 0 never seen, 4 on straight surfaces"
     },
     "unlit_materials": {
       "pass": true,
-      "detail": "3 materials"
+      "detail": "4 materials"
     },
     "glb_matches_model": {
       "pass": true,
-      "detail": "2686 triangles in the GLB, 2686 in the model"
+      "detail": "2709 triangles in the GLB, 2709 in the model"
     },
     "clips_in_glb": {
       "pass": true,
@@ -134,9 +139,9 @@
       "note": "Compared front and three-quarter with the reference: same outline of coat, cuffs, ponytail. Ours is slightly wider at the hem."
     },
     "head_shape": {
-      "question": "In head.png, the chin is narrow unless the design says otherwise, the jaw rises to the ears, and forehead and nose hold from the front, three-quarter, side and back. Not a ball or a box.",
+      "question": "In head.png, the chin is narrow unless the design says otherwise, the jaw rises to the ears, and forehead and nose hold from the front, three-quarter, side and back. Not a ball or a box. In turns.png, at every angle and on both sides, the far cheek runs in one clean line to a small chin, without steps, and both eyes and the mouth stay on the face.",
       "verdict": "pass",
-      "note": "New head: brow, nose as a vertex of the skin, straight line to a small chin, jaw rising to the ear, round skull. Compared large with both head references from the front, three quarters and side."
+      "note": "Looked at turned eight ways, with and without hair, beside five head pictures: the far cheek runs in one line to a small chin, the jaw breaks before the ear, the nose is a vertex of the skin."
     },
     "ears": {
       "question": "Ears have a lobe, a folded rim, an inner ridge and a hollow, not a plain block; they sit between eyes and mouth, and join the head without gaps.",
@@ -146,12 +151,12 @@
     "hair": {
       "question": "Hair is built from blocks and triangular locks with sharp tips, placed as in the reference.",
       "verdict": "pass",
-      "note": "Same blocks as the reference from the front; the side locks now fall behind the eye, so that the cheek shows from the side."
+      "note": "Same blocks as the reference from the front; the side locks now fall behind the ear, so cheek and ear show from the side."
     },
     "face": {
       "question": "Eyes, brows and mouth have the reference's drawing and attitude, and do not stick out in profile.",
       "verdict": "pass",
-      "note": "Eyes and mouth drawn on flat facets; nothing folds or sticks out from any angle. Exactly from the side the mouth is edge-on and does not show."
+      "note": "Pixel art on flat ground; nothing folds from any angle. In profile half of the same mouth shows on the cheek."
     },
     "body": {
       "question": "Bust, waist, hips and legs have the reference's shape. No plain tubes.",
@@ -161,7 +166,7 @@
     "profile": {
       "question": "In profile.png the figure stands in a soft S: chest forward, small of the back hollow, seat behind, calves behind the knees, ankles thin. Eye, nose, mouth and chin show. Wings and tail grow out of the body. Not a column.",
       "verdict": "pass",
-      "note": "Without coat: chest forward, hollow back, round seat, full thigh. Eye, cheek, nose and chin show in front of the lock; the coat hides the rest by design."
+      "note": "Without coat: chest forward, hollow back, round seat, full thigh. Eye, ear, cheek, nose, mouth and chin show; the coat hides the rest by design."
     },
     "clothes": {
       "question": "Every garment and its details are there. Details are painted, not modelled.",
@@ -181,7 +186,7 @@
     "expressions": {
       "question": "Every eye and mouth cell reads as its name and fits the face.",
       "verdict": "pass",
-      "note": "All eyes and mouths checked; joy and furious also from three quarters and side. None crosses a fold."
+      "note": "All eyes and mouths checked in the sheet; joy, smile and smirk also turned from 20 to 110 degrees on both sides, with no doubled or cut mouth."
     },
     "side_back": {
       "question": "Side and back hold up: no holes, no parts showing through, nothing floating.",

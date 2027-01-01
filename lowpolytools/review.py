@@ -33,11 +33,12 @@ FLOOR = 0.012          # metres a sole may sink
 STRETCH = 2.2          # longest an edge may get, relative to the rest pose
 CLOTH_STRETCH = 3.0    # the same for loose cloth and hair, whose panels open like a fan
 FRAME_STEP = 0.20      # share of the height a point may travel in one frame
+STEP = .02             # of the far cheek of a turned head, next to the width of the head
 SPEECH_SAMPLE = "Hola, bienvenido a un nuevo video."
 
 VISUAL = {
     "silhouette": "Outline, proportions and pose match the reference in every view shown.",
-    "head_shape": "In head.png, the chin is narrow unless the design says otherwise, the jaw rises to the ears, and forehead and nose hold from the front, three-quarter, side and back. Not a ball or a box.",
+    "head_shape": "In head.png, the chin is narrow unless the design says otherwise, the jaw rises to the ears, and forehead and nose hold from the front, three-quarter, side and back. Not a ball or a box. In turns.png, at every angle and on both sides, the far cheek runs in one clean line to a small chin, without steps, and both eyes and the mouth stay on the face.",
     "ears": "Ears have a lobe, a folded rim, an inner ridge and a hollow, not a plain block; they sit between eyes and mouth, and join the head without gaps.",
     "hair": "Hair is built from blocks and triangular locks with sharp tips, placed as in the reference.",
     "face": "Eyes, brows and mouth have the reference's drawing and attitude, and do not stick out in profile.",
@@ -303,6 +304,35 @@ def measure_drawing(character, parts, atlases) -> dict:
         "; " + (", ".join(bent[:4]) or "every expression lies flat")}
 
 
+def measure_turned(parts) -> dict:
+    """The far outline of a turned face, from the eyes to the chin, must be one full line. A step in it, which the front
+    and the side never show, is a cheek that falls back too soon. The depth of the step is a share of the head's width."""
+    head, eyes = (next((p for p in parts if p.name == n), None) for n in ("HEAD", "EYES"))
+    if not head or not eyes:
+        return {"pass": True, "detail": "no parts named HEAD and EYES"}
+    wide = max(v[0] for v in head.verts) - min(v[0] for v in head.verts)
+    low = min(v[2] for v in head.verts)
+    top = (min(v[2] for v in eyes.verts) + max(v[2] for v in eyes.verts)) / 2
+    edges = {tuple(sorted(e)) for f in head.faces for e in zip(f, f[1:] + f[:1])}
+    worst = (0, 0)
+    for angle in (20, 27, 35, 42, 50):
+        for side in (1, -1):
+            c, s, line = math.cos(math.radians(angle)) * side, math.sin(math.radians(angle)), []
+            for i in range(25):
+                z = low + (top - low) * (i + .2) / 25
+                line.append((z, max(x * c - y * s for a, b in edges if (head.verts[a][2] - z) * (head.verts[b][2] - z) <= 0
+                                    for x, y in [_at_height(head.verts[a], head.verts[b], z)])))
+            for i, (z, u) in enumerate(line):
+                full = max((a[1] + (b[1] - a[1]) * (z - a[0]) / (b[0] - a[0]) for a in line[:i] for b in line[i + 1:]), default=u)
+                worst = max(worst, ((full - u) / wide, angle))
+    return {"pass": worst[0] <= STEP, "detail": f"the far cheek falls {worst[0]:.1%} of the head's width short of a full line, at {worst[1]} degrees (at most {STEP:.1%})"}
+
+
+def _at_height(a, b, z: float) -> tuple[float, float]:
+    t = (z - a[2]) / (b[2] - a[2]) if b[2] != a[2] else 0
+    return a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t
+
+
 def measure_pixels(character, parts, atlases) -> dict:
     """The face is always pixel art: drawn by PixelFace, in hard dots of its palette, each of the size of those on the skin."""
     drawing = character.DRAWING
@@ -510,8 +540,12 @@ def look(character, names: list[str], pose: str, references: list[Path], wires: 
 def review(character, folder: Path, references: list[Path], brief: str = "") -> dict:
     from . import blender, expressions, reference as ref_tools, speech
 
-    parts, atlases = topology.model(character)
     folder.mkdir(parents=True, exist_ok=True)
+    whole = blender.load(character, *character.build(), folder / "textures")     # before trim(), which opens the skull under the hair
+    blender.leave_out(whole, character.SKELETON, "HAIR,HORN,HAT")
+    for v in blender.TURNS:
+        blender.render(v, character, folder / f"bald{v}.png", (420, 420))
+    parts, atlases = topology.model(character)
     rig = blender.load(character, parts, atlases, folder / "textures")
     scratch = folder / "scratch.png"
 
@@ -520,7 +554,7 @@ def review(character, folder: Path, references: list[Path], brief: str = "") -> 
             return im.convert("RGB")
 
     sizes = {"front": (900, 900), "face": (360, 900), "back": (900, 900)}
-    shots = {view: shot(view, sizes.get(view, (640, 900))) for view in blender.VIEWS if not view.startswith("head")}
+    shots = {view: shot(view, sizes.get(view, (640, 900))) for view in blender.VIEWS if not view.startswith(("head", "turn"))}
     sheets, match, jaws = [], {}, []
     pictures = [Image.open(r).convert("RGB") for r in references]
     if references:
@@ -552,6 +586,13 @@ def review(character, folder: Path, references: list[Path], brief: str = "") -> 
     sheets.append(sheet([(v, shots[v]) for v in rest], folder / "other_views.png"))
 
     sheets.append(sheet([(v, shot(v, (640, 640))) for v in blender.VIEWS if v.startswith("head")], folder / "head.png", 640))
+    bare = []
+    for v in blender.TURNS:
+        with Image.open(folder / f"bald{v}.png") as im:
+            bare.append((f"{v} without hair", im.convert("RGB")))
+        (folder / f"bald{v}.png").unlink()
+    rows = [sheet(bare, folder / "turn_0.png", 420), sheet([(v, shot(v, (420, 420))) for v in blender.TURNS], folder / "turn_1.png", 420)]
+    sheets += stack(rows, folder, "turns")
     tiles = [("side", shots["side"])]
     for label, hidden in (("side without arms", "arms"), ("body: without arms, coat or hair", "arms,COAT,LAPEL,CAPE,HAIR,WING")):
         blender.leave_out(rig, character.SKELETON, hidden)
@@ -618,6 +659,7 @@ def review(character, folder: Path, references: list[Path], brief: str = "") -> 
             f"{view}: {shares(ours)}, reference {shares(wanted)}" for view, wanted, ours in jaws) +
             f" (width from the chin up; at most {JAW_GAP} wider)"}
     checks.update(measure_motion(character, rig, parts))
+    checks["head_turned"] = measure_turned(parts)
     checks["drawing_on_the_skin"] = measure_drawing(character, parts, atlases)
     checks["pixel_art_face"] = measure_pixels(character, parts, atlases)
     checks["nothing_floats"] = measure_floating(character, parts)

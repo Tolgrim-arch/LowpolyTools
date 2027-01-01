@@ -23,7 +23,7 @@ from lowpolytools.rig import Skeleton, Soft, Spring
 from lowpolytools import profile
 from lowpolytools.profile import leg_depths, trunk_depths
 from lowpolytools.topology import folds, model, spare_points
-from lowpolytools.review import CHIN_LIMIT, VISUAL, blockers, fingerprint, measure, measure_pixels, bent_drawings
+from lowpolytools.review import CHIN_LIMIT, VISUAL, blockers, fingerprint, measure, measure_pixels, measure_turned, bent_drawings
 
 
 class Geometry(unittest.TestCase):
@@ -90,7 +90,7 @@ class Heads(unittest.TestCase):
     def head(self, jaw=((168, 70), (186, 42), (202, 7)), mouth=170, **options):
         drawing = expressions.PixelFace.anime((100, 120), 2.5, mouth=mouth, **{"apart": 6, **options}, ink=(0, 0, 0, 255), iris=[(0, 0, i, 255) for i in range(4)])
         return drawing, kit.Head([*self.OUTLINE, *jaw], lambda x, y, d: (x - 100, -d, 200 - y), lambda p: (p[0] + 100, 200 - p[2]),
-                                 drawing, mid=100, nose=155, front=86, back=86, out=9, chin=10)
+                                 drawing, mid=100, nose=143, front=86, back=86, out=7, chin=15)
 
     def test_every_expression_lies_flat(self):
         import bpy  # noqa: F401  (mathutils)
@@ -100,12 +100,30 @@ class Heads(unittest.TestCase):
         default = dict(zip(("eyes", "mouth"), drawing.default))
         self.assertEqual(bent_drawings(skin, planes, atlases, default), [])
         nose = max(range(len(skin.verts)), key=lambda i: -skin.verts[i][1])
-        self.assertAlmostEqual(skin.verts[nose][2], 45)       # the nose is a vertex of the skin, and the foremost one
+        self.assertAlmostEqual(skin.verts[nose][2], 57)       # the nose is a vertex of the skin, and the foremost one
         mouth = planes[1]                                     # a fold down the middle of the mouth is noticed
         left, right = ([i for i, v in enumerate(mouth.verts) if v[0] * s > 0] for s in (-1, 1))
         for i in left + right:
             mouth.verts[i] = (mouth.verts[i][0], mouth.verts[i][1] + abs(mouth.verts[i][0]) * .4, mouth.verts[i][2])
         self.assertTrue(any("mouth" in b for b in bent_drawings(skin, planes, atlases, default)))
+
+    def test_a_turned_head_keeps_a_full_cheek(self):
+        paint = lambda p, n: [(0, 0)] * len(p)
+        drawing, head = self.head()
+        skin, planes = head.mesh(paint, None, None), head.planes(drawing.atlases()[1], 1)
+        self.assertTrue(measure_turned([skin, *planes])["pass"])
+        for i, (x, y, z) in enumerate(skin.verts):      # a cheek that falls straight back beside the mouth
+            if 20 < abs(x) < 80 and z < 45:
+                skin.verts[i] = (x, y + 60, z)
+        self.assertFalse(measure_turned([skin, *planes])["pass"])
+
+    def test_half_a_mouth_lies_flat_on_each_cheek(self):
+        import bpy  # noqa: F401  (mathutils)
+        drawing, head = self.head()
+        atlases, home = drawing.atlases()
+        skin, side = head.mesh(lambda p, n: [(0, 0)] * len(p), None, None), head.planes(home, 1)[2]
+        self.assertEqual((side.name, len(side.faces)), ("MOUTH_SIDE", 2))
+        self.assertEqual(bent_drawings(skin, [side], atlases, dict(zip(("eyes", "mouth"), drawing.default))), [])
 
     def test_a_drawing_that_does_not_fit_is_refused(self):
         with self.assertRaises(ValueError):

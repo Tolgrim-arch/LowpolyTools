@@ -317,6 +317,12 @@ class Body:
         """Head and ears, and the planes of eyes and mouth. home: what `DRAWING.atlases()` returns second."""
         light, shade = atlas.swatch(colours["skin"]), atlas.swatch(colours["skin_mid"])
         front = atlas.room(at, (-55, 45, 55, 170), face.texel, colours["skin"])
+        d, nose = face.texel, face.shield[0][1]      # marks that say where the nose and the cheeks are when the head turns
+        front.rect(-d, nose, d, nose + d, colours["skin_mid"])
+        if "blush" in colours:
+            for s in (-1, 1):
+                for x0, y0, x1, y1 in ((23, 0, 33, 1), (21, 1, 35, 3), (23, 3, 33, 4)):
+                    front.rect(s * x0, nose + 3 + y0 * d, s * x1, nose + 3 + y1 * d, colours["blush"])
         side = atlas.room((at[0] + front.box[2] - front.box[0], at[1]), (-60, 45, 60, 170), face.texel, colours["skin"])   # from back to front
         def paint(pts, n):
             if n[2] > .8:

@@ -18,7 +18,7 @@ BODY = Body(height=1.55, head=1.28, neck=.95, legs=.92, shoulders=.95, waist=1.0
 HEIGHT = BODY.height
 REFERENCE_VIEWS = []
 
-C = dict(skin=(250, 222, 202), skin_mid=(232, 186, 168), cloth=(150, 158, 178), cloth_dark=(116, 122, 146), trim=(226, 228, 234),
+C = dict(skin=(250, 222, 202), skin_mid=(232, 186, 168), blush=(246, 196, 182), cloth=(150, 158, 178), cloth_dark=(116, 122, 146), trim=(226, 228, 234),
          hair=(196, 132, 104), hair_mid=(178, 114, 92), hair_dark=(146, 90, 80), knit=(236, 222, 196), knit_dark=(206, 184, 160), stripe=(126, 160, 152),
          denim=(98, 112, 146), denim_dark=(74, 84, 116), shoe=(206, 116, 104), sole=(244, 240, 230))
 C = {k: v + (255,) for k, v in C.items()}

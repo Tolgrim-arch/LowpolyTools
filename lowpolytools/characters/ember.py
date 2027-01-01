@@ -415,7 +415,8 @@ def build_textures():
     for s in (-1, 1):
         for i, wide in enumerate((1.5, 3.5, 2, 4, 5, 3)):
             r.rect(s * (18.6 - i * .55), 111.5 + i * 1.5, s * (18.6 - i * .55 - wide), 113 + i * 1.5, C["brow"])
-            r.rect(s * 25, 111.5 + i * 1.5, s * (18.6 - i * .55), 113 + i * 1.5, C["brow"])
+            if i in (0, 3):      # the side of the jaw stretches these to the ear: two claw marks, not a dark patch
+                r.rect(s * 25, 111.5 + i * 1.5, s * (18.6 - i * .55), 113 + i * 1.5, C["brow"])
     p["face"] = r.project(unh, p["skin"])
 
     # Trunk, wrapped: top, lace, belly and spine.

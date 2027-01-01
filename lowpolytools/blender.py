@@ -28,7 +28,10 @@ VIEWS = {
     "head_side": (90, 0, None, .5, 1.7),
     "head_back": (150, 5, None, .5, 1.7),
 }
-CLOSE_UPS = {v for v in VIEWS if v.startswith(("face", "head"))}
+# A head can hold from the front and the side and fall apart in between: these are the angles nobody thinks of looking at.
+TURNS = {f"turn{a:+d}": (a, 5, None, .45, 1.7) for a in (-70, -50, -35, -20, 20, 35, 50, 70)}
+VIEWS |= TURNS
+CLOSE_UPS = {v for v in VIEWS if v.startswith(("face", "head", "turn"))}
 
 
 def views(character) -> dict:

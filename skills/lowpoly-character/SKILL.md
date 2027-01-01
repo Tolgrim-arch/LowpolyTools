@@ -69,16 +69,17 @@ parts.append(BODY.garment("SHIRT", shirt, .012, BODY.two_tone(light, dark), dark
 
 ```python
 FACE = kit.Head([(4, 40), (20, 68), (50, 91), (95, 97), (138, 93), (168, 70), (186, 42), (202, 7)],   # (row, half width), crown to chin
-                h, unh, DRAWING, mid=100, nose=155, front=.215, back=.215, out=9, chin=10, unit=1 / 400)
-head, planes = FACE.mesh(skin, under_jaw, crown), FACE.planes(home, .003)   # planes: EYES and MOUTH
+                h, unh, DRAWING, mid=100, nose=143, front=.215, back=.215, out=7, chin=15, unit=1 / 400)
+head, planes = FACE.mesh(skin, under_jaw, crown), FACE.planes(home, .003)   # planes: EYES, MOUTH and MOUTH_SIDE
 ```
 
 - It measures every expression and leaves one flat facet under each eye and one from nose to chin. If a drawing does not fit it says where: widen the outline there, move the nose, or give it a smaller sprite (`mouths=`) or dot (`texel`).
 - The nose is a vertex of the skin, not a piece stuck on. Paint its shadow if the picture has one.
-- From the side: brow straight down, out to the nose, straight back to a small chin, jaw rising to the ear, deep round skull. `out` and `chin` together should be about .4 of the distance from nose to chin: with more it is a beak, with less a wall.
+- From the side: brow straight down, out to the nose, straight back to a small chin, a short level jaw that breaks and rises to the ear, deep round skull. Put `nose` just under the eyes, about a third of the way from their centre to the chin. `out` and `chin` together should be about .4 of the distance from nose to chin: with more it is a beak, with less a wall.
+- **Judge it turned, not only from the front and the side.** Look at `--view turn+20,turn+35,turn+50,turn+70` and the same with `-`, with `--without HAIR`. The far cheek must run in one clean line to the chin. `turn` (26 degrees) is how far eyes and cheeks look outwards; more shows them better from the side and worse from three-quarter. Short faces with full cheeks hold best: keep half widths generous until just over the chin.
 - Keep the last half width small: a wide, blunt chin makes any face crude, and hides in the front view. The review fails one wider than 64% of the face just above its tip; if the design wants it, set `WIDE_CHIN = True`.
 - If the neck shows under the jaw, model it (`limb`, bone `neck`): a raised jaw uncovers holes in collars and hoods.
-- Seen exactly from the side, a flat mouth is edge-on and does not show. Turn the head 10 degrees to the camera when a character speaks in profile.
+- Seen from the side a flat mouth is edge-on, so `MOUTH_SIDE` carries half of the same drawing on each cheek. Past 62 degrees it replaces `MOUTH`, with the same expression: the `.blend`, every render and `web/lowpoly-character.js` do it alone. A plain GLB viewer shows only `MOUTH`; to copy the swap, set the alpha of the two materials.
 
 ## The side view
 
@@ -87,7 +88,7 @@ A reference usually shows only the front, and a figure drawn from the front alon
 - **Depth.** `profile.leg_depths(rows, ankle, knee, crotch, calf)` turns traced widths into rows for `kit.limb`: straight shin, calf behind, round thigh. `profile.trunk_depths(rows, crotch, waist, neck, bust, glutes)` does it for the trunk. A tilted picture tells how full chest and seat are; use it to choose `bust` and `glutes`.
 - **Trunk.** From the side it is never a rectangle: ribs, hollow waist and belly are three depths, and the belly stands farther forward than the waist.
 - **Posture.** Call `SKELETON.stand()` after the last bone and return `SKELETON.bend(parts)` from `build()`. Bones and parts bend into a soft S: waist hollow, shoulders back, head and thighs forward. Only depth changes, so the front stays as traced. `curve={"waist": -.02}` changes one level, `amount` all of them. Set to 0 the levels where you already drew the bend.
-- **Hair round the face.** Use large planes that leave cheek and eye in sight from the side: bring the locks that frame the face down beside it, behind the eye, not over the cheek. Where one must cross the skin, put it at `FACE.over(x, y)`. Placed by eye from the front, they end up so far forward that they cover eye, nose and mouth. Keep the outer edge of those locks far back. A wide lock with a notch goes in two pieces, or the forehead comes through it.
+- **Hair round the face.** Use large planes that leave cheek and eye in sight from the side: bring the locks that frame the face down beside it and behind the ear (the front view stays the same), not over the cheek. Where one must cross the skin, put it at `FACE.over(x, y)`. Placed by eye from the front, they end up so far forward that they cover eye, nose and mouth. Keep the outer edge of those locks far back. A wide lock with a notch goes in two pieces, or the forehead comes through it.
 - **Hair, ears, wings, tail.** Sweep them back as they go out: tips farther back than roots. A flat wing is a plank from the side.
 - Loose clothes that hide the shape: `PROFILE_HIDDEN = {"back": "why"}` or `"legs"`. Never use it to get through.
 

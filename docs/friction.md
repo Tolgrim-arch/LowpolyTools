@@ -4,6 +4,10 @@ What went wrong while making characters, and what changed in LowpolyTools so tha
 
 | Friction | Cause | Change in the tool |
 |---|---|---|
+| The head held from the front and the side and fell apart at three quarters: a straight far side, a step under the far eye, a beak for a chin | Beside the narrow plane of the mouth the cheek fell straight back, and every sheet showed one three-quarter view at most, under hair | Cheeks are flat ground turned outwards like the eyes; `turns.png` shows eight angles with and without hair; `head_turned` check; `--view turn+35` |
+| The mouth vanished in profile | One flat plane is edge-on from the side, and folding it would break the drawing | `MOUTH_SIDE`: half of the same drawing on each cheek, swapped by the material past 62 degrees |
+| Profile was a wedge with a low, boxy nose | Jaw laid on a straight line from chin to ear; the nose could not go above the lower lashes | The jaw breaks before the ear; the ground of the eyes has a corner more, so the nose starts between them |
+| Side hair covered ear and cheek although the front matched | Locks were placed at the depth of the face | Locks beside the face go behind the ear: the front does not change |
 | Faces drawn with smooth vector lines kept coming back, though the user had asked for pixel art many times | `FaceDrawing` still existed, the skill offered it first, and the review accepted it if the whole character was smooth | `FaceDrawing` and smooth atlases are gone. `PixelFace.anime` with the sprites of `sprites.py` is as easy to use, and `pixel_art_face` refuses a face that is not pixel art |
 | With the stock eyes, sushi_ben lost the fierce look of her reference | One set of sprites for everyone | `PixelFace.anime(eyes=, brows=, mouths=, iris_sprite=)` replaces single sprites; advice in the skill and in the review |
 | A bob made of separate spikes showed diamonds stuck on the cap, and the forehead came through between the locks of the fringe | Each lock had its own root | `kit.locks`: a fringe or curtain whose locks share their roots, with the second tone as a wedge |

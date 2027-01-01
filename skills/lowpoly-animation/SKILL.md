@@ -59,7 +59,7 @@ lowpolytools animate NAME --clip wave,talk --say "¡Hola! Bienvenido." --audio v
 - Blinks are added alone. A `.json` with the timing is written next to the video.
 - Try it first with `--size 270x480`.
 
-For editors that render web pages, use `web/lowpoly-character.js` with the delivered GLB and `expressions.json`: `sequence()`, `setTime(t, {eyes, mouth})`, and `toon()` for two-tone light. It accepts the same `.json`.
+For editors that render web pages, use `web/lowpoly-character.js` with the delivered GLB and `expressions.json`: `sequence()`, `setTime(t, {eyes, mouth})`, and `toon()` for two-tone light. It also swaps the front mouth for the one in profile. It accepts the same `.json`.
 
 ## Check
 
