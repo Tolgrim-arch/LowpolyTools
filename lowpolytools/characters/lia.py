@@ -14,7 +14,7 @@ from ..painting import Atlas
 
 NAME = "lia"
 TRIANGLE_LIMIT = 2000
-BODY = Body(height=1.55, head=1.28, neck=.95, legs=.92, shoulders=.95, waist=1.08, hips=.84, bust=.7)
+BODY = Body(height=1.55, head=1.28, neck=.95, legs=.92, shoulders=.95, waist=1.08, hips=.84, bust=1)
 HEIGHT = BODY.height
 REFERENCE_VIEWS = []
 
@@ -45,25 +45,32 @@ def build():
     knit.rect(-95, 335, 95, 372, C["knit_dark"])
     sleeve = BODY.two_tone(p["knit"], p["knit_dark"])
     parts.append(BODY.garment("SWEATER", sweater,
-                              lambda x, y, s: .012 + .022 * max(0, 1 - abs(y - 292) / 50), BODY.draw(knit, sleeve), p["knit_dark"]))
+                              lambda x, y, s: .012 + .022 * max(0, 1 - abs(y - 292) / 50) * min(1, (532 - s) / 40), BODY.draw(knit, sleeve), p["knit_dark"]))
     parts.append(BODY.garment("TROUSERS", trousers, .007,
                               BODY.two_tone(p["denim"], p["denim_dark"]), p["denim_dark"]))
     parts += kit.pair(kit.sneaker(Part("SHOE_R", skin="foot_r"), BODY.at(25, 730, 450)[0], p["shoe"], p["sole"], .46))
 
     # Hair, in the pixels of the face: x from the middle, y down, depth to the front.
     at, unit = BODY.to_space, BODY.unit * BODY.head
-    parts.append(BODY.hair("HAIR_CAP", FACE, [lambda x, y, d: 140 - y, lambda x, y, d: 84 - y + max(0, 34 - d) * 3],
-                           lambda x, y, d: (6 + max(0, y - 70) * .10) * unit, p["hair"],
-                           lambda pts, n: p["hair" if BODY.from_space(pts[0])[1] < 92 else "hair_dark"](pts, n)))
-    fringe = Part("HAIR_FRINGE", skin="head")
-    lock = lambda part, a, b, w, d, tone: kit.spike(part, at(*a), at(*b), w * unit, d * unit, p[tone], p["hair_dark"])
-    for x, tip, low, wide, tone in ((-36, -45, 116, 9, "hair_mid"), (36, 45, 116, 9, "hair_mid"), (-22, -27, 108, 11, "hair"),
-                                    (24, 28, 106, 11, "hair"), (-7, -9, 111, 11, "hair_mid"), (9, 7, 104, 10, "hair")):
-        lock(fringe, (x * .9, 74, FACE.depth(x * .9, 84) - 2), (tip, low, FACE.depth(tip, low) + 5), wide, 8, tone)
-    parts.append(fringe)
-    side = Part("HAIR_SIDE_R", skin="bob_r")
-    for i, (angle, low) in enumerate(((72, 156), (95, 153), (118, 148), (140, 156), (163, 152))):   # from the temple to the nape
-        s, c = math.sin(math.radians(angle)), math.cos(math.radians(angle))
-        lock(side, (s * 42, 84, c * 46), (s * 49, low, c * 58), 9 + 7 * abs(c), 9 + 7 * s, "hair_mid" if i % 2 else "hair")
-    parts += kit.pair(side)
+    parts.append(BODY.hair("HAIR_CAP", FACE, [lambda x, y, d: 128 - y + max(0, 8 - d), lambda x, y, d: 84 - y + max(0, 30 - d) * 3],
+                           lambda x, y, d: 6 * unit, p["hair"], p["hair"]))
+    tones = p["hair"], p["hair_mid"], p["hair_dark"]
+    # Fringe: (x, row) of notches and tips, on the skin.
+    on = lambda x, y, lift: at(x, y, FACE.depth(x, y) + lift)
+    notches = [(-49, 112), (-33, 92), (-13, 90), (6, 87), (25, 91), (49, 112)]
+    parts.append(kit.locks(Part("HAIR_FRINGE", skin="head"), [on(x * 1.04, 80, 8) for x, _ in notches], [on(x, y, 6) for x, y in notches],
+                           [on(x, y, 7) for x, y in ((-43, 120), (-25, 101), (-3, 110), (14, 98), (40, 117))], *tones))
+    # Bob: one curtain round the head from temple to temple. Angles from the front; the first and last locks frame the face.
+    def ring(angle, y, x, d):
+        a = math.radians(angle)
+        return at(math.sin(a) * x, y, math.cos(a) * d - 3)
+    half = [62, 92, 120, 150]
+    angles = half + [360 - a for a in reversed(half)]
+    low = [(70, 170), (101, 158), (132, 160), (180, 163), (228, 160), (259, 158), (290, 170)]
+    def swing(q):   # fixed at the root, loose at the tips, and shared at the nape
+        y = BODY.from_space(q)[1]
+        loose, right = min(max((y - 104) / 50, 0), 1), min(max(.5 + q[0] / (40 * unit), 0), 1)
+        return {"head": 1 - loose, "bob_r": loose * right, "bob_l": loose * (1 - right)}
+    parts.append(kit.locks(Part("HAIR_BOB", skin=swing), [ring(a, 84, 53, 58) for a in angles], [ring(a, 144, 54, 60) for a in angles],
+                           [ring(a, y, 52, 59) for a, y in low], *tones))
     return parts, {"body": atlas} | faces

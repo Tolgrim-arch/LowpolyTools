@@ -31,8 +31,8 @@ LowpolyTools es una herramienta de línea de comandos y un plugin con SKILLS par
 | `sushi_ben` | 2686 | 36 |
 | `kai` | 1502 | 20 |
 | `ember` | 2809 | 32 |
-| `base_female` (cuerpo base) | 847 | 23 |
-| `lia` (ejemplo hecho con el cuerpo base) | 1281 | 25 |
+| `base_female` (cuerpo base) | 845 | 23 |
+| `lia` (ejemplo hecho con el cuerpo base) | 1231 | 25 |
 
 ![Vistas de ember](examples/ember/review/other_views.png)
 
@@ -156,8 +156,8 @@ Cada personaje sirve para encontrar fallos de la herramienta. Todos quedan anota
 
 - **Instalar el plugin desde GitHub** en Claude Code, Gemini CLI y Codex. Solo se ha probado desde una carpeta local.
 - **Que Gemini o Codex creen un personaje por su cuenta.** Todos los ejemplos los hizo Claude.
-- **Pruebas automáticas en GitHub.** Hay 37 pruebas, pero se ejecutan a mano con `python -m unittest discover tests`.
-- **`base_female` y `lia`.** Ya usan la cabeza nueva, pero sus archivos todavía no están en `examples/`.
+- **Pruebas automáticas en GitHub.** Hay 38 pruebas, pero se ejecutan a mano con `python -m unittest discover tests`.
+- **`base_female` y `lia`.** Ya usan la cabeza nueva. Sus archivos irán a `examples/` cuando termine de afinarse el perfil.
 - **Diferencias conocidas de `ember`** con su referencia: los cuernos más verticales y las alas no tienen el borde dentado.
 
 ## Contenido del repositorio

@@ -370,6 +370,15 @@ class SharedBody(unittest.TestCase):
                     self.assertAlmostEqual(own.get(bone, 0), below[i].get(bone, 0), 3)
         self.assertGreater(matched, 30)
 
+    def test_locks_share_their_roots_and_face_outwards(self):
+        ring = lambda z, turn, n: [(math.cos(i + turn), math.sin(i + turn), z) for i in range(n)]
+        seen = Part("HAIR")
+        outside = []
+        kit.locks(seen, ring(2, 0, 7), ring(1, 0, 7), ring(0, .5, 6), *[lambda p, n: outside.append((p, n)) or [(0, 0)] * len(p)] * 2, self.PAINT)
+        self.assertEqual(len(outside), 12)
+        for points, n in outside:
+            self.assertGreater(sum(sum(p[i] for p in points) * n[i] for i in range(2)), 0)
+
     def test_covered_skin_is_left_out(self):
         whole, dressed = (Body().mesh(self.PAINT, under=u)[0].triangles() for u in ((), [self.SHIRT]))
         self.assertLess(dressed, whole * .7)

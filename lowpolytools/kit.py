@@ -385,6 +385,26 @@ def ear(part: Part, at: Point, height: float, light, shade, point: float = 0.0, 
     return part
 
 
+def locks(part: Part, roots: list[Point], notches: list[Point], tips: list[Point], light, mid, inside) -> Part:
+    """A fringe or a curtain of pointed locks that share their roots, so that no gap opens between them. Give, in order
+    round the head, n + 1 roots, n + 1 notches under them, and n tips. The second tone is a wedge that starts at a root:
+    lay the roots on the cap and give both the same tone, and no line shows where they meet."""
+    middle = [sum(r[i] for r in roots) / len(roots) for i in range(2)]
+    for i, tip in enumerate(tips):
+        a, b, c, d = roots[i], roots[i + 1], notches[i + 1], notches[i]
+        away = [tip[k] + (a[k] + b[k]) / 2 - 2 * middle[k] for k in range(2)]
+        for outline, tone in (((a, b, tip, d), light), ((b, c, tip), mid)):
+            n = normal(list(outline))
+            outline = outline[::-1] if n[0] * away[0] + n[1] * away[1] < 0 else outline
+            # Two sides at the same place get mixed up by renderers: the inner one is a hair closer to the middle.
+            under = [(q[0] + (middle[0] - q[0]) * .03, q[1] + (middle[1] - q[1]) * .03, q[2]) for q in outline[::-1]]
+            for side, paint in ((outline, tone), (under, inside)):
+                base = len(part.verts)
+                part.verts += side
+                part.face(range(base, base + len(side)), paint)
+    return part
+
+
 def combed(region, centre, locks, light, dark):
     """Painter for the back of the head: long triangles drawn from the hairline toward a tie, crown or parting.
     The region is in (x, z) and already filled with the light tone. locks: [(x, z, width)] at the hairline."""

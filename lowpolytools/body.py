@@ -50,7 +50,7 @@ LEG_TOP = [(68, 380, 492), (50, 384, 525), (22, 388, 525), (9, 394, 490), (16, 3
 # Arm rings: x, half height, half depth, s of the middle.
 ARM_RINGS = [(68, 14, 13, 457), (130, 12.5, 12.5, 454), (ELBOW, 12.6, 13, 452), (158, 11.5, 11.5, 453), (WRIST, 6.5, 7, 453)]
 # Head rings under a rounded crown: y, half width, middle, front, back (from HEAD_AXIS).
-OUTLINE = [(48, 12), (55, 29), (66, 42), (82, 48.5), (106, 46.5), (122, 43), (138, 34.5), (152, 19), (164, 4)]   # of the face, as kit.Head takes it
+OUTLINE = [(48, 9), (55, 29), (66, 42), (82, 48.5), (106, 46.5), (122, 43), (138, 34.5), (152, 19), (164, 4)]   # of the face, as kit.Head takes it
 
 
 def _ramp(y: float, table) -> float:
@@ -304,7 +304,7 @@ class Body:
         k = self.unit * self.head
         return p[0] / k, HEAD_AXIS[0] - (p[2] - self.at(0, *HEAD_AXIS)[2]) / k
 
-    def face(self, drawing, outline=OUTLINE, nose: float = 137, out: float = 6, chin: float = 6, **options) -> kit.Head:
+    def face(self, drawing, outline=OUTLINE, nose: float = 137, out: float = 4, chin: float = 7, **options) -> kit.Head:
         """The head, shaped round its `DRAWING`, so that no fold crosses eyes or mouth."""
         return kit.Head(outline, self.to_space, self.from_space, drawing, nose, 52, 53, out, chin, **options)
 

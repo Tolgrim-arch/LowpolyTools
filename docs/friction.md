@@ -4,6 +4,10 @@ What went wrong while making characters, and what changed in LowpolyTools so tha
 
 | Friction | Cause | Change in the tool |
 |---|---|---|
+| A bob made of separate spikes showed diamonds stuck on the cap, and the forehead came through between the locks of the fringe | Each lock had its own root | `kit.locks`: a fringe or curtain whose locks share their roots, with the second tone as a wedge |
+| The nape was bald in a bow, seen only from behind with the head down | The cap ended above the nape because the bob hid it at rest | lia's cap reaches the nape; the skill says to look at the back in `bow` |
+| A fringe over the brows left angry, sad and smug almost alike | It was judged on the neutral face only | Shorter fringe; advice in the skill |
+| A loose sweater looked like a belly from the side | The gap of the cloth was the same all round | Advice in the skill: put the looseness at the sides and back |
 | The user rejected every head seen from the side: flattened, nose stuck on, strange chin, and mouth and eyes broken by the curves of the face | Rings with relief pushed in and out under the drawings, a nose as a loose wedge, and a check that demanded that relief | New `kit.Head` in place of `Face`, `jaw` and `nose`, which are gone: flat facets sized from the drawing, nose as a vertex of the skin. `drawing_on_the_skin` now fails any expression over a fold, and nothing asks for relief |
 | Hair covered cheek and eye in profile | Side locks went round the front of the face | Locks of ember and sushi_ben moved behind the eye; advice in the skill |
 | Every female character started from zero: body, skeleton, weights and clothes traced again | The kit had loose pieces, not a body | `body.Body`: one surface with its skeleton and weights, re-proportioned with a few numbers. `base_female.py` is it alone and `lia.py` a character made from it |
