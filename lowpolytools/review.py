@@ -33,12 +33,14 @@ FLOOR = 0.012          # metres a sole may sink
 STRETCH = 2.2          # longest an edge may get, relative to the rest pose
 CLOTH_STRETCH = 3.0    # the same for loose cloth and hair, whose panels open like a fan
 FRAME_STEP = 0.20      # share of the height a point may travel in one frame
+SKULL_TOP = .48        # of the full width or depth, 2% of the head under the crown: a flat lid is wider
+SKULL_DEPTH = .72      # front to back, as a share of crown to chin
 STEP = .02             # of the far cheek of a turned head, next to the width of the head
 SPEECH_SAMPLE = "Hola, bienvenido a un nuevo video."
 
 VISUAL = {
     "silhouette": "Outline, proportions and pose match the reference in every view shown.",
-    "head_shape": "In head.png, the chin is narrow unless the design says otherwise, the jaw rises to the ears, and forehead and nose hold from the front, three-quarter, side and back. Not a ball or a box. In turns.png, at every angle and on both sides, the far cheek runs in one clean line to a small chin, without steps, and both eyes and the mouth stay on the face.",
+    "head_shape": "In head.png, the chin is narrow unless the design says otherwise, the jaw rises to the ears, and forehead and nose hold from the front, three-quarter, side and back. The skull is a dome on top and round behind, with and without hair: never a flat lid, a box or a ball. In turns.png, at every angle and on both sides, the far cheek runs in one clean line to a small chin, without steps, and both eyes and the mouth stay on the face.",
     "ears": "Ears have a lobe, a folded rim, an inner ridge and a hollow, not a plain block; they sit between eyes and mouth, and join the head without gaps.",
     "hair": "Hair is built from blocks and triangular locks with sharp tips, and falls where it falls in the character's own reference: in front of or behind the ear, over or beside the cheek, from the front, both three-quarter sides and the side.",
     "face": "Eyes, brows and mouth have the reference's drawing and attitude, and do not stick out in profile.",
@@ -360,6 +362,21 @@ def measure_pixels(character, parts, atlases) -> dict:
     return {"pass": not far, "detail": "drawn dot by dot; size of a dot next to the face's: " + ", ".join(f"{n} {d / face:.2f}" for n, d in dots.items() if n != "HEAD")}
 
 
+def measure_skull(parts) -> dict:
+    """A skull cut flat on top, or shallow from front to back, looks squashed from every side, also under hair."""
+    head = next((p for p in parts if p.name == "HEAD"), None)
+    if not head:
+        return {"pass": True, "detail": "no part named HEAD"}
+    low, top = (f(v[2] for v in head.verts) for f in (min, max))
+    z, size = top - (top - low) * .02, [max(c) - min(c) for c in list(zip(*head.verts))[:2]]
+    cut = [[p + (q - p) * (z - a[2]) / (b[2] - a[2]) for p, q in zip(a, b)] for f in head.faces
+           for a, b in zip([head.verts[i] for i in f], [head.verts[i] for i in f[1:] + f[:1]]) if (a[2] - z) * (b[2] - z) < 0]
+    flat = max((max(c) - min(c)) / s for c, s in zip(zip(*cut), size))
+    deep = size[1] / (top - low)
+    return {"pass": flat <= SKULL_TOP and deep >= SKULL_DEPTH, "detail":
+            f"just under the crown the head is {flat:.0%} of its full size (at most {SKULL_TOP:.0%}, or the top is flat); {deep:.0%} as deep as high (at least {SKULL_DEPTH:.0%})"}
+
+
 def measure_floating(character, parts) -> dict:
     """Loose pieces, such as buckles, badges or locks, that touch nothing: from the front they look right, from the side
     they hang in the air. The gap is a share of the height."""
@@ -674,6 +691,7 @@ def review(character, folder: Path, references: list[Path], brief: str = "") -> 
     checks["head_turned"] = measure_turned(parts)
     checks["drawing_on_the_skin"] = measure_drawing(character, parts, atlases)
     checks["pixel_art_face"] = measure_pixels(character, parts, atlases)
+    checks["skull"] = measure_skull(character.build()[0])
     checks["nothing_floats"] = measure_floating(character, character.build()[0])   # before trim(), which opens the skull under the hair
     checks["body_profile"] = profile.measure(character, parts)
     checks["secondary_motion"] = measure_springs(character)

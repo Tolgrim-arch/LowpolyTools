@@ -23,7 +23,7 @@ from lowpolytools.rig import Skeleton, Soft, Spring
 from lowpolytools import profile
 from lowpolytools.profile import leg_depths, trunk_depths
 from lowpolytools.topology import folds, model, spare_points
-from lowpolytools.review import CHIN_LIMIT, VISUAL, blockers, fingerprint, measure, measure_floating, measure_pixels, measure_turned, bent_drawings
+from lowpolytools.review import CHIN_LIMIT, VISUAL, blockers, fingerprint, measure, measure_floating, measure_pixels, measure_skull, measure_turned, bent_drawings
 
 
 class Geometry(unittest.TestCase):
@@ -116,6 +116,14 @@ class Heads(unittest.TestCase):
             if 20 < abs(x) < 80 and z < 45:
                 skin.verts[i] = (x, y + 60, z)
         self.assertFalse(measure_turned([skin, *planes])["pass"])
+
+    def test_the_skull_is_a_dome_and_a_lid_is_refused(self):
+        paint = lambda p, n: [(0, 0)] * len(p)
+        skin = self.head()[1].mesh(paint, paint, paint)
+        self.assertTrue(measure_skull([skin])["pass"])
+        top = max(v[2] for v in skin.verts) - 15
+        skin.verts = [(x, y, min(z, top)) for x, y, z in skin.verts]
+        self.assertFalse(measure_skull([skin])["pass"])
 
     def test_a_head_apart_from_its_neck_is_refused(self):
         import bpy  # noqa: F401  (mathutils)

@@ -240,8 +240,8 @@ def hair_parts(p) -> list[Part]:
     light = p["hair"]
     # Skull cap: rings from the hairline to the nape, each a half loop over the head.
     #        y,   top z, half width, side bottom z
-    arcs = [(-.150, 2.935, .160, 2.870), (-.080, 3.000, .200, 2.800), (.030, 3.040, .222, 2.765),
-            (.095, 3.030, .212, 2.650), (.200, 2.950, .150, 2.560), (.245, 2.820, .090, 2.560)]
+    arcs = [(-.150, 2.950, .165, 2.870), (-.070, 3.045, .205, 2.800), (.030, 3.100, .228, 2.765),
+            (.120, 3.080, .222, 2.650), (.225, 2.975, .175, 2.560), (.285, 2.800, .110, 2.560)]
     kit.skull_cap(hair, arcs, light, p["nape"])
 
     fringe = Part("HAIR_FRINGE", skin="head")
@@ -278,7 +278,7 @@ def hair_parts(p) -> list[Part]:
 
     # High ponytail: out of a dark tie, up to a point, then a long fall behind the coat.
     tail = Part("HAIR_TAIL", skin="tail_1>tail_2>tail_3")
-    spine = [(.130, 2.960, .060, .060), (.200, 3.030, .085, .075), (.310, 3.065, .110, .110), (.405, 2.985, .125, .090),
+    spine = [(.160, 2.985, .060, .060), (.225, 3.045, .085, .075), (.310, 3.065, .110, .110), (.405, 2.985, .125, .090),
              (.450, 2.820, .125, .065), (.465, 2.550, .115, .055), (.455, 2.200, .095, .050), (.480, 1.900, .070, .035),
              (.530, 1.740, 0, 0)]
     inner = lambda pts, n: (dark if n[1] < -.25 and sum(q[2] for q in pts) / len(pts) < 3.02 else light)(pts, n)
@@ -407,8 +407,8 @@ K = HEIGHT / UNITS
 UNDER = ("SKIRT", "SHIRT_SLEEVE_R", "SHIRT_SLEEVE_L")   # worn below the coat: never seen from behind
 
 # Joints in drawing units: right side only, the left is mirrored.
-FACE = kit.Head([(34, 26), (52, 42), (80, 51), (136, 50.5), (158, 34), (170, 20), (182, 3)], h, unh, DRAWING, mid=86, nose=136,
-                front=.172, back=.19, out=6, chin=12, unit=1 / 300)
+FACE = kit.Head([(27, 19), (38, 35), (54, 45.5), (80, 51), (136, 50.5), (158, 34), (170, 20), (182, 3)], h, unh, DRAWING, mid=86, nose=136,
+                front=.172, back=.245, out=6, chin=12, unit=1 / 300)
 
 SKELETON = Skeleton.humanoid(
     hips=(0, .02, 1.62), spine=(0, .02, 1.90), chest=(0, .02, 2.10), neck=(0, .02, 2.36), head=(0, .02, 2.50),

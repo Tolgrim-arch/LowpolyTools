@@ -1,6 +1,6 @@
 {
   "character": "ember",
-  "fingerprint": "1ee83221a4fb512382aabb9d58e3e6cc3f9a6fdaf8199a0aca7c6a7703b60d30",
+  "fingerprint": "053f3dba8cd6581600c185574013e5c2e2fc6f2dd26238dcd084c781bf76325c",
   "reference": "b.jpg, a.jpg",
   "brief": "",
   "sheets": [
@@ -21,7 +21,7 @@
   "measured": {
     "triangles": {
       "pass": true,
-      "detail": "2884 of 3000"
+      "detail": "2869 of 3000"
     },
     "feet_on_floor": {
       "pass": true,
@@ -91,6 +91,10 @@
       "pass": true,
       "detail": "drawn dot by dot; size of a dot next to the face's: EYES 1.00, MOUTH 1.00"
     },
+    "skull": {
+      "pass": true,
+      "detail": "just under the crown the head is 26% of its full size (at most 48%, or the top is flat); 73% as deep as high (at least 72%)"
+    },
     "nothing_floats": {
       "pass": true,
       "detail": "every loose piece touches another"
@@ -109,7 +113,7 @@
     },
     "triangles_earn_their_place": {
       "pass": true,
-      "detail": "24 of 2884 could go: HEAD 8 never seen, 0 on straight surfaces; MOUTH_SIDE 0 never seen, 4 on straight surfaces; EAR_R 0 never seen, 4 on straight surfaces; EAR_L 0 never seen, 4 on straight surfaces"
+      "detail": "16 of 2869 could go: MOUTH_SIDE 0 never seen, 4 on straight surfaces; EAR_R 0 never seen, 4 on straight surfaces; EAR_L 0 never seen, 4 on straight surfaces; HAND_R 0 never seen, 2 on straight surfaces"
     },
     "unlit_materials": {
       "pass": true,
@@ -117,7 +121,7 @@
     },
     "glb_matches_model": {
       "pass": true,
-      "detail": "2884 triangles in the GLB, 2884 in the model"
+      "detail": "2869 triangles in the GLB, 2869 in the model"
     },
     "clips_in_glb": {
       "pass": true,
@@ -135,9 +139,9 @@
       "note": "Front outline matches 81% of the straight picture. Horns follow the painted picture, taller, and the tail of the concept art is added."
     },
     "head_shape": {
-      "question": "In head.png, the chin is narrow unless the design says otherwise, the jaw rises to the ears, and forehead and nose hold from the front, three-quarter, side and back. Not a ball or a box. In turns.png, at every angle and on both sides, the far cheek runs in one clean line to a small chin, without steps, and both eyes and the mouth stay on the face.",
+      "question": "In head.png, the chin is narrow unless the design says otherwise, the jaw rises to the ears, and forehead and nose hold from the front, three-quarter, side and back. The skull is a dome on top and round behind, with and without hair: never a flat lid, a box or a ball. In turns.png, at every angle and on both sides, the far cheek runs in one clean line to a small chin, without steps, and both eyes and the mouth stay on the face.",
       "verdict": "pass",
-      "note": "Looked at turned eight ways, with and without hair, beside five head pictures: the far cheek runs in one line to a small chin, the jaw breaks before the ear, the nose is a vertex of the skin."
+      "note": "Looked at turned eight ways, with and without hair, beside five head pictures: the far cheek runs in one line to a small chin, the jaw breaks before the ear, the nose is a vertex of the skin. The skull closes in a dome and is round behind, 73% as deep as high; seen bald and with hair from eight turns, side and back."
     },
     "ears": {
       "question": "Ears have a lobe, a folded rim, an inner ridge and a hollow, not a plain block; they sit between eyes and mouth, and join the head without gaps.",
@@ -147,7 +151,7 @@
     "hair": {
       "question": "Hair is built from blocks and triangular locks with sharp tips, and falls where it falls in the character's own reference: in front of or behind the ear, over or beside the cheek, from the front, both three-quarter sides and the side.",
       "verdict": "pass",
-      "note": "Side locks run from the parting past the outer corner of the eye, over the cheek, to points by the jaw; ears and earrings come out through them and strands fall to the chest, as in both pictures. From the side the edge ends in points, not in a straight line. Compared from the front, both three-quarter sides and the side."
+      "note": "Side locks run from the parting past the outer corner of the eye, over the cheek, to points by the jaw; ears and earrings come out through them and strands fall to the chest, as in both pictures. From the side the edge ends in points, not in a straight line. Compared from the front, both three-quarter sides and the side. Fitted over the domed skull without changing the hairstyle; no skin shows through."
     },
     "face": {
       "question": "Eyes, brows and mouth have the reference's drawing and attitude, and do not stick out in profile.",

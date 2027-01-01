@@ -31,7 +31,8 @@ class Head:
     crosses them. From the side the line runs down the brow, out to the nose and straight back to a small chin: no lips,
     dents or steps, because the mouth is only drawn.
 
-    outline: (row, half width) from crown to chin, seen from the front; the last one is the chin.
+    outline: (row, half width) from crown to chin, seen from the front; the last one is the chin. The skull closes in a dome
+    over the first row, up to `top`, so that row is not the top of the head.
     nose: row of its tip. front, back: depth of the brow and of the back of the head, from the centre of `to_space`.
     out: how far the nose stands in front of the brow; chin: how far the chin lies behind it. Both are in drawing units.
     turn: degrees that each eye looks outwards, which is what shows it from the side. unit: depth of one drawing unit."""
@@ -73,13 +74,13 @@ class Head:
         if above <= nose or below >= tip or narrow > self.half(below):
             raise ValueError(f"the mouth does not fit between nose ({nose:.1f}) and chin ({tip:.1f}), {side:.1f} to each side")
 
-        # The skull, in rings of ten: gap, edge, temple, behind the ear and back of the head, mirrored.
+        # The skull, in rings of eleven: gap, edge, temple, behind the ear, back and the middle of the back, mirrored.
         def ring(y, half, deep, behind, flat=None):
             f, b = front * deep, back * behind
             one = (flat[0] if flat else (gap * half / wide, y, f)), (flat[1] if flat else (edge * half / wide, y, f - (edge - gap) * half / wide * tan * .9))
-            return [*one, (half, y, min(one[1][2] - (half - one[1][0]) * .9, front * .5 * deep)), (half * .93, y, -b * .5), (half * .5, y, -b)]
+            return [*one, (half, y, min(one[1][2] - (half - one[1][0]) * .9, front * .5 * deep)), (half * .97, y, -b * .42), (half * .6, y, -b * .86), (0, y, -b)]
         brow = ring(top, self.half(top), 1, 1, (on_eye(gap, top), on_eye(edge, top)))
-        lid = ring(outer, self.half(outer), 1, .78, (on_eye(gap, inner), on_eye(edge, outer)))
+        lid = ring(outer, self.half(outer), 1, .93, (on_eye(gap, inner), on_eye(edge, outer)))
         upper = [(y, half) for y, half in self.outline if y < top - .04 * (tip - self.outline[0][0])]
         rings = [ring(y, half, min(half / wide, 1), min(half / wide, 1) ** .7) for y, half in upper] + [brow, lid]
         self.faces = []
@@ -88,11 +89,14 @@ class Head:
         drop = on_eye(lash, under)
         for a, b in zip(rings, rings[1:]):
             both([a[0], a[1], b[1], drop, b[0]] if b is lid else [a[0], a[1], b[1], b[0]])
-            for i in range(1, 4):
+            for i in range(1, 5):
                 both([a[i], a[i + 1], b[i + 1], b[i]])
-            for i in (0, 4):
-                self.faces.append([a[i], flip(a[i]), flip(b[i]), b[i]])
-        self.cap = [*rings[0], *map(flip, reversed(rings[0]))]
+            self.faces.append([a[0], flip(a[0]), flip(b[0]), b[0]])
+        # The dome goes on with the curve of the first rows up to one point, over the ears.
+        (y0, h0), (y1, h1) = self.outline[:2]
+        self.top = y0 - h0 * min(.28, .7 * (y1 - y0) / max(h1 - h0, 1e-6))
+        rim, apex = [*rings[0], *map(flip, reversed(rings[0][:-1]))], (0, self.top, -back * .12)
+        self.cap = [[p, q, apex] for p, q in zip(rim, rim[1:] + rim[:1])]
 
         # Under the eyes: cheeks, the shield of the mouth, and a jaw that rises to the ears.
         tip_of_nose = on_mouth(0, nose)
@@ -107,7 +111,7 @@ class Head:
         slant = math.tan(math.radians(turn + 12))
         wide = max(self.half(above) * .93 - side, 0), max(self.half(below) * .97 - narrow, 0)
         apple, jowl = ((q[0] + w, q[1], q[2] - w * slant) for q, w in zip((high, deep), wide))
-        nape = (self.half(low) * .45, corner, -back * .5)
+        nape, hollow = (self.half(low) * .5, corner, -back * .5), (0, corner, -back * .6)
         self.faces.append([lid[0], flip(lid[0]), tip_of_nose])
         both([lid[0], drop, tip_of_nose])
         both([drop, high, tip_of_nose])
@@ -123,10 +127,10 @@ class Head:
         both([lid[2], lid[3], ear])
         both([lid[3], lid[4], ear])
         both([lid[4], nape, ear])
-        self.faces.append([lid[4], flip(lid[4]), flip(nape), nape])
+        both([lid[4], lid[5], hollow, nape])
         self.shield = [tip_of_nose, high, deep, end, flip(end), flip(deep), flip(high)]
         self.faces.append(self.shield)
-        self.under = [[end, flip(end), flip(jaw), jaw], [jaw, flip(jaw), flip(ear), ear], [ear, flip(ear), flip(nape), nape]]
+        self.under = [[end, flip(end), flip(jaw), jaw], [jaw, flip(jaw), flip(ear), ear], [ear, flip(ear), flip(nape), hollow, nape]]
         self.eyes = [[brow[0], brow[1], lid[1], drop, lid[0]], [flip(q) for q in (brow[0], brow[1], lid[1], drop, lid[0])]]
         # Seen from the side, half a mouth starts at the line of the face and runs back over the cheek.
         room = lambda y: wide[0] + (wide[1] - wide[0]) * min(max((y - above) / (below - above), 0), 1)
@@ -171,9 +175,9 @@ class Head:
         """Point over the skin seen from above: angle in degrees from the front, positive to the viewer's right. Below the
         row `hang` hair no longer follows the skin, but falls straight."""
         a, y = math.radians(angle), row if hang is None else min(row, hang)
-        y = min(max(y, self.outline[0][0] + .5), self.outline[-1][0] - .5)
+        y = min(max(y, self.top + .5), self.outline[-1][0] - .5)
         sx, cz, far = math.sin(a), math.cos(a) / self.unit, 0.0
-        for f in self.faces:
+        for f in self.faces + self.cap:
             cut = [(p[0] + (q[0] - p[0]) * (y - p[1]) / (q[1] - p[1]), p[2] + (q[2] - p[2]) * (y - p[1]) / (q[1] - p[1]))
                    for p, q in zip(f, f[1:] + f[:1]) if (p[1] - y) * (q[1] - y) < 0]
             for (x0, z0), (x1, z1) in zip(cut[::2], cut[1::2]):
@@ -183,11 +187,11 @@ class Head:
                     if -1e-6 <= along <= 1 + 1e-6:
                         far = max(far, r)
         x, d = math.sin(a) * (far + lift), math.cos(a) * (far + lift)
-        return self.to_space(self.mid + x, row - lift * (.9 if row <= self.outline[0][0] + 4 else 0), d)
+        return self.to_space(self.mid + x, row - lift * (.9 if row <= self.top + 4 else 0), d)
 
     def mesh(self, paint, under, crown, name: str = "HEAD") -> Part:
         part, spots = Part(name, skin="head"), {}
-        for face, tone in [(f, paint) for f in self.faces] + [(f, under) for f in self.under] + [(self.cap, crown)]:
+        for face, tone in [(f, paint) for f in self.faces] + [(f, under) for f in self.under] + [(f, crown) for f in self.cap]:
             if tone:
                 self._add(part, face, tone, spots)
         return part
@@ -447,7 +451,7 @@ def lock(part: Part, head: Head, root: float, tip: tuple[float, float], width: f
     root: angle at the crown; tip: (angle, row) of the point. Angles are those of `Head.around`. width: of its widest part, lift:
     of its edges over the skin, body: how much more its ridge stands out, all in units of the drawing. bend: degrees that
     the middle of the lock swings to one side. region: its texture, in (units from the ridge, row), shared by all the locks."""
-    top, end = head.outline[0][0], tip[1]
+    top, end = head.top, tip[1]
     middle = head.to_space(head.mid, 0, 0)
     crown = head.to_space(head.mid, top - lift * .3 - 2, -6)      # one point for every lock
     tall = head.outline[-1][0] - top       # the same rows for every lock, so that their edges meet

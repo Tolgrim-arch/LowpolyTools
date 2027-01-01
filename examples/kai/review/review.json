@@ -1,6 +1,6 @@
 {
   "character": "kai",
-  "fingerprint": "fdfe8ae1f6c89907759e52dab84df1b0d9a425477b8cfe1904bbc4662925f5fa",
+  "fingerprint": "0d16175b4add6a268b1328cf2ff2c479b2d34c0fad350653ae84ec8b99258925",
   "reference": null,
   "brief": "Chico original de cabeza grande, pelo azul grisáceo de punta, sudadera verde suave con capucha y bolsillo, pantalón corto y zapatillas de suela gruesa; ojos verdes grandes.",
   "sheets": [
@@ -19,7 +19,7 @@
   "measured": {
     "triangles": {
       "pass": true,
-      "detail": "1513 of 3000"
+      "detail": "1516 of 3000"
     },
     "feet_on_floor": {
       "pass": true,
@@ -81,6 +81,10 @@
       "pass": true,
       "detail": "drawn dot by dot; size of a dot next to the face's: EYES 1.00, MOUTH 1.00"
     },
+    "skull": {
+      "pass": true,
+      "detail": "just under the crown the head is 20% of its full size (at most 48%, or the top is flat); 89% as deep as high (at least 72%)"
+    },
     "nothing_floats": {
       "pass": true,
       "detail": "every loose piece touches another"
@@ -99,7 +103,7 @@
     },
     "triangles_earn_their_place": {
       "pass": true,
-      "detail": "4 of 1513 could go: HAND_R 0 never seen, 2 on straight surfaces; HAND_L 0 never seen, 2 on straight surfaces"
+      "detail": "4 of 1516 could go: HAND_R 0 never seen, 2 on straight surfaces; HAND_L 0 never seen, 2 on straight surfaces"
     },
     "unlit_materials": {
       "pass": true,
@@ -107,7 +111,7 @@
     },
     "glb_matches_model": {
       "pass": true,
-      "detail": "1513 triangles in the GLB, 1513 in the model"
+      "detail": "1516 triangles in the GLB, 1516 in the model"
     },
     "clips_in_glb": {
       "pass": true,
@@ -125,9 +129,9 @@
       "note": "Against the written design: big head, spiky hair, loose hoodie and chunky sneakers read from the outline alone."
     },
     "head_shape": {
-      "question": "In head.png, the chin is narrow unless the design says otherwise, the jaw rises to the ears, and forehead and nose hold from the front, three-quarter, side and back. Not a ball or a box. In turns.png, at every angle and on both sides, the far cheek runs in one clean line to a small chin, without steps, and both eyes and the mouth stay on the face.",
+      "question": "In head.png, the chin is narrow unless the design says otherwise, the jaw rises to the ears, and forehead and nose hold from the front, three-quarter, side and back. The skull is a dome on top and round behind, with and without hair: never a flat lid, a box or a ball. In turns.png, at every angle and on both sides, the far cheek runs in one clean line to a small chin, without steps, and both eyes and the mouth stay on the face.",
       "verdict": "pass",
-      "note": "Looked at turned eight ways, with and without hair, beside five head pictures: the far cheek runs in one line to a small chin, the jaw breaks before the ear, the nose is a vertex of the skin."
+      "note": "Looked at turned eight ways, with and without hair, beside five head pictures: the far cheek runs in one line to a small chin, the jaw breaks before the ear, the nose is a vertex of the skin. The skull closes in a dome and is round behind, 89% as deep as high; seen bald and with hair from eight turns, side and back."
     },
     "ears": {
       "question": "Ears have a lobe, a folded rim, an inner ridge and a hollow, not a plain block; they sit between eyes and mouth, and join the head without gaps.",
@@ -137,7 +141,7 @@
     "hair": {
       "question": "Hair is built from blocks and triangular locks with sharp tips, and falls where it falls in the character's own reference: in front of or behind the ear, over or beside the cheek, from the front, both three-quarter sides and the side.",
       "verdict": "pass",
-      "note": "Fringe of five locks and spikes with a single sharp tip each, darker undersides, also on the nape."
+      "note": "Fringe of five locks and spikes with a single sharp tip each, darker undersides, also on the nape. Fitted over the domed skull without changing the hairstyle; no skin shows through."
     },
     "face": {
       "question": "Eyes, brows and mouth have the reference's drawing and attitude, and do not stick out in profile.",

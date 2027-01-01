@@ -4,6 +4,7 @@ What went wrong while making characters, and what changed in LowpolyTools so tha
 
 | Friction | Cause | Change in the tool |
 |---|---|---|
+| Every head looked squashed (reported by the user) | The skull ended in a flat lid, hidden under hair that was flat as well; nape and sides fell straight, and two heads were less deep than wide. Nothing measured the skull | `kit.Head` closes in a dome and has a rounder back; deeper heads, hair fitted over them; `skull` check and a line in the visual point of the head |
 | The user rejected the hair: a smooth dome like a helmet, a fringe of small teeth, and side locks like boards | A cap did the work and the locks were a trim on its edge; nothing started at the crown | `kit.lock` and `Head.around`: big locks from the crown over the skull, with one shared texture. Section on hair in the skill |
 | A dark slit between nape and neck from the side | The neck ended below the corner of the jaw | `body.py`: the neck goes up into the skull |
 | The head held from the front and the side and fell apart at three quarters: a straight far side, a step under the far eye, a beak for a chin | Beside the narrow plane of the mouth the cheek fell straight back, and every sheet showed one three-quarter view at most, under hair | Cheeks are flat ground turned outwards like the eyes; `turns.png` shows eight angles with and without hair; `head_turned` check; `--view turn+35` |

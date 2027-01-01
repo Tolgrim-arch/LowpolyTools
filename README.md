@@ -6,7 +6,7 @@ LowpolyTools es una herramienta de línea de comandos y un plugin con SKILLS par
 
 *Los tres saludan con la misma animación. De izquierda a derecha: `sushi_ben`, recreado desde una imagen; `kai`, diseñado solo con palabras; y `ember`, recreado desde dos imágenes.*
 
-**Versión actual: 0.12.1.** [Qué sabe hacer](#qué-sabe-hacer) · [Instalación](#instalación) · [Uso](#uso) · [Evolución](#evolución) · [Qué falta por probar](#qué-falta-por-probar)
+**Versión actual: 0.13.0.** [Qué sabe hacer](#qué-sabe-hacer) · [Instalación](#instalación) · [Uso](#uso) · [Evolución](#evolución) · [Qué falta por probar](#qué-falta-por-probar)
 
 ## Cómo funciona
 
@@ -28,11 +28,11 @@ LowpolyTools es una herramienta de línea de comandos y un plugin con SKILLS par
 
 | Personaje | Triángulos | Huesos |
 |---|---|---|
-| `sushi_ben` | 2721 | 36 |
-| `kai` | 1513 | 20 |
-| `ember` | 2884 | 32 |
-| `base_female` (cuerpo base) | 862 | 23 |
-| `lia` (ejemplo hecho con el cuerpo base) | 1545 | 25 |
+| `sushi_ben` | 2728 | 36 |
+| `kai` | 1516 | 20 |
+| `ember` | 2869 | 32 |
+| `base_female` (cuerpo base) | 874 | 23 |
+| `lia` (ejemplo hecho con el cuerpo base) | 1548 | 25 |
 
 ![Vistas de ember](examples/ember/review/other_views.png)
 
@@ -126,7 +126,7 @@ El mismo personaje en el primer intento y ahora:
 
 ![sushi_ben en el primer intento, a la izquierda, y en la versión actual, a la derecha](docs/images/antes_despues.png)
 
-| | Primer intento | 0.12.1 |
+| | Primer intento | 0.13.0 |
 |---|---|---|
 | Construcción | Primitivas unidas | Formas trazadas sobre la referencia |
 | Esqueleto y animaciones | Ninguno | Esqueleto humanoide y 12 animaciones |
@@ -154,6 +154,7 @@ El mismo personaje en el primer intento y ahora:
 | 0.11.1 | `ember` y `sushi_ben` recuperan el peinado de sus referencias sobre la cabeza nueva. Se elimina la regla que obligaba a enseñar la oreja y la mejilla: el pelo sigue la referencia del personaje. |
 | 0.12 | Pelo por mechones grandes que nacen de la coronilla (`kit.lock`), en lugar de un casco con puntas; `lia` es el ejemplo. `base_female` y `lia` ya están en `examples/`. |
 | 0.12.1 | El cuello entra siempre en el cráneo (`Head.neck`) y la revisión rechaza una cabeza separada del cuello, aunque el pelo lo tape. En la reverencia, la falda de `sushi_ben` ya no atraviesa el abrigo. |
+| 0.13 | Cráneos redondeados: la cabeza base cierra en bóveda, con más fondo y la nuca curva, y el pelo se apoya en ella. La revisión rechaza un cráneo plano o poco profundo. |
 
 Cada personaje sirve para encontrar fallos de la herramienta. Todos quedan anotados, con su causa y su solución, en el [registro de fricciones](docs/friction.md) (en inglés).
 
@@ -161,7 +162,7 @@ Cada personaje sirve para encontrar fallos de la herramienta. Todos quedan anota
 
 - **Instalar el plugin desde GitHub** en Claude Code, Gemini CLI y Codex. Solo se ha probado desde una carpeta local.
 - **Que Gemini o Codex creen un personaje por su cuenta.** Todos los ejemplos los hizo Claude.
-- **Pruebas automáticas en GitHub.** Hay 42 pruebas, pero se ejecutan a mano con `python -m unittest discover tests`.
+- **Pruebas automáticas en GitHub.** Hay 43 pruebas, pero se ejecutan a mano con `python -m unittest discover tests`.
 - **Diferencias conocidas de `ember`** con su referencia: los cuernos más verticales y las alas no tienen el borde dentado.
 
 ## Contenido del repositorio

@@ -597,10 +597,10 @@ def hair_parts(p):
     cap = Part("HAIR_CAP", skin="head")
     n = 12
     ring = lambda y, half, front, back: ring_z(FLOOR - y, half, front, back, n)
-    crown = [ring(67, 27, 18, 26), ring(57.5, 18, 13, 18), [h(0, 53, -2)] * n]
+    crown = [ring(67, 27, 18, 36), ring(54.5, 19, 15, 25), [h(0, 47.5, -4)] * n]
     cap.loft(crown, p["hair_wrap"])
     # Back: from ear to ear round the nape, ending in uneven points.
-    rows = [(67, 27, 26), (80, 32, 31), (97, 36, 33.5), (122, 29.5, 28)]
+    rows = [(67, 27, 36), (80, 32, 41), (97, 36, 42), (122, 29.5, 34)]
     starts = [48, 60, 76, 82]      # behind the locks that frame the face
     loops = [[h(a * math.sin(t), y, (17 if math.cos(t) > 0 else b) * math.cos(t))
               for t in (math.radians(s + i * (360 - 2 * s) / 9) for i in range(10))] for (y, a, b), s in zip(rows, starts)]
@@ -616,8 +616,8 @@ def hair_parts(p):
                [f(13, 126, 4)] * 3]
     kit.ribbon(side, curtain, p["hair_wrap"], p["rim"], rim=1.4, rim_rows=5)
     tuft = lambda a, b, w, d: kit.spike(side, a, b, w, d, p["hair_wrap"], p["hair_dark"])
-    tuft(o(25, 67, -14), o(53, 85, -42), 12, 9)
-    tuft(o(26, 86, -20), o(49, 104, -46), 12, 8)
+    tuft(o(24, 67, -20), o(53, 85, -48), 12, 9)
+    tuft(o(25, 86, -27), o(49, 104, -53), 12, 8)
     for a, b, w in ((o(30.5, 98, 6), o(25, 131, 8), 4.5), (o(33, 97, -1), o(30, 128, 0), 6.5)):      # thin locks over the root of the ear
         kit.spike(side, a, b, w, 2, p["hair_wrap"], p["hair_dark"])
     for a, b in ((o(29, 110, -13), o(43, 121, -34)), (o(27, 119, -8), o(36, 133, -24))):
@@ -767,8 +767,8 @@ def trinkets(p):
 
 
 J = lambda x, y, back=0.0: (x, back, FLOOR - y)
-FACE = kit.Head([(57, 11), (70, 21), (82, 24.9), (105, 24.9), (112, 21), (120, 16), (126.5, 9.5), (131.5, 2)], h, unh, DRAWING, nose=108,
-                front=21.8, back=24, out=3, chin=5.5)
+FACE = kit.Head([(54, 10), (62.5, 19.5), (82, 24.9), (105, 24.9), (112, 21), (120, 16), (126.5, 9.5), (131.5, 2)], h, unh, DRAWING, nose=108,
+                front=21.8, back=34, out=3, chin=5.5)
 
 SKELETON = Skeleton.humanoid(
     hips=J(0, 268, 2), spine=J(0, 232, 1), chest=J(0, 200, 1), neck=J(0, 143, 1), head=J(0, 127, 2), top=J(0, 49, 2),
