@@ -7,8 +7,8 @@ from __future__ import annotations
 import math
 
 from .. import kit
-from ..body import Body
-from ..expressions import FaceDrawing
+from ..body import DOT, Body
+from ..expressions import PixelFace
 from ..geometry import Part
 from ..painting import Atlas
 
@@ -23,15 +23,15 @@ C = dict(skin=(250, 222, 202), skin_mid=(232, 186, 168), cloth=(150, 158, 178), 
          denim=(98, 112, 146), denim_dark=(74, 84, 116), shoe=(206, 116, 104), sole=(244, 240, 230))
 C = {k: v + (255,) for k, v in C.items()}
 
-DRAWING = FaceDrawing.anime(centre=(0, 118), spacing=38, width=24, height=27, mouth=(0, 146), mouth_size=.7, iris=(112, 150, 132, 255),
-                            pupil_colour=(50, 74, 70, 255), ink=(84, 50, 56, 255))
+DRAWING = PixelFace.anime((0, 117.5), DOT, mouth=147.5, ink=(84, 50, 56, 255),
+                          iris=((48, 84, 78, 255), (98, 146, 122, 255), (160, 198, 160, 255), (36, 54, 54, 255)))
 FACE = BODY.face(DRAWING)
 SKELETON = BODY.skeleton(head_radius=78)
 SKELETON.add("bob_r", "head", BODY.to_space(40, 100, -14), BODY.to_space(46, 170, -18), "hair", mirror=True)
 
 
 def build():
-    atlas = Atlas((1024, 1024), C["skin"])
+    atlas = Atlas((608, 452), C["skin"])
     p = {name: atlas.swatch(colour) for name, colour in C.items()}
     faces, home = DRAWING.atlases()
     sweater = [lambda x, y, s: 346 - y, lambda x, y, s: y - 183 + x * .1, lambda x, y, s: 222 - x]
@@ -39,7 +39,7 @@ def build():
     parts = BODY.mesh(BODY.paint(atlas, C), feet=False, under=[sweater, trousers]) + BODY.head_parts(FACE, atlas, home, C, ears=False)   # under the hair
 
     # Clothes: cut from the body, a little larger.
-    knit = atlas.region((620, 620, 1000, 960), (-95, 172, 95, 372), C["knit"])
+    knit = atlas.room((190, 288), (-95, 172, 95, 372), DOT, C["knit"])
     for y in (232, 250):
         knit.rect(-95, y, 95, y + 9, C["stripe"])
     knit.rect(-95, 335, 95, 372, C["knit_dark"])

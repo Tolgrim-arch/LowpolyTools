@@ -15,7 +15,7 @@ from pathlib import Path
 from PIL import Image, ImageChops, ImageDraw
 
 from . import profile, reference, topology
-from .expressions import EYE_COLUMNS, EYES, MOODS, MOUTH_COLUMNS, MOUTHS, _cell, cells
+from .expressions import EYE_COLUMNS, EYES, MOODS, MOUTH_COLUMNS, MOUTHS, _cell, cells, PixelFace
 from .geometry import normal
 from .motion import TEST_POSES, clips_for
 
@@ -233,7 +233,7 @@ def bent_drawings(head, planes, atlases, default: dict) -> list[str]:
             normals.append(normal(points))
             spots = [((u * columns - column) * size, ((1 - v) * rows - row) * size) for u, v in uvs]
             mask = Image.new("1", (size, size))
-            ImageDraw.Draw(mask).polygon(spots, fill=1)
+            ImageDraw.Draw(mask).polygon(spots, fill=1, outline=0 if part.name == "MOUTH_SIDE" else 1)   # its halves share a border
             inside = mask.load()
             # Place of a pixel on the plane: it is an affine map, taken from the widest corner of the facet.
             a, b, c = max(((spots[0], spots[i], spots[i + 1]) for i in range(1, len(spots) - 1)), key=lambda q: abs(_cross(*q)))
@@ -245,8 +245,8 @@ def bent_drawings(head, planes, atlases, default: dict) -> list[str]:
                         owner[x, y] = k
                         u, v = _cross(a, (x + .5, y + .5), c) / area, _cross(a, b, (x + .5, y + .5)) / area
                         at = [p + (q - p) * u + (r - p) * v for p, q, r in zip(pa, pb, pc)]
-                        hit = skin.find_nearest(Vector(at))
-                        if not flat(hit[1], normals[k]):
+                        under = skin.ray_cast(Vector(at), -Vector(normals[k]))[1]
+                        if under is None or not flat(under, normals[k]):
                             bent.add((x, y))
         for key, name, alpha in cells(atlases):
             if key != part.texture:
@@ -304,12 +304,15 @@ def measure_drawing(character, parts, atlases) -> dict:
 
 
 def measure_pixels(character, parts, atlases) -> dict:
-    """Pixel art all over or nowhere: on a pixelated character, eyes and mouth need dots of the size of those on the face."""
-    pixelated = {k: a.pixelated or getattr(character, "PIXEL", 1) > 1 for k, a in atlases.items()}
-    if len(set(pixelated.values())) > 1:
-        return {"pass": False, "detail": "smooth drawings on a pixelated character: " + ", ".join(k for k, v in pixelated.items() if not v)}
-    if not all(a.pixelated for a in atlases.values()):
-        return {"pass": True, "detail": "one finish on every texture"}
+    """The face is always pixel art: drawn by PixelFace, in hard dots of its palette, each of the size of those on the skin."""
+    drawing = character.DRAWING
+    if not isinstance(drawing, PixelFace):
+        return {"pass": False, "detail": "the face is not pixel art: draw eyes, brows and mouth with PixelFace, never with lines or shapes"}
+    tones = {tuple(c) for c in (*drawing.colours.values(), drawing.white)}
+    for key in ("eyes", "mouth"):
+        found = {c for _, c in atlases[key].image.getcolors(1 << 24) if c[3]}
+        if not found <= tones:
+            return {"pass": False, "detail": f"{key}: {len(found - tones)} tones that are not in the palette of the face: blended edges or something drawn over it"}
     dots = {}
     for part in parts:
         if part.name not in ("HEAD", "EYES", "MOUTH"):
@@ -324,7 +327,7 @@ def measure_pixels(character, parts, atlases) -> dict:
         dots[part.name] = math.sqrt(seen / used) if used else 0
     face = dots.get("HEAD") or 1
     far = [n for n, d in dots.items() if abs(d / face - 1) > .12]
-    return {"pass": not far, "detail": "size of a dot next to the face's: " + ", ".join(f"{n} {d / face:.2f}" for n, d in dots.items() if n != "HEAD")}
+    return {"pass": not far, "detail": "drawn dot by dot; size of a dot next to the face's: " + ", ".join(f"{n} {d / face:.2f}" for n, d in dots.items() if n != "HEAD")}
 
 
 def measure_floating(character, parts) -> dict:
@@ -616,7 +619,7 @@ def review(character, folder: Path, references: list[Path], brief: str = "") -> 
             f" (width from the chin up; at most {JAW_GAP} wider)"}
     checks.update(measure_motion(character, rig, parts))
     checks["drawing_on_the_skin"] = measure_drawing(character, parts, atlases)
-    checks["one_pixel_size"] = measure_pixels(character, parts, atlases)
+    checks["pixel_art_face"] = measure_pixels(character, parts, atlases)
     checks["nothing_floats"] = measure_floating(character, parts)
     checks["body_profile"] = profile.measure(character, parts)
     checks["face_profile"] = profile.measure_face(parts)

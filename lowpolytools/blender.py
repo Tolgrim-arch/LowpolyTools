@@ -39,7 +39,7 @@ def views(character) -> dict:
 SIDE_ON = math.sin(math.radians(62))    # past this angle between the front of the head and the camera, MOUTH_SIDE takes over
 
 
-def material(name: str, image_path: Path, alpha: bool, hard: bool = False, part=None):
+def material(name: str, image_path: Path, alpha: bool, part=None):
     """Unlit: the painted texture is the final colour. part: MOUTH or MOUTH_SIDE, which show from the front or the side."""
     mat = bpy.data.materials.new(name)
     mat.use_nodes = True
@@ -50,7 +50,7 @@ def material(name: str, image_path: Path, alpha: bool, hard: bool = False, part=
     tex = tree.nodes.new("ShaderNodeTexImage")
     tex.image = bpy.data.images.load(str(image_path))
     tex.image.pack()
-    tex.interpolation = "Closest" if hard else "Linear"
+    tex.interpolation = "Closest"   # pixel art: hard dots
     mapping = tree.nodes.new("ShaderNodeMapping")
     mapping.name = "expression"
     uv = tree.nodes.new("ShaderNodeUVMap")
@@ -128,19 +128,19 @@ def _by_side(tree, part, last, uv):
 
 def load(character, parts, atlases, work: Path):
     """Build the scene from scratch. Returns the armature."""
-    name, pixel = character.NAME, getattr(character, "PIXEL", 1)
+    name = character.NAME
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.context.scene.render.fps = FPS
     work.mkdir(parents=True, exist_ok=True)
     mats = {}
     for key, atlas in atlases.items():
         path = work / f"{name}_{key}.png"
-        atlas.save(path, pixel)
-        hard, drawn = pixel > 1 or atlas.pixelated, {p.name: p for p in parts if p.texture == "mouth"}
+        atlas.save(path)
+        drawn = {p.name: p for p in parts if p.texture == "mouth"}
         both = key == "mouth" and "MOUTH_SIDE" in drawn
-        mats[key] = material(f"{name}_{key}", path, key != "body", hard, drawn["MOUTH"] if both else None)
+        mats[key] = material(f"{name}_{key}", path, key != "body", drawn["MOUTH"] if both else None)
         if both:
-            mats["MOUTH_SIDE"] = material(f"{name}_mouth_side", path, True, hard, drawn["MOUTH_SIDE"])
+            mats["MOUTH_SIDE"] = material(f"{name}_mouth_side", path, True, drawn["MOUTH_SIDE"])
     character.SKELETON.find_soles(parts)
     rig = armature(name, character.SKELETON)
     for part in parts:

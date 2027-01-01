@@ -372,7 +372,7 @@ DRAWING = PixelFace(
 
 # ----- painting ----------------------------------------------------------------------------------------------------
 def build_textures():
-    body = Atlas((512, 512), C["skin"], pixelated=True)
+    body = Atlas((512, 512), C["skin"])
     p = {name: body.swatch(colour) for name, colour in C.items()}
 
     # Hair, wrapped round the head: dark crown, light band, vivid ends.
@@ -549,7 +549,7 @@ def build_textures():
     p["tail"] = r
 
     # Things with teeth: transparent where nothing is drawn.
-    cut = Atlas((256, 256), pixelated=True)
+    cut = Atlas((256, 256))
     r = cut.region((0, 0, 160, 128), (10, 112, 142, 224))
     r.rect(10, 112, 142, 224, C["wing"])
     r.below([(10, 132), (142, 140)], (111, 44, 66, 255), 2, 6, 1)

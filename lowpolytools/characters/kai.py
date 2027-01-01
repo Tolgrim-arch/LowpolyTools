@@ -5,7 +5,7 @@ The shortest full example to copy for a new character: it is written in metres a
 from __future__ import annotations
 
 from .. import kit
-from ..expressions import FaceDrawing
+from ..expressions import PixelFace
 from ..geometry import Part, ring_x, ring_z
 from ..painting import Atlas
 from ..profile import leg_depths
@@ -34,9 +34,9 @@ def unh(p):
     return p[0] * 400 + 100, (1.42 - p[2]) * 400
 
 
-DRAWING = FaceDrawing.anime(centre=(100, 121), spacing=80, width=42, height=50, mouth=(100, 172), iris=(112, 156, 134, 255),
-                            pupil_colour=(44, 62, 62, 255), ink=(46, 42, 58, 255))
-FACE = kit.Head([(4, 40), (20, 68), (50, 91), (95, 97), (138, 93), (168, 70), (186, 42), (202, 7)], h, unh, DRAWING, mid=100, nose=143,
+DRAWING = PixelFace.anime((100, 120), 2.5, mouth=172.5, apart=6, ink=(46, 42, 58, 255),
+                          iris=((54, 88, 78, 255), (104, 150, 126, 255), (166, 204, 172, 255), (38, 52, 54, 255)))
+FACE = kit.Head([(4, 40), (20, 68), (50, 91), (95, 97), (138, 93), (168, 70), (186, 40), (202, 6)], h, unh, DRAWING, mid=100, nose=143,
                 front=.215, back=.215, out=7, chin=15, unit=1 / 400)
 
 SKELETON = Skeleton.humanoid(
@@ -49,14 +49,14 @@ PROFILE_HIDDEN = {"back": "the hoodie is loose and falls straight"}
 
 
 def build():
-    body = Atlas((512, 512), C["skin"])
+    body = Atlas((160, 128), C["skin"])
     p = {name: body.swatch(colour) for name, colour in C.items()}
     shaded = lambda light, dark: lambda pts, n: (p[dark] if n[2] < -.3 else p[light])(pts, n)
 
-    face = body.region((180, 20, 340, 180), (0, 0, 200, 200), C["skin"])
+    face = body.room((0, 0), (0, 0, 200, 200), 2.5, C["skin"])
     face.poly([(0, 0), (200, 0), (200, 78), (168, 92), (150, 76), (120, 94), (96, 78), (70, 94), (44, 78), (24, 92), (0, 78)],
               C["skin_mid"])                                                  # shadow of the fringe
-    front = body.region((180, 200, 500, 496), (-.2, .96, .2, .40), C["hoodie"])
+    front = body.room((84, 0), (-.2, .96, .2, .40), .00625, C["hoodie"])
     front.poly([(-.2, .47), (.2, .47), (.2, .40), (-.2, .40)], C["hoodie_dark"])                        # hem
     front.poly([(-.2, .66), (-.13, .62), (-.12, .47), (-.2, .47)], C["hoodie_dark"])                    # side shadow
     front.poly([(-.075, .62), (.075, .62), (.115, .50), (-.115, .50)], C["hoodie_dark"])                # pocket
@@ -67,7 +67,7 @@ def build():
     faces, home = DRAWING.atlases()
 
     head = FACE.mesh(face.project(unh, p["skin"]), p["skin_mid"], p["hair_dark"])
-    ear = kit.ear(Part("EAR_R", skin="head"), (.226, -.010, 1.078), .140, p["skin"], p["skin_mid"])
+    ear = kit.ear(Part("EAR_R", skin="head"), (.226, -.010, 1.078), .140, p["skin"], p["skin_mid"], lean=.3)
     parts = [head, *FACE.planes(home, .003),
              *kit.pair(ear)]
 

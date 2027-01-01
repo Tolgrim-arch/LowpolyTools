@@ -39,7 +39,7 @@ class Head:
     def __init__(self, outline, to_space: Callable, from_space: Callable, drawing, nose: float, front: float, back: float,
                  out: float, chin: float, mid: float = 0.0, turn: float = 26, unit: float = 1.0):
         self.outline, self.to_space, self.from_space, self.mid = sorted(outline), to_space, from_space, mid
-        painted = drawing.painted()
+        painted, self.texel = drawing.painted(), drawing.texel
         eyes = [(abs(x - mid), y) for x, y in painted["eyes"]]
         mouth = [(abs(x - mid), y) for x, y in painted["mouth"]]
         tip, chin_half = self.outline[-1]
