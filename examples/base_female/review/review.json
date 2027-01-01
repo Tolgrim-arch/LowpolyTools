@@ -1,7 +1,7 @@
 {
   "character": "base_female",
-  "fingerprint": "3497eb88eb94076e417815b4ee1ba834d82e9383884574ad79797b14d095bf61",
-  "reference": "body.png",
+  "fingerprint": "bea9ec550775e74343a10f20419b96b9fcec05bc169d8bdc58f861bdfce0b6e6",
+  "reference": "ref.jpg",
   "brief": "",
   "sheets": [
     "compare.png",
@@ -20,7 +20,7 @@
   "measured": {
     "triangles": {
       "pass": true,
-      "detail": "874 of 1200"
+      "detail": "896 of 1200"
     },
     "feet_on_floor": {
       "pass": true,
@@ -64,7 +64,7 @@
     },
     "feet_in_clips": {
       "pass": true,
-      "detail": "lowest -0.000 m bow frame 44"
+      "detail": "lowest -0.000 m bow frame 28"
     },
     "stretch": {
       "pass": true,
@@ -88,7 +88,7 @@
     },
     "skull": {
       "pass": true,
-      "detail": "just under the crown the head is 21% of its full size (at most 48%, or the top is flat); 88% as deep as high (at least 72%)"
+      "detail": "just under the crown the head is 32% of its full size (at most 48%, or the top is flat); 87% as deep as high (at least 72%)"
     },
     "nothing_floats": {
       "pass": true,
@@ -108,7 +108,7 @@
     },
     "triangles_earn_their_place": {
       "pass": true,
-      "detail": "0 of 874 could go"
+      "detail": "0 of 896 could go"
     },
     "unlit_materials": {
       "pass": true,
@@ -116,7 +116,7 @@
     },
     "glb_matches_model": {
       "pass": true,
-      "detail": "874 triangles in the GLB, 874 in the model"
+      "detail": "896 triangles in the GLB, 896 in the model"
     },
     "clips_in_glb": {
       "pass": true,
@@ -124,7 +124,7 @@
     },
     "glb_plays_the_same": {
       "pass": true,
-      "detail": "largest difference 0.0 mm FOOT_L in sit"
+      "detail": "largest difference 0.0 mm FOOT_R in sit"
     }
   },
   "visual": {
@@ -136,7 +136,7 @@
     "head_shape": {
       "question": "In head.png, the chin is narrow unless the design says otherwise, the jaw rises to the ears, and forehead and nose hold from the front, three-quarter, side and back. The skull is a dome on top and round behind, with and without hair: never a flat lid, a box or a ball. In turns.png, at every angle and on both sides, the far cheek runs in one clean line to a small chin, without steps, and both eyes and the mouth stay on the face.",
       "verdict": "pass",
-      "note": "Seen bald in eight turns, both sides, at full size: the far cheek is one clean line to a small chin, both eyes and the mouth stay on the face, and the profile has brow, nose point and a jaw that breaks before the ear. The skull closes in a dome and is round behind, 88% as deep as high; seen bald and with hair from eight turns, side and back."
+      "note": "Seen bald in eight turns, both sides, at full size: the far cheek is one clean line to a small chin, both eyes and the mouth stay on the face, and the profile has brow, nose point and a jaw that breaks before the ear. The skull closes in a dome and is round behind, 88% as deep as high; seen bald and with hair from eight turns, side and back. The crown ends in a soft curve, not in a point, looked at large from four views."
     },
     "ears": {
       "question": "Ears have a lobe, a folded rim, an inner ridge and a hollow, not a plain block; they sit between eyes and mouth, and join the head without gaps.",
@@ -191,7 +191,7 @@
     "topology": {
       "question": "In wires.png, points sit where the outline turns or a joint bends, and nowhere else.",
       "verdict": "pass",
-      "note": "Rings at joints and where the outline turns; three at knee and elbow. 862 triangles, none hidden."
+      "note": "Rings at joints and where the outline turns; three at knee and elbow; one more small ring closes the crown softly. 896 triangles."
     },
     "test_poses": {
       "question": "In poses.png, shoulders, elbows, hips and knees hold at the extremes, and clothes follow.",

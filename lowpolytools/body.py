@@ -51,8 +51,8 @@ LEG_TOP = [(68, 380, 492), (50, 384, 525), (22, 388, 525), (9, 394, 490), (16, 3
 ARM_RINGS = [(68, 14, 13, 457), (130, 12.5, 12.5, 454), (ELBOW, 12.6, 13, 452), (158, 11.5, 11.5, 453), (WRIST, 6.5, 7, 453)]
 # Head rings under a rounded crown: y, half width, middle, front, back (from HEAD_AXIS).
 DOT = 1.25   # size of a dot of the textures, in pixels of the drawing: about 75 across the face
-CROWN = 36.8      # row of the top of the dome that `kit.Head` puts over the first row of the outline
-OUTLINE = [(43, 22), (51, 35), (64, 44.5), (82, 48.5), (106, 46.5), (122, 43), (136, 38.5), (150, 25), (161, 5)]   # of the face, as kit.Head takes it
+CROWN = 36.25      # row of the top of the dome that `kit.Head` puts over the first row of the outline
+OUTLINE = [(38.7, 12), (42.2, 24), (50.5, 35.5), (64, 44.5), (82, 48.5), (106, 46.5), (122, 43), (136, 38.5), (150, 25), (161, 5)]   # of the face, as kit.Head takes it
 
 
 def _ramp(y: float, table) -> float:

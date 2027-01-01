@@ -187,7 +187,8 @@ class Head:
                     if -1e-6 <= along <= 1 + 1e-6:
                         far = max(far, r)
         x, d = math.sin(a) * (far + lift), math.cos(a) * (far + lift)
-        return self.to_space(self.mid + x, row - lift * (.9 if row <= self.top + 4 else 0), d)
+        up = max(0, 1 - (row - self.top) / (.15 * (self.outline[-1][0] - self.top)))      # near the crown, out is upwards
+        return self.to_space(self.mid + x, row - lift * .45 * up, d)
 
     def mesh(self, paint, under, crown, name: str = "HEAD") -> Part:
         part, spots = Part(name, skin="head"), {}
@@ -453,17 +454,19 @@ def lock(part: Part, head: Head, root: float, tip: tuple[float, float], width: f
     the middle of the lock swings to one side. region: its texture, in (units from the ridge, row), shared by all the locks."""
     top, end = head.top, tip[1]
     middle = head.to_space(head.mid, 0, 0)
-    crown = head.to_space(head.mid, top - lift * .3 - 2, -6)      # one point for every lock
+    heart = head.to_space(head.mid, top + (head.outline[-1][0] - top) * .5, 0)[2]
+    crown = head.to_space(head.mid, top - .034 * (head.outline[-1][0] - top), -6)      # one point for every lock
     tall = head.outline[-1][0] - top       # the same rows for every lock, so that their edges meet
-    rows = [top, top + tall * .05, top + tall * .19, top + tall * .36, (top + tall * .36 + end * 1.5) / 2.5, end]
+    rows = [top, top + tall * .03, top + tall * .08, top + tall * .19, top + tall * .36, (top + tall * .36 + end * 1.5) / 2.5, end]
     sections = []
-    for row, share in zip(rows, (0, .55, .85, 1, .75, 0)):
+    for row, share in zip(rows, (0, .45, .65, .85, 1, .75, 0)):
         t = (row - top) / (end - top)
         angle = root + (tip[0] - root) * min(t * 1.5, 1) ** .8 + bend * math.sin(math.pi * t)
-        out = head.around(angle, row, lift, hang)
+        rise = 4 + (lift - 4) * min((row - top) / (tall * .3), 1)       # all at one height near the crown, or slits show between them
+        out = head.around(angle, row, rise, hang)
         radius = math.hypot(out[0] - middle[0], out[1] - middle[1]) / math.dist(head.to_space(0, 0, 0), head.to_space(1, 0, 0))
         half = min(math.degrees(width * share / 2 / max(radius, 1)), 50)
-        places = [(head.around(angle + s * half, row, lift + (body if not s else 0), hang), s * width * share / 2, row) for s in (-1, 0, 1)]
+        places = [(head.around(angle + s * half, row, rise + (body if not s else 0), hang), s * width * share / 2, row) for s in (-1, 0, 1)]
         sections.append(places if share else [(crown if row == top else out, 0.0, row)] * 3)
     for a, b in zip(sections, sections[1:]):
         for i in (0, 1):
@@ -475,7 +478,7 @@ def lock(part: Part, head: Head, root: float, tip: tuple[float, float], width: f
                 quad = quad[::-1]
             uvs = [region.uv(u, v) for _, u, v in quad]
             # Two sides at the same place get mixed up by renderers: the inner one is a little closer to the middle.
-            under = [(p[0] + (middle[0] - p[0]) * .03, p[1] + (middle[1] - p[1]) * .03, p[2]) for p, _, _ in quad[::-1]]
+            under = [(p[0] + (middle[0] - p[0]) * .03, p[1] + (middle[1] - p[1]) * .03, p[2] - .03 * max(p[2] - heart, 0)) for p, _, _ in quad[::-1]]
             for side, paint in (([q[0] for q in quad], lambda _, n: uvs), (under, inside)):
                 base = len(part.verts)
                 part.verts += side

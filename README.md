@@ -6,7 +6,7 @@ LowpolyTools es una herramienta de línea de comandos y un plugin con SKILLS par
 
 *Los tres saludan con la misma animación. De izquierda a derecha: `sushi_ben`, recreado desde una imagen; `kai`, diseñado solo con palabras; y `ember`, recreado desde dos imágenes.*
 
-**Versión actual: 0.13.0.** [Qué sabe hacer](#qué-sabe-hacer) · [Instalación](#instalación) · [Uso](#uso) · [Evolución](#evolución) · [Qué falta por probar](#qué-falta-por-probar)
+**Versión actual: 0.13.1.** [Qué sabe hacer](#qué-sabe-hacer) · [Instalación](#instalación) · [Uso](#uso) · [Evolución](#evolución) · [Qué falta por probar](#qué-falta-por-probar)
 
 ## Cómo funciona
 
@@ -31,8 +31,8 @@ LowpolyTools es una herramienta de línea de comandos y un plugin con SKILLS par
 | `sushi_ben` | 2728 | 36 |
 | `kai` | 1516 | 20 |
 | `ember` | 2869 | 32 |
-| `base_female` (cuerpo base) | 874 | 23 |
-| `lia` (ejemplo hecho con el cuerpo base) | 1548 | 25 |
+| `base_female` (cuerpo base) | 896 | 23 |
+| `lia` (ejemplo hecho con el cuerpo base) | 1573 | 25 |
 
 ![Vistas de ember](examples/ember/review/other_views.png)
 
@@ -126,7 +126,7 @@ El mismo personaje en el primer intento y ahora:
 
 ![sushi_ben en el primer intento, a la izquierda, y en la versión actual, a la derecha](docs/images/antes_despues.png)
 
-| | Primer intento | 0.13.0 |
+| | Primer intento | 0.13.1 |
 |---|---|---|
 | Construcción | Primitivas unidas | Formas trazadas sobre la referencia |
 | Esqueleto y animaciones | Ninguno | Esqueleto humanoide y 12 animaciones |
@@ -155,6 +155,7 @@ El mismo personaje en el primer intento y ahora:
 | 0.12 | Pelo por mechones grandes que nacen de la coronilla (`kit.lock`), en lugar de un casco con puntas; `lia` es el ejemplo. `base_female` y `lia` ya están en `examples/`. |
 | 0.12.1 | El cuello entra siempre en el cráneo (`Head.neck`) y la revisión rechaza una cabeza separada del cuello, aunque el pelo lo tape. En la reverencia, la falda de `sushi_ben` ya no atraviesa el abrigo. |
 | 0.13 | Cráneos redondeados: la cabeza base cierra en bóveda, con más fondo y la nuca curva, y el pelo se apoya en ella. La revisión rechaza un cráneo plano o poco profundo. |
+| 0.13.1 | Coronilla de `base_female` y `lia` redondeada, sin punta ni rendijas entre mechones. |
 
 Cada personaje sirve para encontrar fallos de la herramienta. Todos quedan anotados, con su causa y su solución, en el [registro de fricciones](docs/friction.md) (en inglés).
 

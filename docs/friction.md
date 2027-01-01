@@ -4,6 +4,7 @@ What went wrong while making characters, and what changed in LowpolyTools so tha
 
 | Friction | Cause | Change in the tool |
 |---|---|---|
+| The crown of base_female and lia ended in a point, and dark slits showed between lia's locks there | The first ring of the skull was too wide for its height, and each lock had its own height at the crown | `OUTLINE` starts with two smaller rings; `kit.lock` has one more row, and all locks share one height near the crown |
 | Every head looked squashed (reported by the user) | The skull ended in a flat lid, hidden under hair that was flat as well; nape and sides fell straight, and two heads were less deep than wide. Nothing measured the skull | `kit.Head` closes in a dome and has a rounder back; deeper heads, hair fitted over them; `skull` check and a line in the visual point of the head |
 | The user rejected the hair: a smooth dome like a helmet, a fringe of small teeth, and side locks like boards | A cap did the work and the locks were a trim on its edge; nothing started at the crown | `kit.lock` and `Head.around`: big locks from the crown over the skull, with one shared texture. Section on hair in the skill |
 | A dark slit between nape and neck from the side | The neck ended below the corner of the jaw | `body.py`: the neck goes up into the skull |
