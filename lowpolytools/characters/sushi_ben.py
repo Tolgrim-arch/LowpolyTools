@@ -52,11 +52,11 @@ def unh(p):
 
 
 # Head: (close-up row, half width px, centre x px, front depth, back depth)
-HEAD = [*kit.jaw((136, 49, 85, .170, .17), (182, 3, 87, .158, -.09), sharp=.5), (108, 50, 85, .172, .19), (80, 49, 85, .165, .19), (52, 42, 85, .120, .17),
+HEAD = [*kit.jaw((136, 49, 85, .170, .17), (182, 3, 87, .156, -.09), sharp=.5, steps=3), (108, 50, 85, .172, .19), (80, 49, 85, .172, .19), (52, 42, 85, .120, .17),
         (34, 26, 85, .050, .11)]
 
 
-FACE = kit.Face(HEAD, h, unh)
+FACE = kit.Face(HEAD, h, unh, sides=12, features=(86, 112, 158, 176))
 
 DRAWING = FaceDrawing(
     eye_box=(34, 80, 136, 140), mouth_box=(62, 134, 112, 178), mouth=(87, 157), default=("smug", "smirk"),
@@ -157,7 +157,7 @@ def row(z: float) -> float:
 
 def head_parts(p, home) -> list[Part]:
     head = FACE.mesh(p["head"], p["skin"], p["hair_dark"])
-    kit.nose(head, FACE, 87, 141, 8, p["skin"], p["skin_mid"])
+    kit.nose(head, FACE, 87, 141, 8, p["skin"], p["skin_mid"], out=.9, bridge=2.6)
     ear = kit.ear(Part("EAR_R", skin="head"), (.160, -.020, 2.665), .140, p["skin"], p["skin_mid"], point=.10, deep=p["skin_dark"])
     return [head, *kit.pair(ear), FACE.plane("EYES", home["eyes"], .010), FACE.plane("MOUTH", home["mouth"], .008)]
 
@@ -181,7 +181,7 @@ def hair_parts(p) -> list[Part]:
     on = lambda cx, cy, lift=.02: FACE.over(cx, cy, lift)   # locks lie on the cheek: farther forward they would hide the profile
     left = Part("HAIR_LOCK_L", skin="hair_l")
     left.slab([h(41, 17, .165), h(16, 50, .10), h(0, 70, .01), h(9, 100, .02), h(17, 145, .05), h(16, 195, .125),
-               h(9, 215, .16), h(11, 228, .18), h(19, 233, .19), h(29, 218, .20), h(34, 196, .165), h(34, 178, .14),
+               h(9, 215, .16), h(11, 228, .18), h(19, 233, .19), h(29, 218, .20), h(34, 196, .165),
                h(33, 150, .10), on(38, 110, .05), on(43, 75, .045), h(43, 40, .20)], .055, light, side)
     left.slab([h(28, 216, .195), h(36, 230, .20), h(22, 249, .20), h(20, 231, .185)], .035, dark, dark)
 
@@ -189,7 +189,7 @@ def hair_parts(p) -> list[Part]:
     # Two pieces: one wide outline with a notch bends inside it and lets the forehead through.
     right.slab([h(102, 5, .165), h(138, 48, .10), h(161, 74, .02), h(155, 105, .02), h(146, 135, .03), h(142, 168, .06),
                 h(138, 192, .12), h(137, 203, .16), h(159, 219, .18), h(141, 223, .20), h(119, 209, .21),
-                h(123, 195, .17), h(128, 178, .13), h(131, 150, .08), on(128, 120, .03), on(125, 85, .03), h(121, 57, .19)],
+                h(123, 195, .17), h(131, 150, .08), on(128, 120, .03), on(125, 85, .03), h(121, 57, .19)],
                .055, light, side)
     right.slab([h(97, 24, .20), h(102, 5, .165), h(121, 57, .20), on(113, 92, .035), on(101, 111, .025), on(86, 133), on(92, 107, .03),
                 on(97, 85, .04)], .03, light, side)
@@ -257,7 +257,7 @@ def leg_parts(p) -> list[Part]:
     #      row, centre x, half, front, back, centre y
     rows = [(364, .125, .040, .072, .015, .050), (357, .125, .044, .050, .040, .060), (345, .125, .050, .052, .062, .050), (328, .126, .068, .062, .088, .035),
             (313, .127, .086, .070, .100, .020), (302, .125, .084, .074, .078, .008), (296, .124, .082, .082, .066, .0),
-            (289, .124, .086, .082, .070, .0), (275, .130, .108, .100, .098, .0), (255, .138, .128, .125, .130, .0)]
+            (289, .124, .086, .082, .070, .0), (275, .130, .108, .125, .120, .0), (255, .138, .128, .150, .145, .0)]
     leg.loft([ring_z(zz(r), a, f, b, 8, cx, cy) for r, cx, a, f, b, cy in rows], p["leg"], cap_end=p["tights"])
     # Instep: from the ankle down into the shoe.
     ankle = zz(357)

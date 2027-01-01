@@ -57,8 +57,10 @@ Most crude faces come from a wide, blunt chin. It hides in the front view and sh
 A reference usually shows only the front, and a figure drawn from the front alone is a straight column from the side. Nothing in the picture warns you, so give every figure a side of its own:
 
 - **Depth.** `profile.leg_depths(rows, ankle, knee, crotch, calf)` turns traced widths into rows for `kit.limb`: straight shin, calf behind, round thigh. `profile.trunk_depths(rows, crotch, waist, neck, bust, glutes)` does it for the trunk. A tilted picture tells how full chest and seat are; use it to choose `bust` and `glutes`.
+- **Trunk.** From the side it is never a rectangle: ribs, hollow waist and belly are three depths, and the belly stands farther forward than the waist.
 - **Posture.** Call `SKELETON.stand()` after the last bone and return `SKELETON.bend(parts)` from `build()`. Bones and parts bend into a soft S: waist hollow, shoulders back, head and thighs forward. Only depth changes, so the front stays as traced. `curve={"waist": -.02}` changes one level, `amount` all of them. Set to 0 the levels where you already drew the bend.
-- **Face.** Put the locks that frame it at `FACE.over(x, y)`, just in front of the skin. Placed by eye from the front, they end up so far forward that they cover eye, nose and mouth. Keep the outer edge of those locks far back. A wide lock with a notch goes in two pieces, or the forehead comes through it. `kit.nose(out=1)` gives a longer nose.
+- **Relief of the face.** Give `Face(features=(brow, eyes, mouth, chin))`, the rows of those features in the drawing: brow, lips and chin come forward, and the eyes go back. `kit.nose(bridge=2.5)` starts the nose near the eyes; without it, it is a loose triangle in profile.
+- **Hair round the face.** Put the locks that frame it at `FACE.over(x, y)`, just in front of the skin. Placed by eye from the front, they end up so far forward that they cover eye, nose and mouth. Keep the outer edge of those locks far back. A wide lock with a notch goes in two pieces, or the forehead comes through it.
 - **Hair, ears, wings, tail.** Sweep them back as they go out: tips farther back than roots. A flat wing is a plank from the side.
 - Loose clothes that hide the shape: `PROFILE_HIDDEN = {"back": "why"}` or `"legs"`. Never use it to get through.
 

@@ -36,7 +36,7 @@ def unh(p):
 
 FACE = kit.Face([*kit.jaw((138, 93, 100, .215, .19), (202, 9, 100, .190, -.09), sharp=.8),
                  (95, 97, 100, .215, .21), (50, 91, 100, .200, .21), (18, 66, 100, .140, .17), (2, 34, 100, .060, .09)],
-                h, unh, sides=12)
+                h, unh, sides=12, features=(92, 122, 171, 193))
 DRAWING = FaceDrawing.anime(centre=(100, 126), spacing=80, width=42, height=50, mouth=(100, 172), iris=(112, 156, 134, 255),
                             pupil_colour=(44, 62, 62, 255), ink=(46, 42, 58, 255))
 
@@ -68,7 +68,7 @@ def build():
     faces, home = DRAWING.atlases()
 
     head = FACE.mesh(face.project(unh, p["skin"]), p["skin_mid"], p["hair_dark"])
-    kit.nose(head, FACE, 100, 152, 17, p["skin"], p["skin_mid"])
+    kit.nose(head, FACE, 100, 152, 17, p["skin"], p["skin_mid"], bridge=1.7)
     ear = kit.ear(Part("EAR_R", skin="head"), (.236, -.020, 1.078), .140, p["skin"], p["skin_mid"])
     parts = [head, FACE.plane("EYES", home["eyes"], .008), FACE.plane("MOUTH", home["mouth"], .007),
              *kit.pair(ear)]

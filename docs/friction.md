@@ -4,6 +4,8 @@ What went wrong while making characters, and what changed in LowpolyTools so tha
 
 | Friction | Cause | Change in the tool |
 |---|---|---|
+| The corrected profile still had a wall for a face, a loose triangle for a nose, a box for a waist and thin thighs, and the new checks passed it | `face_profile` only asked whether hair hid the face, and `body_profile` accepted thighs less deep than wide | `Face(features=...)` and `nose(bridge=...)`; depths and posture taken from an anatomy sheet with a side view; the same two checks now ask for relief and deeper thighs |
+| The mouth lost its middle when the lips came forward | `Face.plane` left out steep facets, as if they were under the jaw | Limit at .85 |
 | Seen from the side, ember was a straight column with a helmet of hair and planks for wings (reported by the user) | Everything was traced from front pictures, and the review only measured the front | `profile.py`: `Skeleton.stand` bends the figure, `leg_depths` and `trunk_depths` give depth; `body_profile` and `face_profile` checks, `profile.png` sheet, a visual point of its own, and a skill section |
 | Hair hid the face from the side, also on sushi_ben | Locks were placed in front of the face by eye | `Face.over` puts them on the skin |
 | The T-pose arm covers the chest in every side view | Nothing could be left out of a render | `look --without arms,HAIR` |

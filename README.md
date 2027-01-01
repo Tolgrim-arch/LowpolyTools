@@ -6,7 +6,7 @@ LowpolyTools es una herramienta de línea de comandos y un plugin con SKILLS par
 
 *Los tres saludan con la misma animación. De izquierda a derecha: `sushi_ben`, recreado desde una imagen; `kai`, diseñado solo con palabras; y `ember`, recreado en pixel art desde dos imágenes.*
 
-**Versión actual: 0.7.0.** [Qué sabe hacer](#qué-sabe-hacer) · [Instalación](#instalación) · [Uso](#uso) · [Evolución](#evolución) · [Qué falta por probar](#qué-falta-por-probar)
+**Versión actual: 0.7.1.** [Qué sabe hacer](#qué-sabe-hacer) · [Instalación](#instalación) · [Uso](#uso) · [Evolución](#evolución) · [Qué falta por probar](#qué-falta-por-probar)
 
 ## Cómo funciona
 
@@ -26,9 +26,9 @@ LowpolyTools es una herramienta de línea de comandos y un plugin con SKILLS par
 
 | Personaje | Triángulos | Huesos |
 |---|---|---|
-| `sushi_ben` | 2914 | 36 |
-| `kai` | 1599 | 20 |
-| `ember` | 2998 | 32 |
+| `sushi_ben` | 2891 | 36 |
+| `kai` | 1678 | 20 |
+| `ember` | 2978 | 32 |
 
 ![Vistas de ember](examples/ember/review/other_views.png)
 
@@ -122,7 +122,7 @@ El mismo personaje en el primer intento y ahora:
 
 ![sushi_ben en el primer intento, a la izquierda, y en la versión actual, a la derecha](docs/images/antes_despues.png)
 
-| | Primer intento | 0.7.0 |
+| | Primer intento | 0.7.1 |
 |---|---|---|
 | Construcción | Primitivas unidas | Formas trazadas sobre la referencia |
 | Esqueleto y animaciones | Ninguno | Esqueleto humanoide y 12 animaciones |
@@ -142,6 +142,7 @@ El mismo personaje en el primer intento y ahora:
 | 0.5 | Movimiento secundario ajustable: spring bones y jiggle. |
 | 0.6 | Pixel art en texturas y cara, varias imágenes de referencia, alas, colas, cuernos y garras, `look`, y ojos y boca que siguen la forma de la cabeza. `ember` fue la prueba. |
 | 0.7 | Perfil: postura en S, profundidad creíble de piernas y torso, y rostro visible de lado, todo medido en la revisión. |
+| 0.7.1 | Cara con relieve de perfil (frente, nariz, labios y mentón), y cintura, muslos y postura tomados de una lámina de anatomía. |
 
 Cada personaje sirve para encontrar fallos de la herramienta. Todos quedan anotados, con su causa y su solución, en el [registro de fricciones](docs/friction.md) (en inglés).
 

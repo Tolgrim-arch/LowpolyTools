@@ -8,15 +8,15 @@ from __future__ import annotations
 
 import math
 
-# How far each level lies behind the plumb line, as a share of the height: calf back, knee and thigh forward, waist hollow,
-# shoulders back, and neck and head forward again.
-CURVE = {"ankle": .011, "calf": .015, "knee": -.001, "thigh": -.007, "hip": .003, "waist": -.011, "ribs": -.006,
-         "bust": .002, "shoulder": .010, "neck": .003, "head": -.007}
+# How far each level lies behind the plumb line, as a share of the height: legs lean forward from the ankle to the hip, the waist
+# is hollow, shoulders go back, and the neck brings the head forward. Half of what a stylised anatomy sheet shows.
+CURVE = {"ankle": .020, "calf": .021, "knee": .003, "thigh": -.007, "hip": -.004, "waist": -.014, "ribs": -.007,
+         "bust": .001, "shoulder": .013, "neck": .009, "head": -.005}
 ARM = ("upper_arm", "lower_arm", "hand")
 TRUNK = ("hips", "spine", "chest", "neck", "shoulder", "upper_leg", "lower_leg")
 
 # Depth to the front and to the back, in half widths of that level.
-LEG = [(0, .95, 1.20), (.35, .85, 1.25), (.68, .80, 1.35), (.86, .95, 1.20), (1, 1.12, .90), (1.2, 1.06, .92), (1.6, 1.05, 1.05), (2, 1.0, 1.15)]
+LEG = [(0, 1.05, 1.35), (.35, .85, 1.35), (.68, .80, 1.34), (.86, .92, 1.22), (1, 1.22, .92), (1.2, 1.18, 1.0), (1.55, 1.27, 1.13), (2, 1.2, 1.2)]
 WAIST_TO_NECK = [(-1, .55, .72), (-.6, .54, .80), (0, .66, .60), (.4, .68, .56), (.62, .76, .60), (.8, .74, .62), (1, .85, .85)]
 
 
@@ -161,11 +161,11 @@ def measure(character, parts) -> dict:
     if "legs" in hidden:
         told.append(f"legs hidden: {hidden['legs']}")
     else:
-        for name, z in (("thigh", knee + (hip - knee) * .5), ("calf", knee + (ankle - knee) * .33)):
+        for name, z, least in (("thigh", knee + (hip - knee) * .5, 1.1), ("calf", knee + (ankle - knee) * .33, .95)):
             q = cut(z, True)
             if q:
                 ratio = (q[3] - q[2]) / (q[1] - q[0])
-                judge(.85 <= ratio <= 1.6, f"{name} {ratio:.2f} as deep as wide (.85 to 1.6)")
+                judge(least <= ratio <= 1.6, f"{name} {ratio:.2f} as deep as wide ({least} to 1.6)")
         rows = [cut(ankle + (knee - ankle) * t, True) for t in (.12, .4, .55, .7, .8, .97)]
         if all(rows):
             out = max(q[3] - (rows[0][3] + (rows[-1][3] - rows[0][3]) * i / 5) for i, q in enumerate(rows)) / (knee - ankle)
@@ -184,7 +184,7 @@ def measure(character, parts) -> dict:
 
 
 def measure_face(parts) -> dict:
-    """From the side, eyes, nose, mouth and chin must show: how much of the front of the face hair covers there."""
+    """From the side the face must have relief (brow, eye hollow, lips, chin), and hair must not cover it."""
     from mathutils import Vector
     from mathutils.bvhtree import BVHTree
     head = next((p for p in parts if p.name == "HEAD"), None)
@@ -193,11 +193,16 @@ def measure_face(parts) -> dict:
         return {"pass": True, "detail": "no parts named HEAD and EYES"}
     face = [p for p in parts if p.name in ("HEAD", "EYES", "MOUTH")]
     hair = [p for p in parts if p.name.startswith("HAIR")]
-    if not hair:
-        return {"pass": True, "detail": "no hair"}
     trees = [[BVHTree.FromPolygons([Vector(v) for v in p.verts], p.faces) for p in group] for group in (face, hair)]
     top, low = (min(v[2] for v in eyes.verts) + max(v[2] for v in eyes.verts)) / 2, min(v[2] for v in head.verts)
     back, front = max(v[1] for v in head.verts), min(v[1] for v in head.verts)
+    # The line of the face beside the nose, without its slope: a wall has none left.
+    x, tall = .06 * (max(v[0] for v in head.verts) - min(v[0] for v in head.verts)), max(v[2] for v in eyes.verts) - low
+    line = [(z, h[0].y) for z in (low + tall * (i + .5) / 40 for i in range(2, 40)) if (h := trees[0][0].ray_cast(Vector((x, front - 1, z)), Vector((0, 1, 0))))[0]]
+    mz, my = (sum(q[i] for q in line) / len(line) for i in (0, 1))
+    slope = sum((z - mz) * (y - my) for z, y in line) / sum((z - mz) ** 2 for z, _ in line)
+    off = [y - my - slope * (z - mz) for z, y in line]
+    relief = (max(off) - min(off)) / (back - front)
     seen = total = 0
     for i in range(24):
         z = low + (top - low) * (i + .5) / 24
@@ -207,4 +212,5 @@ def measure_face(parts) -> dict:
             if hits[0] > -9:
                 total, seen = total + 1, seen + (hits[0] > hits[1])
     share = seen / (total or 1)
-    return {"pass": share >= .5, "detail": f"{share:.0%} of the front of the face, from the eyes down, shows from the side (at least 50%)"}
+    return {"pass": share >= .5 and relief >= .04, "detail": f"{share:.0%} of the front of the face shows from the side (at least 50%); "
+            f"brow, lips and chin stand out {relief:.1%} of the head's depth (at least 4%)"}

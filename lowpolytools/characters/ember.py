@@ -56,8 +56,9 @@ def unh(p):
 
 row = lambda z: FLOOR - z
 
-FACE = kit.Face([(131.5, 2.5, 0, 21, 4), (126.5, 9.5, 0, 22.3, 8), (119, 17, 0, 21.6, 15), (111, 21, 0, 22, 20),
-                 (101, 23.4, 0, 20.8, 23), (88, 24, 0, 21.8, 24), (70, 21, 0, 19.5, 22), (57, 11, 0, 9, 14)], h, unh, sides=12, square=3.4)
+FACE = kit.Face([(131.5, 2.5, 0, 21, 4), (126.5, 9.5, 0, 21.8, 8), (119, 17, 0, 21.8, 15), (111, 21, 0, 21.8, 20),
+                 (101, 23.4, 0, 21.8, 23), (88, 24, 0, 21.8, 24), (70, 21, 0, 19.5, 22), (57, 11, 0, 9, 14)], h, unh, sides=12, square=3.4,
+                features=(87, 99, 120, 127.5))
 
 
 # ----- face --------------------------------------------------------------------------------------------------------
@@ -592,7 +593,7 @@ def tilted(cx, half, front, back, outer_y, inner_y, side=1, n=10, cy=0.0):
 
 def head_parts(p, home):
     head = FACE.mesh(p["face"], p["skin_mid"], p["hair_deep"])
-    kit.nose(head, FACE, 0, 113.5, 4.2, p["face"], p["face"], out=.95)   # its light and shade are painted, dot by dot
+    kit.nose(head, FACE, 0, 113.5, 4.2, p["face"], p["face"], out=.9, bridge=3)   # its light and shade are painted, dot by dot
     ear = kit.elf_ear(Part("EAR_R", skin="ear_r"), h(20, 99, 2), h(20, 112, 0), h(60, 111.5, -20), 9, p["wing_light"], p["wing"], p["wing_dark"])
     return [head, *kit.pair(ear), FACE.plane("EYES", home["eyes"], .2), FACE.plane("MOUTH", home["mouth"], .2)]
 
@@ -655,7 +656,7 @@ def hair_parts(p):
 
 def body_parts(p):
     trunk = Part("TRUNK", skin="hips>spine>chest>neck")
-    rows = [(238, 24, 16, 17), (229, 24.6, 16.5, 16), (215, 25.2, 16, 14), (204, 26.4, 17, 15), (195, 28.5, 23, 17), (183, 30.3, 35.5, 19),
+    rows = [(238, 24, 18.5, 18), (229, 24.6, 18, 15), (216, 25.2, 14.5, 12), (204, 26.4, 18.5, 15.5), (195, 28.5, 23, 17), (183, 30.3, 35.5, 19),
             (161, 30.8, 25, 21)]
     trunk.loft([ring_z(FLOOR - y, a, f, b, 12) for y, a, f, b in rows], p["trunk"])
     shrug = Part("SHRUG", skin="chest>neck")
@@ -664,16 +665,16 @@ def body_parts(p):
     choker = Part("CHOKER", skin="neck").loft([ring_z(FLOOR - y, a, f, b, 10) for y, a, f, b in ((139.5, 13.8, 12.6, 12.4), (127, 12.4, 11.4, 11.4))],
                                               lambda pts, n: (p["black_light"] if n[0] < -.6 else p["black"])(pts, n), cap_end=p["skin_mid"])
     shorts = Part("SHORTS", skin=LOOSE_LEG)
-    rows = [(297, 30, 15, 17), (286, 53, 26.5, 36), (272, 48, 25.5, 41), (257, 38.5, 22.5, 35), (244, 31, 19, 23.5), (231.5, 25.8, 17.4, 17)]
+    rows = [(297, 30, 15, 17), (286, 53, 30.5, 36.5), (272, 48, 30, 41), (257, 38.5, 27, 34), (244, 31, 22.5, 23.5), (231.5, 25.8, 19.4, 17)]
     shorts.loft([ring_z(FLOOR - y, a, f, b, 12) for y, a, f, b in rows], p["shorts"], cap_start=p["denim_dark"])
     out = [trunk, shrug, choker, shorts]
 
     cuff = Part("CUFF_R", skin=LOOSE_LEG)
-    cuff.loft([tilted(30.5, 29, 29, 34, 298.5, 311), tilted(28.5, 27.2, 28, 37, 282, 296), tilted(28, 21, 20, 28, 281, 295)], p["cuff_r"])
-    cuff.loft([tilted(28.5, 24, 24, 32, 282, 296), tilted(30.5, 28.4, 28.4, 33.4, 298.5, 311)], p["denim_dark"])
+    cuff.loft([tilted(30.5, 29, 34, 35, 298.5, 311), tilted(28.5, 27.2, 33, 37, 282, 296), tilted(28, 21, 24, 28, 281, 295)], p["cuff_r"])
+    cuff.loft([tilted(28.5, 24, 29, 32, 282, 296), tilted(30.5, 28.4, 33.4, 34.4, 298.5, 311)], p["denim_dark"])
     fringe = Part("FRINGE_R", "cut", LOOSE_LEG)
     f = p["fringe"]
-    top, low = tilted(30.5, 28.6, 28.6, 33.6, 298, 310.5), tilted(30.7, 29.2, 29.2, 34, 308.5, 321)
+    top, low = tilted(30.5, 28.6, 33.6, 34.6, 298, 310.5), tilted(30.7, 29.2, 34, 35, 308.5, 321)
     turn = lambda q, m: math.degrees(math.atan2(q[0] - 30.5, -q[1])) + 360 * round((m - math.degrees(math.atan2(q[0] - 30.5, -q[1]))) / 360)
     def worn(pts, n):
         m = math.degrees(math.atan2(sum(q[0] for q in pts) / len(pts) - 30.5, -sum(q[1] for q in pts) / len(pts)))
@@ -681,7 +682,7 @@ def body_parts(p):
     fringe.loft([low, top], worn)
 
     leg = Part("LEG_R", skin="upper_leg_r>lower_leg_r>foot_r")
-    rows = [(556, 27.6, 10.5), (530, 27.8, 9.6), (490, 28.1, 14.2), (452, 28.4, 19), (421, 23, 17), (400, 21.4, 16.1),
+    rows = [(556, 27.6, 10.5), (530, 27.8, 9.6), (452, 28.4, 19), (400, 21.4, 16.1),
             (374, 24.6, 20), (335, 28.6, 25.4), (296, 29.5, 26.6)]
     kit.limb(leg, leg_depths([(FLOOR - y, cx, a) for y, cx, a in rows], *(FLOOR - y for y in (546, 402, 290))), p["leg_r"], n=8)
     foot = kit.claw_foot(Part("FOOT_R", skin="foot_r"), 28, 50, p["wing"], p["wing_dark"], p["night"], 4, spread=1.4)
@@ -715,13 +716,13 @@ def trinkets(p):
     g, m, d = p["gold"], p["gold_mid"], p["gold_dark"]
     shine = lambda pts, n: (m if n[2] < -.2 else g)(pts, n)
     hips, neck, head, chest = Part("BELT_GOLD", skin="hips"), Part("CHOKER_GOLD", skin="neck"), Part("HEAD_GOLD", skin="head"), Part("BADGE", skin="chest")
-    kit.frame(hips, [h(-7.8, 234, 19), h(8, 234, 19), h(8, 248.5, 21), h(-7.8, 248.5, 21)], 2, 2, g, d)
+    kit.frame(hips, [h(-7.8, 234, 21.2), h(8, 234, 21.2), h(8, 248.5, 25), h(-7.8, 248.5, 25)], 2, 2, g, d)
     for x, lean in ((-20.5, -3), (-15, -2.4), (16.5, 1.6), (22.3, 2.2)):
         k = math.sqrt(max(0, 1 - (x / 31) ** 2))
-        kit.bar(hips, h(x, 233, 17.5 * k + 1.4), h(x + lean, 246.5, 20 * k + 1.4), 2.6, 2, g, d)
+        kit.bar(hips, h(x, 233, 19.8 * k + 1.4), h(x + lean, 246.5, 23.6 * k + 1.4), 2.6, 2, g, d)
     for i in range(6):
         t = i / 5
-        x, y, z = -24 - 20 * math.sin(t * 2), 247 + 11 * math.sin(t * math.pi), 17 - 23 * t
+        x, y, z = -24 - 20 * math.sin(t * 2), 247 + 11 * math.sin(t * math.pi), 20 - 26 * t
         kit.bar(hips, h(x - 2.5, y, z), h(x + 2.5, y, z), 5, 5, g if i % 2 else m, m)
     kit.stud(neck, h(-11.5, 132.5, 8.5), (-6, -6, .5), 2.6, m, d)
     kit.stud(neck, h(7.5, 133.5, 11.6), (1.5, -3.5, 0), 2.6, m, d)
@@ -744,19 +745,19 @@ def trinkets(p):
         o = len(chest.verts)
         chest.verts += [h(20 + a + u * w / 2, 165 + b + v * t / 2, lie(a + u * w / 2, b + v * t / 2) + .5) for u, v in ((-1, 1), (1, 1), (1, -1), (-1, -1))]
         chest.face(range(o, o + 4), p["white" if a == 0 else "grey"])
-    paw = [h(-24 + a, 257.5 + b, 24.6 - abs(a) * .1) for a, b in ((-5, -1), (-3, -5), (-1, -2.5), (1, -5.5), (2.4, -2.5), (4.6, -4), (5, 1.5), (0, 5), (-4, 3))]
+    paw = [h(-24 + a, 257.5 + b, 28.6 - abs(a) * .1) for a, b in ((-5, -1), (-3, -5), (-1, -2.5), (1, -5.5), (2.4, -2.5), (4.6, -4), (5, 1.5), (0, 5), (-4, 3))]
     hips.slab(paw, 2.4, p["badge"], p["gold_dark"])
-    kit.bar(hips, h(-23.4, 257.5, 25), h(-21.4, 259.3, 25), 2.2, .4, p["blue"], p["blue"])
+    kit.bar(hips, h(-23.4, 257.5, 29), h(-21.4, 259.3, 29), 2.2, .4, p["blue"], p["blue"])
     bow = Part("BOW", skin=LOOSE_LEG)
     for a, b in ((-11, -4), (8, -10), (12, 3), (-7, 9)):
         n = math.hypot(a, b)
         u, v = -b / n * 3, a / n * 3
-        o = lambda x, y: h(40.5 + x, 285 + y, 27 - (x + 9) * .35)
+        o = lambda x, y: h(40.5 + x, 285 + y, 32.5 - (x + 9) * .35)
         k = len(bow.verts)
         bow.verts += [o(u * .4, v * .4), o(-u * .4, -v * .4), o(a - u, b - v), o(a * .86, b * .86), o(a + u, b + v)]
         bow.face(range(k + 4, k - 1, -1), p["black"])
         kit.stud(bow, o(a * .66, b * .66), (0, -.5, 0), 1.1, p["orange"], p["orange"])
-    kit.stud(bow, h(40.5, 285, 24.5), (0, -3, 0), 2.6, p["black_light"], p["black"])
+    kit.stud(bow, h(40.5, 285, 30), (0, -3, 0), 2.6, p["black_light"], p["black"])
     rings = Part("WING_GOLD_L", skin="wing_2_l")
     for x, y, z in ((-88, 121.5, -69), (-97, 124, -74)):
         kit.bar(rings, h(x - 1.4, y - 5, z), h(x + 1.6, y + 4.5, z), 2.8, 8, g, m)

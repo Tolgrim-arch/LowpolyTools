@@ -1,6 +1,6 @@
 {
   "character": "kai",
-  "fingerprint": "618da355a60f45d080bd220af1b2b39caa7cdd3feaf9e9383898ecb74cf1ae83",
+  "fingerprint": "4380e1498dd8439fa9f75fc4f77fae731c889bd2163974ed4f35c796c884b434",
   "reference": null,
   "brief": "Chico original de cabeza grande, pelo azul grisáceo de punta, sudadera verde suave con capucha y bolsillo, pantalón corto y zapatillas de suela gruesa; ojos verdes grandes.",
   "sheets": [
@@ -18,7 +18,7 @@
   "measured": {
     "triangles": {
       "pass": true,
-      "detail": "1599 of 3000"
+      "detail": "1678 of 3000"
     },
     "feet_on_floor": {
       "pass": true,
@@ -58,11 +58,11 @@
     },
     "feet_in_clips": {
       "pass": true,
-      "detail": "lowest -0.000 m walk frame 0"
+      "detail": "lowest -0.000 m bow frame 24"
     },
     "stretch": {
       "pass": true,
-      "detail": "worst edge x1.66, 75% of its limit: SLEEVE_R in cheer frame 5"
+      "detail": "worst edge x1.66, 75% of its limit: SLEEVE_R in arms_up frame 0"
     },
     "no_jumps": {
       "pass": true,
@@ -70,7 +70,7 @@
     },
     "drawing_on_the_skin": {
       "pass": true,
-      "detail": "EYES 0.0% under the skin and up to 1.9% of the face's width in front of it, MOUTH 0.0% under the skin and up to 1.4% of the face's width in front of it"
+      "detail": "EYES 0.0% under the skin and up to 2.0% of the face's width in front of it, MOUTH 0.0% under the skin and up to 1.4% of the face's width in front of it"
     },
     "one_pixel_size": {
       "pass": true,
@@ -82,11 +82,11 @@
     },
     "body_profile": {
       "pass": true,
-      "detail": "thigh 1.14 as deep as wide (.85 to 1.6); calf 1.12 as deep as wide (.85 to 1.6); calf stands out 4.9% of the shin (at least 2.5%); back hidden: the hoodie is loose and falls straight"
+      "detail": "thigh 1.14 as deep as wide (1.1 to 1.6); calf 1.14 as deep as wide (0.95 to 1.6); calf stands out 2.8% of the shin (at least 2.5%); back hidden: the hoodie is loose and falls straight"
     },
     "face_profile": {
       "pass": true,
-      "detail": "100% of the front of the face, from the eyes down, shows from the side (at least 50%)"
+      "detail": "100% of the front of the face shows from the side (at least 50%); brow, lips and chin stand out 4.6% of the head's depth (at least 4%)"
     },
     "secondary_motion": {
       "pass": true,
@@ -98,7 +98,7 @@
     },
     "triangles_earn_their_place": {
       "pass": true,
-      "detail": "16 of 1599 could go: MOUTH 0 never seen, 4 on straight surfaces; HEAD 0 never seen, 4 on straight surfaces; HAND_R 0 never seen, 2 on straight surfaces; HAND_L 0 never seen, 2 on straight surfaces"
+      "detail": "24 of 1678 could go: MOUTH 0 never seen, 8 on straight surfaces; HEAD 0 never seen, 4 on straight surfaces; EYES 0 never seen, 4 on straight surfaces; HAND_R 0 never seen, 2 on straight surfaces"
     },
     "unlit_materials": {
       "pass": true,
@@ -106,7 +106,7 @@
     },
     "glb_matches_model": {
       "pass": true,
-      "detail": "1599 triangles in the GLB, 1599 in the model"
+      "detail": "1678 triangles in the GLB, 1678 in the model"
     },
     "clips_in_glb": {
       "pass": true,
@@ -114,7 +114,7 @@
     },
     "glb_plays_the_same": {
       "pass": true,
-      "detail": "largest difference 0.0 mm HAIR_TUFT in wave"
+      "detail": "largest difference 0.0 mm SHOE_L in sit"
     }
   },
   "visual": {
@@ -126,7 +126,7 @@
     "head_shape": {
       "question": "In head.png, the chin is narrow unless the design says otherwise, the jaw rises to the ears, and forehead and nose hold from the front, three-quarter, side and back. Not a ball or a box.",
       "verdict": "pass",
-      "note": "Chin narrows to a point from the front and three quarters, the jaw rises to the ears, small nose and neck in profile."
+      "note": "Chin narrows to a point from the front and three quarters; the jaw rises to the ears and the profile has lips and chin."
     },
     "ears": {
       "question": "Ears have a lobe, a folded rim, an inner ridge and a hollow, not a plain block; they sit between eyes and mouth, and join the head without gaps.",
@@ -151,7 +151,7 @@
     "profile": {
       "question": "In profile.png the figure stands in a soft S: chest forward, small of the back hollow, seat behind, calves behind the knees, ankles thin. Eye, nose, mouth and chin show. Wings and tail grow out of the body. Not a column.",
       "verdict": "pass",
-      "note": "Head forward of a soft S; hoodie falls loose with a slight hollow, calf shows above the sock. Eye, nose, mouth and chin are fully visible. The hoodie hides the back by design."
+      "note": "Brow, nose, lips and chin stand out from the side, fully visible. Soft S; the hoodie falls loose and hides the back by design."
     },
     "clothes": {
       "question": "Every garment and its details are there. Details are painted, not modelled.",
