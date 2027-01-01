@@ -36,7 +36,7 @@ def views(character) -> dict:
     return {**VIEWS, **getattr(character, "VIEWS", {})}
 
 
-def material(name: str, image_path: Path, alpha: bool, hard: bool = False):
+def material(name: str, image_path: Path, alpha: bool):
     """Unlit: the painted texture is the final colour."""
     mat = bpy.data.materials.new(name)
     mat.use_nodes = True
@@ -47,7 +47,7 @@ def material(name: str, image_path: Path, alpha: bool, hard: bool = False):
     tex = tree.nodes.new("ShaderNodeTexImage")
     tex.image = bpy.data.images.load(str(image_path))
     tex.image.pack()
-    tex.interpolation = "Closest" if hard else "Linear"
+    tex.interpolation = "Closest"   # pixel art: hard dots
     mapping = tree.nodes.new("ShaderNodeMapping")
     mapping.name = "expression"
     uv = tree.nodes.new("ShaderNodeUVMap")
@@ -76,15 +76,15 @@ def material(name: str, image_path: Path, alpha: bool, hard: bool = False):
 
 def load(character, parts, atlases, work: Path):
     """Build the scene from scratch. Returns the armature."""
-    name, pixel = character.NAME, getattr(character, "PIXEL", 1)
+    name = character.NAME
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.context.scene.render.fps = FPS
     work.mkdir(parents=True, exist_ok=True)
     mats = {}
     for key, atlas in atlases.items():
         path = work / f"{name}_{key}.png"
-        atlas.save(path, pixel)
-        mats[key] = material(f"{name}_{key}", path, key != "body", pixel > 1 or atlas.pixelated)
+        atlas.save(path)
+        mats[key] = material(f"{name}_{key}", path, key != "body")
     character.SKELETON.find_soles(parts)
     rig = armature(name, character.SKELETON)
     for part in parts:

@@ -17,7 +17,7 @@ Setup, from the repository or plugin root: `pip install -e ".[blender]"`. `bpy` 
 | Pose | Always a T-pose: arms level, legs vertical, both sides mirrored. |
 | Head | Its own profile: forehead, small nose, chin, nape. Narrow chin, jaw that rises to the ears. Ears with lobe, folded rim, inner ridge and hollow. Never a ball or a box. |
 | Hair | Geometric blocks and triangular locks with sharp tips. No strands, no round helmet. |
-| Face | Drawn on 2D planes laid over the face, not modelled. `EYES` and `MOUTH` are two separate planes, each with its own atlas of expressions. |
+| Face | **Always pixel art**, drawn dot by dot on 2D planes laid over the face. Never vector lines, never modelled. `EYES` and `MOUTH` are two separate planes, each with its own atlas of expressions. |
 | Clothes | Simple shapes. Buttons, folds, straps, highlights and slits are painted. |
 | Hands | Mitten with a thumb, or rounded. |
 | Colour | Flat, soft, at most 0.65 saturation. Shadows are painted shapes with hard edges. |
@@ -31,7 +31,7 @@ Setup, from the repository or plugin root: `pip install -e ".[blender]"`. `bpy` 
    - Never guess proportions from a thumbnail.
 2. **Copy the closest example** into a new module in `lowpolytools/characters/`: `lia.py` (a woman or girl: start here, see below), `kai.py` (original, short, only kit pieces), `sushi_ben.py` (traced from a picture, long hair and coat) or `ember.py` (two pictures, pixel art, wings, tail, claws, trinkets). It must define `NAME`, `HEIGHT`, `TRIANGLE_LIMIT`, `REFERENCE_VIEWS`, `C` (palette), `DRAWING`, `SKELETON` and `build()`. Keep traced numbers in the picture's own pixels and convert them with one function.
 3. **Build in a T-pose with `lowpolytools/kit.py`** before writing geometry of your own: `Head`, `ear`, `skull_cap`, `combed` (back of the head), `locks` (fringes and bobs: pointed locks with shared roots), `spike`, `tail`, `sheet` (coats, capes, skirts), `wrapped_sleeve`, `limb`, `mitten`, `pump`, `sneaker`, `tube` (horns, tails, loose strands), `ribbon` (bent locks with an outline), `wing`, `claw_foot`, `elf_ear`, `frame`, `bar` and `stud` (buckles, clips, spikes), `pair` (mirrors a part whose name ends in `_R`). For the rest: `loft` and `slab` in `geometry.py`. See `references/techniques.md`.
-4. **Paint** (`painting.py`): draw on an atlas region and project it from the front. `FaceDrawing.anime(...)` draws every eye and mouth expression from a few numbers; to copy a particular face, trace its `Eye` shapes instead. For the optional pixelated finish, set `PIXEL = 4` in the module; for real pixel art, see `references/techniques.md`. Choose one finish for the whole character: with pixel-art textures, draw the face with `PixelFace`, never with `FaceDrawing`, even if the reference mixes both.
+4. **Paint** (`painting.py`): draw on an atlas region and project it from the front. The face is **always pixel art**, for every character, even if the reference has smooth lines: a standing rule of the user, not a choice, so never ask. `PixelFace.anime(...)` gives every eye, brow and mouth dot by dot from a few numbers (`sprites.py`). To recreate a character, redraw as text the sprites that make its look (`eyes=`, `brows=`, `mouths=`, `iris_sprite=`), as `sushi_ben.py` does: with the stock eyes a fierce woman turns into a sweet girl. There are no smooth textures either: atlases are small, one dot is one texel, and the dots on the skin and on the face are the same size. See `references/techniques.md`. Look at the face enlarged before going on: `lowpolytools look NAME --view head --face smug`.
 5. **Skin and animate** with the `lowpoly-animation` skill.
    Then run `lowpolytools trim NAME`: it leaves out the faces that no clip or test pose ever shows, and refuses if the picture would change. Repeat it after changing the shape.
 6. **Review with the `lowpoly-review` skill**, fix, and repeat. Expect several rounds.
@@ -73,7 +73,7 @@ FACE = kit.Head([(4, 40), (20, 68), (50, 91), (95, 97), (138, 93), (168, 70), (1
 head, planes = FACE.mesh(skin, under_jaw, crown), FACE.planes(home, .003)   # planes: EYES and MOUTH
 ```
 
-- It measures every expression and leaves one flat facet under each eye and one from nose to chin. If a drawing does not fit it says where: widen the outline there, move the nose, or lower `mouth_size`.
+- It measures every expression and leaves one flat facet under each eye and one from nose to chin. If a drawing does not fit it says where: widen the outline there, move the nose, or give it a smaller sprite (`mouths=`) or dot (`texel`).
 - The nose is a vertex of the skin, not a piece stuck on. Paint its shadow if the picture has one.
 - From the side: brow straight down, out to the nose, straight back to a small chin, jaw rising to the ear, deep round skull. `out` and `chin` together should be about .4 of the distance from nose to chin: with more it is a beak, with less a wall.
 - Keep the last half width small: a wide, blunt chin makes any face crude, and hides in the front view. The review fails one wider than 64% of the face just above its tip; if the design wants it, set `WIDE_CHIN = True`.

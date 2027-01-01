@@ -5,8 +5,8 @@ To make a character of it, copy `lia.py`, not this file.
 from __future__ import annotations
 
 from .. import kit
-from ..body import Body
-from ..expressions import FaceDrawing
+from ..body import DOT, Body
+from ..expressions import PixelFace
 from ..motion import Clip, Pose, mirror
 from ..painting import Atlas
 
@@ -23,14 +23,14 @@ VIEWS = {"front": (0, 0, None, .52, 1.18), "side": (-90, 0, None, .52, 1.18)}
 C = dict(skin=(244, 214, 194), skin_mid=(224, 180, 162), cloth=(150, 158, 178), cloth_dark=(116, 122, 146), trim=(226, 228, 234))
 C = {k: v + (255,) for k, v in C.items()}
 
-DRAWING = FaceDrawing.anime(centre=(0, 117), spacing=37, width=23, height=25, mouth=(0, 146), mouth_size=.7, iris=(126, 138, 168, 255),
-                            pupil_colour=(58, 60, 88, 255), ink=(62, 52, 64, 255))
+DRAWING = PixelFace.anime((0, 117.5), DOT, mouth=147.5, ink=(62, 52, 64, 255),
+                          iris=((62, 66, 98, 255), (112, 126, 162, 255), (164, 180, 210, 255), (44, 44, 66, 255)))
 FACE = BODY.face(DRAWING)
 SKELETON = BODY.skeleton()
 
 
 def build():
-    atlas = Atlas((1024, 1024), C["skin"])
+    atlas = Atlas((608, 392), C["skin"])
     faces, home = DRAWING.atlases()
     parts = BODY.mesh(BODY.paint(atlas, C)) + BODY.head_parts(FACE, atlas, home, C)
     return parts, {"body": atlas} | faces

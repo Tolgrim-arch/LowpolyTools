@@ -3,6 +3,7 @@ import shutil
 import struct
 import sys
 import tempfile
+import types
 import unittest
 import wave
 from pathlib import Path
@@ -42,7 +43,7 @@ class Geometry(unittest.TestCase):
 
 class Painting(unittest.TestCase):
     def test_regions_may_touch_but_not_overlap_each_other_or_the_swatches(self):
-        atlas = Atlas((64, 64), (0, 0, 0), pixelated=True)
+        atlas = Atlas((64, 64), (0, 0, 0))
         atlas.region((0, 0, 32, 32), (0, 0, 1, 1))
         atlas.region((32, 0, 64, 32), (0, 0, 1, 1))
         atlas.swatch((255, 0, 0))
@@ -56,7 +57,6 @@ class PixelArt(unittest.TestCase):
         drawing = load("ember").DRAWING
         atlases, home = drawing.atlases()
         for atlas in atlases.values():
-            self.assertTrue(atlas.pixelated)
             self.assertLessEqual({p[3] for p in atlas.image.get_flattened_data()} if hasattr(atlas.image, "get_flattened_data")
                                  else {p[3] for p in atlas.image.getdata()}, {0, 255})
         for region in home.values():
@@ -64,9 +64,20 @@ class PixelArt(unittest.TestCase):
                 dots = (v - drawing.corner[i % 2]) / drawing.texel
                 self.assertAlmostEqual(dots, round(dots), places=6)
 
-    def test_a_smooth_face_on_pixel_art_is_refused(self):
-        smooth, dots = Atlas((8, 8)), Atlas((8, 8), pixelated=True)
-        self.assertFalse(measure_pixels(load("ember"), [], {"body": dots, "eyes": smooth})["pass"])
+    def test_every_character_has_a_pixel_art_face(self):
+        for name in names():
+            self.assertIsInstance(load(name).DRAWING, expressions.PixelFace, name)
+
+    def test_there_is_no_other_way_to_draw_a_face(self):
+        self.assertFalse(hasattr(expressions, "FaceDrawing"))
+        character = load("kai")
+        parts, atlases = character.build()
+        self.assertTrue(measure_pixels(character, parts, atlases)["pass"])
+        blurred = Atlas(atlases["eyes"].size)
+        blurred.image = atlases["eyes"].image.resize((60, 60)).resize(blurred.size)
+        self.assertFalse(measure_pixels(character, parts, {**atlases, "eyes": blurred})["pass"])
+        smooth = types.SimpleNamespace(**{**vars(character), "DRAWING": object()})
+        self.assertFalse(measure_pixels(smooth, parts, atlases)["pass"])
 
     def test_a_crooked_sprite_is_refused(self):
         with self.assertRaises(ValueError):
@@ -76,8 +87,8 @@ class PixelArt(unittest.TestCase):
 class Heads(unittest.TestCase):
     OUTLINE = [(4, 40), (20, 68), (50, 91), (95, 97), (138, 93)]
 
-    def head(self, jaw=((168, 70), (186, 42), (202, 7)), mouth=172, **options):
-        drawing = expressions.FaceDrawing.anime(centre=(100, 121), spacing=80, width=42, height=50, mouth=(100, mouth), **options)
+    def head(self, jaw=((168, 70), (186, 42), (202, 7)), mouth=170, **options):
+        drawing = expressions.PixelFace.anime((100, 120), 2.5, mouth=mouth, **{"apart": 6, **options}, ink=(0, 0, 0, 255), iris=[(0, 0, i, 255) for i in range(4)])
         return drawing, kit.Head([*self.OUTLINE, *jaw], lambda x, y, d: (x - 100, -d, 200 - y), lambda p: (p[0] + 100, 200 - p[2]),
                                  drawing, mid=100, nose=155, front=86, back=86, out=9, chin=10)
 
@@ -98,13 +109,13 @@ class Heads(unittest.TestCase):
 
     def test_a_drawing_that_does_not_fit_is_refused(self):
         with self.assertRaises(ValueError):
-            self.head(mouth=186)
+            self.head(mouth=200)
         with self.assertRaises(ValueError):
-            self.head(mouth_size=3)
+            self.head(apart=18)
 
     def test_a_blunt_chin_is_over_the_limit(self):
         share = []
-        for jaw in (((168, 70), (186, 42), (202, 7)), ((168, 90), (186, 84), (202, 62))):
+        for jaw in (((168, 62), (186, 32), (202, 5)), ((168, 90), (186, 84), (202, 62))):
             _, head = self.head(jaw)
             share.append(outline_jaw([(x, z) for x, _, z in head.mesh(lambda p, n: [(0, 0)] * len(p), lambda p, n: [(0, 0)] * len(p), None).verts])[1])
         self.assertLess(share[0], CHIN_LIMIT)

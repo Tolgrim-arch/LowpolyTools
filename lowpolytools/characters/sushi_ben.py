@@ -6,7 +6,7 @@ close-up, in its own pixels, and converted by h(). build() scales everything to 
 from __future__ import annotations
 
 from .. import kit
-from ..expressions import Eye, FaceDrawing
+from ..expressions import PixelFace
 from ..geometry import Part, ring_along, ring_x, ring_z
 from ..painting import Atlas
 from ..rig import SPRINGS, Skeleton, Soft, blend, panels
@@ -51,43 +51,124 @@ def unh(p):
     return p[0] * 300 + 87, (2.69 - p[2]) * 300 + 118
 
 
-DRAWING = FaceDrawing(
-    eye_box=(34, 80, 136, 140), mouth_box=(62, 134, 112, 178), mouth=(87, 157), default=("smug", "smirk"),
-    lids_drawn_as="smug",
-    eyes=(Eye(white=[(41, 111), (50, 110), (60, 113), (69, 117), (74, 122), (69, 127), (58, 128.5), (49, 126), (43, 120)], upper=4,
-              lid=[(38, 102.5), (50, 106.5), (62, 110.5), (71, 115.5), (76, 123), (73.5, 123.5), (69, 118.5), (60, 115),
-                   (50, 112), (43.5, 112), (37, 115.5), (40, 109)],
-              centre=(58, 114.5), iris=(8.6, 8.6), inner=73.5, lower=[(42, 120), (48.5, 126), (58, 128.6), (69, 127)],
-              lashes=[[(48, 124.5), (44, 127)], [(51, 127), (48.5, 130)]], fold=[(58, 106.8), (66, 108.6), (71, 111)],
-              brow=[(40, 86.5), (42, 86.5), (58, 98), (70, 105.6), (76, 107.6), (74, 110), (69, 109.4), (56, 100)],
-              brow_x=(41, 56, 73)),
-          Eye(white=[(130, 109), (115, 113), (105, 117), (100, 122), (104, 126.5), (112, 128.5), (122, 127.5), (130, 122)],
-              upper=3,
-              lid=[(129, 104.5), (115, 109.5), (104, 114), (100, 118), (97.5, 123), (100.5, 123.5), (105, 118.5),
-                   (115, 114.5), (129, 110.5)],
-              centre=(114.5, 114.5), iris=(8.6, 8.6), inner=100, lower=[(104, 127), (112, 128.6), (122, 127), (130, 121.5)],
-              lashes=[[(121.5, 127), (125, 130)], [(126, 125), (129.5, 127)]], fold=[(116, 106.4), (106, 110)],
-              brow=[(127, 90.5), (127, 92.5), (118, 99), (109, 105.8), (104, 108), (105, 105), (112, 99.8), (120, 94)],
-              brow_x=(130, 117, 101))),
-    smirk=tuple([(87 + (x - 87) * .88, 157 + (y - 157) * .92) for x, y in shape] for shape in ([(69.5, 155), (72, 155.6), (78, 157.6), (88, 157.8), (97, 154.6), (103, 150.6), (104, 148.8), (106.6, 148.8),
-            (106.6, 152.6), (99, 157.6), (92, 161.4), (86, 162.6), (79, 161.4), (73, 158.4)],
-           [(88, 159.4), (95.5, 157.4), (91.5, 160.4), (88, 161)])),
-)
+# Eyes, brows and smirk of the reference, in dots: a lid that climbs outwards, lashes below, a ringed iris. The rest is the kit's.
+EYES = {
+    "neutral": """
+        ......................
+        ......................
+        ......................
+        .............kkkkkkk..
+        ..........kkkkkkkkkkkk
+        .......kkkkkkkkkkkkkkk
+        .....kkkkkk######kkkkk
+        ...kkkkk##########kkk.
+        ..kkkk############kkkk
+        .kkk###############kk.
+        ..kk###############kk.
+        ...k###############k..
+        ...k###############k..
+        ....##############kk..
+        ....##############k.k.
+        .....############kk..k
+        ......kkkkkkkkkkkk.k..
+        ...............k..k...
+        ......................""",
+    "smug": """
+        ......................
+        ......................
+        ......................
+        ......................
+        ......................
+        .................kkkk.
+        .............kkkkkkkkk
+        ..........kkkkkkkkkkkk
+        .......kkkkkkk####kkk.
+        ....kkkkkkk#######kkkk
+        ..kkkkkk###########kk.
+        .kkkk##############kk.
+        ..kk###############k..
+        ...k##############kk..
+        ....##############k.k.
+        .....############kk..k
+        ......kkkkkkkkkkkk.k..
+        ...............k..k...
+        ......................""",
+    "angry": """
+        ......................
+        ......................
+        ......................
+        ......................
+        ...................kkk
+        ................kkkkkk
+        .............kkkkkkkk.
+        ..........kkkkkkkkkk..
+        .......kkkkkkk####kkkk
+        ....kkkkkkk#######kk..
+        ..kkkkkk##########kk..
+        .kkkkk############kk..
+        ..kkk#############k...
+        ...kk############kk...
+        ....kk###########k.k..
+        .....kkk#######kkk..k.
+        ........kkkkkkkk.k....
+        ...............k..k...
+        ......................""",
+}
+IRIS = """
+    ...DDDD...
+    .DDMMMMDD.
+    .DMMWWMMD.
+    DMMWWWWMMD
+    DMLLWWLLMD
+    DMLLLLLLMD
+    DMMLLLLMMD
+    .DMMMMMMD.
+    .DDMMMMDD.
+    ...DDDD..."""
+FIERCE_BROW = """
+    ...................kkk
+    ................kkkk..
+    .............kkkkk....
+    ..........kkkkk.......
+    ......kkkkkk..........
+    ...kkkkkkk............
+    ..kkkkk..............."""
+BROWS = {
+    "smug": (10, FIERCE_BROW), "angry": (11, FIERCE_BROW),
+    "neutral": (8, """
+        .............kkkkkkkk.
+        ........kkkkkkkkk.....
+        ...kkkkkkkk...........
+        ..kkkkk..............."""),
+}
+SMIRK = """
+    .................kk.
+    .................kk.
+    ................kk..
+    kk.............kkk..
+    .kkkk.......kkkkk...
+    ..kkkkkkkkkkkttk....
+    ....kkkkkkkttkk.....
+    .......kkkkkk......."""
+
+DRAWING = PixelFace.anime((86, 113.5), 1.5, mouth=158.5, apart=8, default=("smug", "smirk"), ink=(22, 24, 34, 255),
+                          iris=((70, 76, 140, 255), (122, 132, 206, 255), (176, 184, 232, 255), (40, 42, 84, 255)),
+                          iris_sprite=IRIS, eyes=EYES, brows=BROWS, iris_at={"": (6, 5), "neutral": (6, 6), "smug": (6, 6), "angry": (6, 6)}, mouths={"smirk": SMIRK})
 
 
 def build_textures():
-    body = Atlas((1024, 1024), C["coat"])
+    body = Atlas((512, 512), C["coat"])
     p = {name: body.swatch(colour) for name, colour in C.items()}
 
     # Head, in close-up pixels: hair shadow over the forehead and the nose mark.
-    r = body.region((0, 0, 330, 420), (30, 20, 140, 190), C["skin"])
+    r = body.region((0, 0, 72, 113), (32, 20.5, 140, 190), C["skin"])
     r.poly([(30, 20), (140, 20), (140, 121), (100, 121), (92, 123), (74, 123), (56, 119), (36, 124), (30, 124)],
            C["skin_mid"])
     r.poly([(84, 143.6), (90, 143.6), (90, 145.6), (84, 145.6)], C["skin_dark"])
     p["head"] = r.project(unh, lambda pts, n: p["skin" if max(q[2] for q in pts) < 2.86 else "hair_dark"](pts, n))
 
     # Torso, in front-view pixels: neck shadow, open V, white over blue, placket and folds.
-    r = body.region((340, 0, 680, 420), (270, 126, 354, 196), C["white"])
+    r = body.region((90, 0, 258, 140), (270, 126, 354, 196), C["white"])
     r.poly([(270, 171), (290, 170), (300, 172), (314, 171), (326, 172), (336, 170), (354, 171), (354, 196), (270, 196)],
            C["blue"])
     r.poly([(303, 141), (321, 141), (321, 146), (315, 154), (312, 157.5), (309, 154), (303, 146)], C["skin"])
@@ -103,7 +184,7 @@ def build_textures():
     p["torso"] = r.project(lambda q: (q[0] * 100 + 312, row(q[2])), p["white"])
 
     # Skirt: waistband, bent highlight, slit.
-    r = body.region((690, 0, 1010, 420), (280, 188, 346, 262), C["skirt"])
+    r = body.region((260, 0, 392, 148), (280, 188, 346, 262), C["skirt"])
     r.poly([(280, 188), (346, 188), (346, 194.5), (280, 194.5)], C["skirt_dark"])
     r.poly([(320, 197), (325, 197), (328, 222), (325, 234), (327.5, 262), (323.5, 262), (321, 234), (323.5, 222)],
            C["shine"])
@@ -114,13 +195,13 @@ def build_textures():
     p["skirt"] = r.project(lambda q: (q[0] * 100 + 312, row(q[2])), p["skirt"])
 
     # Leg, one drawing for both: knee mark, shaded instep. x is relative to the leg.
-    r = body.region((0, 430, 160, 920), (-16, 250, 16, 385), C["tights"])
+    r = body.region((0, 150, 64, 420), (-16, 250, 16, 385), C["tights"])
     r.poly([(-16, 385), (-16, 352), (-5, 352), (0, 364), (5, 352), (16, 352), (16, 385)], C["tights_dark"])
     r.poly([(-1.2, 295.5), (0, 294.5), (1.0, 296), (.4, 299), (-.8, 298.5)], C["knee"])
     p["leg"] = r.project(lambda q: ((abs(q[0]) - .125) * 100, row(q[2])), p["tights"])
 
     # Sleeve: u along the arm, v around it. Rows: 0 front, 2 top, 4 back, 6 underside (8 facets).
-    r = body.region((170, 430, 680, 920), (.38, -.5, 1.20, 7.5), C["coat"])
+    r = body.region((66, 150, 236, 400), (.38, -.5, 1.20, 7.5), C["coat"])
     r.poly([(0.38, 5.02), (1.2, 5.02), (1.2, 6.98), (0.38, 6.98)], C["coat_dark"])
     r.poly([(0.9, 5.0), (0.93, 4.0), (0.95, 5.0)], C["coat_dark"])
     r.poly([(0.9, 7.0), (0.93, 7.4), (0.95, 7.0)], C["coat_dark"])
@@ -131,9 +212,9 @@ def build_textures():
     p["sleeve_region"] = r
 
     # Coat front panels, in front-view pixels.
-    r = body.region((690, 430, 1010, 920), (340, 126, 392, 352), C["coat"])
+    r = body.region((394, 0, 498, 452), (340, 126, 392, 352), C["coat"])
     p["coat"] = r.project(lambda q: (abs(q[0]) * 100 + 312, row(q[2])), p["coat"])
-    r = body.region((0, 925, 330, 1005), (-.23, 3.05, .23, 2.54), C["hair"])
+    r = body.region((240, 150, 332, 252), (-.23, 3.05, .23, 2.54), C["hair"])
     p["nape"] = kit.combed(r, (0, 2.96), [(s * x, z, w) for s in (-1, 1) for x, z, w in
                                           ((.200, 2.72, .06), (.135, 2.56, .05), (.060, 2.54, .04))], p["hair"], C["hair_line"])
     face, home = DRAWING.atlases()

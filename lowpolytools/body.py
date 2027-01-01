@@ -50,6 +50,7 @@ LEG_TOP = [(68, 380, 492), (50, 384, 525), (22, 388, 525), (9, 394, 490), (16, 3
 # Arm rings: x, half height, half depth, s of the middle.
 ARM_RINGS = [(68, 14, 13, 457), (130, 12.5, 12.5, 454), (ELBOW, 12.6, 13, 452), (158, 11.5, 11.5, 453), (WRIST, 6.5, 7, 453)]
 # Head rings under a rounded crown: y, half width, middle, front, back (from HEAD_AXIS).
+DOT = 1.25   # size of a dot of the textures, in pixels of the drawing: about 75 across the face
 OUTLINE = [(48, 9), (55, 29), (66, 42), (82, 48.5), (106, 46.5), (122, 43), (138, 34.5), (152, 19), (164, 4)]   # of the face, as kit.Head takes it
 
 
@@ -249,15 +250,15 @@ class Body:
         return (x * .5, 350, 492) if y > 350 else (0, y, _ramp(y, [(200, 460), (240, 480), (286, 500), (340, 495)]))
 
     # ----- paint ---------------------------------------------------------------------------------
-    def paint(self, atlas: Atlas, colours: dict, box=(0, 0, 1024, 600)) -> Painter:
+    def paint(self, atlas: Atlas, colours: dict, texel: float = DOT, at=(0, 0)) -> Painter:
         """Skin in two tones, with a plain sports top and shorts drawn on it, so that a body is never bare under its
-        clothes. colours: skin, skin_mid (shadow), cloth, cloth_dark, trim. `box` is the room it takes in the atlas."""
-        c, (l, t, r, b) = colours, box
+        clothes. colours: skin, skin_mid (shadow), cloth, cloth_dark, trim. Pixel art, in
+        dots of `texel` pixels of the drawing: it takes 608 x 286 dots of the atlas with the usual size."""
+        c = colours
         wide, top, low = 95, 172, 530
         rooms = {}
         for i, (back, dark) in enumerate(((0, 0), (0, 1), (1, 0), (1, 1))):
-            step = (r - l) // 4
-            room = atlas.region((l + i * step, t, l + (i + 1) * step, b), (-wide, top, wide, low), c["skin_mid" if dark else "skin"])
+            room = atlas.room((at[0] + i * round(2 * wide / texel), at[1]), (-wide, top, wide, low), texel, c["skin_mid" if dark else "skin"])
             _underwear(room, c, back, dark)
             rooms[back, dark] = room
         light, shade = atlas.swatch(c["skin"]), atlas.swatch(c["skin_mid"])
@@ -311,13 +312,12 @@ class Body:
     def ears(self, light: Painter, shade: Painter, point: float = 0.0) -> list[Part]:
         return kit.pair(kit.ear(Part("EAR_R", skin="head"), self.to_space(43, 119, 0), 27 * self.unit * self.head, light, shade, point, small=True, lean=.45))
 
-    def head_parts(self, face: kit.Head, atlas: Atlas, home: dict, colours: dict, box=(0, 620, 600, 920), point: float = 0.0,
+    def head_parts(self, face: kit.Head, atlas: Atlas, home: dict, colours: dict, at=(0, 288), point: float = 0.0,
                    ears: bool = True) -> list[Part]:
         """Head and ears, and the planes of eyes and mouth. home: what `DRAWING.atlases()` returns second."""
         light, shade = atlas.swatch(colours["skin"]), atlas.swatch(colours["skin_mid"])
-        l, t, r, b = box
-        front = atlas.region((l, t, (l + r) // 2, b), (-55, 45, 55, 170), colours["skin"])
-        side = atlas.region(((l + r) // 2, t, r, b), (-60, 45, 60, 170), colours["skin"])   # from back to front
+        front = atlas.room(at, (-55, 45, 55, 170), face.texel, colours["skin"])
+        side = atlas.room((at[0] + front.box[2] - front.box[0], at[1]), (-60, 45, 60, 170), face.texel, colours["skin"])   # from back to front
         side.poly([(-60, 126), (-6, 128), (6, 136), (30, 158), (44, 168), (60, 170), (-60, 170)], colours["skin_mid"])   # under the jaw
         def paint(pts, n):
             if abs(n[2]) > .8:
