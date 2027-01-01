@@ -23,9 +23,9 @@ C = dict(skin=(250, 222, 202), skin_mid=(232, 186, 168), cloth=(150, 158, 178), 
          denim=(98, 112, 146), denim_dark=(74, 84, 116), shoe=(206, 116, 104), sole=(244, 240, 230))
 C = {k: v + (255,) for k, v in C.items()}
 
-FACE = BODY.face()
 DRAWING = FaceDrawing.anime(centre=(0, 118), spacing=38, width=24, height=27, mouth=(0, 146), mouth_size=.7, iris=(112, 150, 132, 255),
                             pupil_colour=(50, 74, 70, 255), ink=(84, 50, 56, 255))
+FACE = BODY.face(DRAWING)
 SKELETON = BODY.skeleton(head_radius=78)
 SKELETON.add("bob_r", "head", BODY.to_space(40, 100, -14), BODY.to_space(46, 170, -18), "hair", mirror=True)
 
@@ -59,7 +59,7 @@ def build():
     lock = lambda part, a, b, w, d, tone: kit.spike(part, at(*a), at(*b), w * unit, d * unit, p[tone], p["hair_dark"])
     for x, tip, low, wide, tone in ((-36, -45, 116, 9, "hair_mid"), (36, 45, 116, 9, "hair_mid"), (-22, -27, 108, 11, "hair"),
                                     (24, 28, 106, 11, "hair"), (-7, -9, 111, 11, "hair_mid"), (9, 7, 104, 10, "hair")):
-        lock(fringe, (x * .9, 78, 44 - abs(x) * .25), (tip, low, 58 - abs(tip) * .42), wide, 8, tone)
+        lock(fringe, (x * .9, 74, FACE.depth(x * .9, 84) - 2), (tip, low, FACE.depth(tip, low) + 5), wide, 8, tone)
     parts.append(fringe)
     side = Part("HAIR_SIDE_R", skin="bob_r")
     for i, (angle, low) in enumerate(((72, 156), (95, 153), (118, 148), (140, 156), (163, 152))):   # from the temple to the nape

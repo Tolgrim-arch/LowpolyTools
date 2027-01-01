@@ -50,8 +50,7 @@ LEG_TOP = [(68, 380, 492), (50, 384, 525), (22, 388, 525), (9, 394, 490), (16, 3
 # Arm rings: x, half height, half depth, s of the middle.
 ARM_RINGS = [(68, 14, 13, 457), (130, 12.5, 12.5, 454), (ELBOW, 12.6, 13, 452), (158, 11.5, 11.5, 453), (WRIST, 6.5, 7, 453)]
 # Head rings under a rounded crown: y, half width, middle, front, back (from HEAD_AXIS).
-SKULL = [(48, 9, 0, 2, 12), (53.5, 30, 0, 13, 27), (64, 42, 0, 40, 46), (79, 48.5, 0, 47, 51), (104, 46, 0, 52, 53)]
-CHEEKS, CHIN = (122, 40.5, 0, 50, 45), (164, 4, 0, 38, -12)
+OUTLINE = [(48, 12), (55, 29), (66, 42), (82, 48.5), (106, 46.5), (122, 43), (138, 34.5), (152, 19), (164, 4)]   # of the face, as kit.Head takes it
 
 
 def _ramp(y: float, table) -> float:
@@ -93,7 +92,7 @@ class Body:
     @property
     def unit(self) -> float:
         """Metres per pixel of the drawing."""
-        return self.height / (self._y(SOLE) - self._y(SKULL[0][0]))
+        return self.height / (self._y(SOLE) - self._y(OUTLINE[0][0]))
 
     def at(self, x: float, y: float, s: float) -> Point:
         """Any place of the drawing, in metres. Give x > 0 for the character's side on the viewer's right."""
@@ -305,16 +304,16 @@ class Body:
         k = self.unit * self.head
         return p[0] / k, HEAD_AXIS[0] - (p[2] - self.at(0, *HEAD_AXIS)[2]) / k
 
-    def face(self, cheeks=CHEEKS, chin=CHIN, sharp: float = .8, sides: int = 12, relief: bool = True) -> kit.Face:
-        return kit.Face([*SKULL, *kit.jaw(cheeks, chin, sharp, 3)], self.to_space, self.from_space, sides=sides, square=2.5,
-                        features=(103, 119, 150, 159) if relief else None)
+    def face(self, drawing, outline=OUTLINE, nose: float = 137, out: float = 6, chin: float = 6, **options) -> kit.Head:
+        """The head, shaped round its `DRAWING`, so that no fold crosses eyes or mouth."""
+        return kit.Head(outline, self.to_space, self.from_space, drawing, nose, 52, 53, out, chin, **options)
 
     def ears(self, light: Painter, shade: Painter, point: float = 0.0) -> list[Part]:
         return kit.pair(kit.ear(Part("EAR_R", skin="head"), self.to_space(43, 119, 0), 27 * self.unit * self.head, light, shade, point, small=True, lean=.45))
 
-    def head_parts(self, face: kit.Face, atlas: Atlas, home: dict, colours: dict, box=(0, 620, 600, 920), point: float = 0.0,
+    def head_parts(self, face: kit.Head, atlas: Atlas, home: dict, colours: dict, box=(0, 620, 600, 920), point: float = 0.0,
                    ears: bool = True) -> list[Part]:
-        """Head, nose and ears, and the planes of eyes and mouth. home: what `DRAWING.atlases()` returns second."""
+        """Head and ears, and the planes of eyes and mouth. home: what `DRAWING.atlases()` returns second."""
         light, shade = atlas.swatch(colours["skin"]), atlas.swatch(colours["skin_mid"])
         l, t, r, b = box
         front = atlas.region((l, t, (l + r) // 2, b), (-55, 45, 55, 170), colours["skin"])
@@ -322,18 +321,16 @@ class Body:
         side.poly([(-60, 126), (-6, 128), (6, 136), (30, 158), (44, 168), (60, 170), (-60, 170)], colours["skin_mid"])   # under the jaw
         def paint(pts, n):
             if abs(n[2]) > .8:
-                return (shade if n[2] < 0 else light)(pts, n)
+                return (shade if n[2] < 0 and n[1] > -.2 else light)(pts, n)
             spots = [self.from_space(p) for p in pts]
             if n[1] > .6:
                 return [side.uv(-55, y) for _, y in spots]
-            if abs(n[0]) < -n[1] * 1.2:
+            if abs(n[0]) < -n[1] * 2.2:
                 return [front.uv(*q) for q in spots]
             middle = self.to_space(0, 0, 0)[1]
             return [side.uv((middle - p[1]) / (self.unit * self.head), y) for p, (_, y) in zip(pts, spots)]
         head = face.mesh(paint, shade, light)
-        kit.nose(head, face, 0, 137, 13, light, shade, sink=2, bridge=1.9)
-        planes = [face.plane(name, home[key], .8 * self.unit) for name, key in (("EYES", "eyes"), ("MOUTH", "mouth"))]
-        return [head, *planes, *(self.ears(light, shade, point) if ears else [])]
+        return [head, *face.planes(home, .8 * self.unit), *(self.ears(light, shade, point) if ears else [])]
 
     # ----- clothes -------------------------------------------------------------------------------
     def garment(self, name: str, limits: list[Callable], gap: float, paint: Painter, hem: Painter | None = None) -> Part:
@@ -346,7 +343,7 @@ class Body:
         places = _drawing(self)
         return _shell(Part(name, skin=self.skin), source, [places[tuple(round(c, 6) for c in v)] for v in source.verts], limits, gap, paint, hem)
 
-    def hair(self, name: str, face: kit.Face, limits: list[Callable], gap, paint: Painter, hem: Painter | None = None) -> Part:
+    def hair(self, name: str, face: kit.Head, limits: list[Callable], gap, paint: Painter, hem: Painter | None = None) -> Part:
         """Hair close to the head, cut from the head itself as `garment` is from the body: no bald patch can show. Hang
         locks from it. limits and gap take (x, y, depth) of the face drawing, x >= 0, depth > 0 towards the front."""
         source = face.mesh(lambda pts, n: [(0, 0)] * len(pts), None, lambda pts, n: [(0, 0)] * len(pts))

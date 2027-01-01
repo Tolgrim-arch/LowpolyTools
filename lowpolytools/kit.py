@@ -23,179 +23,168 @@ def pair(part: Part) -> list[Part]:
     return [part, part.mirrored()]
 
 
-def jaw(top, tip, sharp: float = .7, steps: int = 4) -> list[tuple]:
-    """Face rows from the cheeks `top` down to the chin `tip`, both (row, half width, centre x, front, back).
-    sharp 0 is a round jaw, 1 a straight V. Leave `top` out of your own rows."""
-    rows = []
-    for i in range(steps + 1):
-        t = 1 - (1 - i / steps) ** 1.25   # closer rows near the tip, where the outline turns
-        t = i / steps if i in (0, steps) else t
-        width = (1 - sharp) * math.sqrt(1 - t * t) + sharp * (1 - t) ** .8
-        row, mid, front = (top[k] + (tip[k] - top[k]) * t for k in (0, 2, 3))
-        back = tip[4] + (top[4] - tip[4]) * (1 - t) ** .7
-        rows.append((row, tip[1] + (top[1] - tip[1]) * width, mid, front, back))
-    return rows
+class Head:
+    """Anime head: a deep skull, flat ground for the drawn eyes and mouth, and a nose that is one vertex of the skin.
 
+    The geometry adapts to the drawing, never the other way round. The painted bounds of every expression of `drawing` give
+    the size of three flat facets, one under each eye and one from the tip of the nose to the chin, and no edge of the head
+    crosses them. From the side the line runs down the brow, out to the nose and straight back to a small chin: no lips,
+    dents or steps, because the mouth is only drawn.
 
-def _relief(rows, brow: float, eyes: float, mouth: float, chin: float) -> list[tuple]:
-    """Rows with the front pushed in or out at each feature, as a share of the depth of the face. Adds the rows that are missing."""
-    tip, deep = rows[-1][0], max(r[3] for r in rows)
-    marks = [(brow - (tip - brow) * .35, 0), (brow, .045), (eyes, -.055), (mouth - (mouth - eyes) * .3, .0), (mouth, .055),
-             ((mouth + chin) / 2, -.035), (chin, .055), (tip, .0)]
-    def between(points, y):
-        for a, b in zip(points, points[1:]):
-            if a[0] <= y <= b[0]:
-                t = (y - a[0]) / ((b[0] - a[0]) or 1)
-                return [p + (q - p) * t for p, q in zip(a, b)]
-    rows, near = [tuple(r) for r in rows], .035 * (tip - rows[0][0])
-    for y, _ in (marks[1], marks[2], marks[4], marks[5], marks[6]):
-        close = [i for i, r in enumerate(rows[:-1]) if abs(r[0] - y) < near]
-        if close:       # slide a row that is almost there, along the outline
-            i = min(close, key=lambda i: abs(rows[i][0] - y))
-            rows[i] = tuple(between(rows, y))
-        else:
-            rows = sorted([*rows, tuple(between(rows, y))])
-    return [(y, half, mid, front + deep * (between(marks, y) or (0, 0))[1], back) for y, half, mid, front, back in rows]
+    outline: (row, half width) from crown to chin, seen from the front; the last one is the chin.
+    nose: row of its tip. front, back: depth of the brow and of the back of the head, from the centre of `to_space`.
+    out: how far the nose stands in front of the brow; chin: how far the chin lies behind it. Both are in drawing units.
+    turn: degrees that each eye looks outwards, which is what shows it from the side. unit: depth of one drawing unit."""
 
+    def __init__(self, outline, to_space: Callable, from_space: Callable, drawing, nose: float, front: float, back: float,
+                 out: float, chin: float, mid: float = 0.0, turn: float = 30, unit: float = 1.0):
+        self.outline, self.to_space, self.from_space, self.mid = sorted(outline), to_space, from_space, mid
+        painted = drawing.painted()
+        eyes = [(abs(x - mid), y) for x, y in painted["eyes"]]
+        mouth = [(abs(x - mid), y) for x, y in painted["mouth"]]
+        tip, chin_half = self.outline[-1]
+        above_mouth = min(y for _, y in mouth)
+        front, back, tan = front / unit, back / unit, math.tan(math.radians(turn))
 
-class Face:
-    """Head made of rings: (row, half width, centre x, front depth, back depth), in drawing coordinates.
-    `square` is how flat the front of the face is; `chin` is the same at the tip of the jaw, where 2 is round and less
-    is a wedge. A flat chin looks narrow from the front and wide from three quarters.
-    `features` are the rows of brow, eyes, mouth and chin in the drawing. With them the face gets relief from the side (brow,
-    eye hollow, lips, dent and chin) where rows of equal depth would make a wall; the front view does not change."""
+        # The flat ground of an eye: between the gap over the nose and the temple, from the highest brow to the lowest lash.
+        top, low = min(y for _, y in eyes), max(y for _, y in eyes)
+        gap, edge = min(x for x, _ in eyes) * .9, max(x for x, _ in eyes)
+        wide = self.half((top + low) / 2)
+        edge = max(edge * 1.01, .74 * wide)
+        # The line leaves the brow at `inner` and goes out to the nose. The lower edge passes under the lashes, over the mouth.
+        for step in range(12, 1, -1):
+            inner = nose - out * step / 10
+            outer = inner + max((y - inner) / (x - gap) * (edge - gap) for x, y in eyes if x > gap * 1.2)
+            if outer < (nose + above_mouth) / 2 and edge < self.half(outer):
+                break
+        if edge > min(self.half(top), self.half(outer)) or outer > above_mouth:
+            raise ValueError(f"the eyes need a face {edge:.1f} wide to each side from row {top:.1f} to {outer:.1f}, over the mouth ({above_mouth:.1f})")
+        on_eye = lambda x, y: (x, y, front - max(x - gap, 0) * tan)
+        # The flat ground of the mouth: a shield that hangs from the tip of the nose down to the chin.
+        slope = (out + chin) / (tip - nose)
+        on_mouth = lambda x, y: (x, y, front + out - (y - nose) * slope)
+        side = max(x for x, _ in mouth) * 1.12
+        above = nose + min((y - nose) / max(x, 1e-6) for x, y in mouth) * side * .96
+        below = max(y for _, y in mouth)
+        below += (tip - below) * .1
+        above = min(above, (nose + below) / 2)
+        narrow = min(side, self.half(below) * .9)
+        if above <= nose or below >= tip or any(x > side + (narrow - side) * (y - above) / (below - above) for x, y in mouth):
+            raise ValueError(f"the mouth does not fit between nose ({nose:.1f}) and chin ({tip:.1f}), {side:.1f} to each side")
 
-    def __init__(self, rows, to_space: Callable, from_space: Callable, sides: int = 14, square: float = 2.6,
-                 chin: float = 1.5, features: Sequence[float] | None = None):
-        if features:
-            rows = _relief(sorted(rows), *features)
-        self.rows, self.to_space, self.from_space = sorted(rows), to_space, from_space
-        self.sides, self.square, self.chin = sides, square, chin
+        # The skull, in rings of ten: gap, edge, temple, behind the ear and back of the head, mirrored.
+        def ring(y, half, deep, behind, flat=None):
+            f, b = front * deep, back * behind
+            one = (flat[0] if flat else (gap * half / wide, y, f)), (flat[1] if flat else (edge * half / wide, y, f - (edge - gap) * half / wide * tan * .9))
+            return [*one, (half, y, min(one[1][2] - (half - one[1][0]) * 1.3, front * .5 * deep)), (half * .93, y, -b * .5), (half * .5, y, -b)]
+        brow = ring(top, self.half(top), 1, 1, (on_eye(gap, top), on_eye(edge, top)))
+        lid = ring(outer, self.half(outer), 1, .78, (on_eye(gap, inner), on_eye(edge, outer)))
+        upper = [(y, half) for y, half in self.outline if y < top - .04 * (tip - self.outline[0][0])]
+        rings = [ring(y, half, min(half / wide, 1), min(half / wide, 1) ** .7) for y, half in upper] + [brow, lid]
+        self.faces = []
+        flip = lambda q: (-q[0], q[1], q[2])
+        both = lambda *q: self.faces.extend([list(q), [flip(p) for p in q]])
+        for a, b in zip(rings, rings[1:]):
+            for i in range(4):
+                both(a[i], a[i + 1], b[i + 1], b[i])
+            for i in (0, 4):
+                self.faces.append([a[i], flip(a[i]), flip(b[i]), b[i]])
+        self.cap = [*rings[0], *map(flip, reversed(rings[0]))]
 
-    def bend(self, cy: float, half: float) -> float:
-        wide = max(self.rows, key=lambda r: r[1])
-        return self.square if cy <= wide[0] else self.chin + (self.square - self.chin) * min(half / wide[1], 1) ** 1.5
+        # Under the eyes: cheeks, the shield of the mouth, and a jaw that rises to the ears.
+        tip_of_nose = on_mouth(0, nose)
+        high, deep = on_mouth(side, above), on_mouth(narrow, below)
+        end = on_mouth(chin_half, tip)
+        corner = (above + below) / 2
+        ear = (self.half(corner) * .97, corner, -back * .08)
+        level = (max(above, outer) + below) / 2
+        cheek = (self.half(level), level, high[2] * .5 + ear[2] * .5)
+        jaw = (self.half(below), below, end[2] + (ear[2] - end[2]) * (tip - below) / (tip - corner))   # on a straight line from chin to ear
+        nape = (self.half(low) * .45, above, -back * .46)
+        self.faces.append([lid[0], flip(lid[0]), tip_of_nose])
+        both(lid[0], lid[1], high)
+        both(lid[0], high, tip_of_nose)
+        both(lid[1], lid[2], cheek, high)
+        both(high, cheek, jaw, deep)
+        both(deep, jaw, end)
+        both(lid[2], lid[3], ear, cheek)
+        both(cheek, ear, jaw)
+        both(lid[3], lid[4], nape, ear)
+        self.faces.append([lid[4], flip(lid[4]), flip(nape), nape])
+        self.shield = [tip_of_nose, high, deep, end, flip(end), flip(deep), flip(high)]
+        self.faces.append(self.shield)
+        self.under = [[end, flip(end), flip(jaw), jaw], [jaw, flip(jaw), flip(ear), ear], [ear, flip(ear), flip(nape), nape]]
+        self.eyes = [[brow[0], brow[1], lid[1], lid[0]], [flip(q) for q in (brow[0], brow[1], lid[1], lid[0])]]
+        self.unit, self.centre = unit, (top, inner)
 
-    def _along(self, cy: float, front: float, back: float) -> tuple[float, float, float]:
-        """Middle and the two radii of a ring, front to back. Under the cheeks the ring moves forward with the chin,
-        so a negative `back` (the ring ends in front of the neck) makes the jaw rise towards the ears."""
-        if cy <= max(self.rows, key=lambda r: r[1])[0]:
-            return 0.0, front, back
-        return (front - back) / 2, (front + back) / 2, (front + back) / 2
+    def half(self, y: float) -> float:
+        """Half width of the face at a row of the drawing."""
+        y = min(max(y, self.outline[0][0]), self.outline[-1][0])
+        for a, b in zip(self.outline, self.outline[1:]):
+            if y <= b[0]:
+                return a[1] + (b[1] - a[1]) * (y - a[0]) / (b[0] - a[0])
+
+    def _at(self, q) -> Point:
+        return self.to_space(q[0] + self.mid, q[1], q[2] * self.unit)
 
     def depth(self, cx: float, cy: float) -> float:
-        cy = min(max(cy, self.rows[0][0]), self.rows[-1][0])
-        for a, b in zip(self.rows, self.rows[1:]):
-            if a[0] <= cy <= b[0]:
-                t = (cy - a[0]) / (b[0] - a[0])
-                half, mid, front, back = (a[i] + (b[i] - a[i]) * t for i in (1, 2, 3, 4))
-                middle, front, _ = self._along(cy, front, back)
-                u = min(abs(cx - mid) / half, 1.0)
-                k = self.bend(cy, half)
-                return middle + front * (1 - u ** k) ** (1 / k)
-        return 0.0
+        """Depth of the skin in front at a point of the drawing; beside the face, that of its edge."""
+        x = min(abs(cx - self.mid), self.half(cy) * .995)
+        best = None
+        for f in self.faces:
+            for k in range(1, len(f) - 1):
+                a, b, c = f[0], f[k], f[k + 1]
+                area = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])
+                if abs(area) < 1e-9:
+                    continue
+                v = ((x - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (cy - a[1])) / area
+                w = ((b[0] - a[0]) * (cy - a[1]) - (x - a[0]) * (b[1] - a[1])) / area
+                if min(v, w, 1 - v - w) > -1e-6:
+                    d = a[2] + v * (b[2] - a[2]) + w * (c[2] - a[2])
+                    best = d if best is None else max(best, d)
+        return (best or 0.0) * self.unit
 
     def over(self, cx: float, cy: float, lift: float = 1.5) -> Point:
         """Point just in front of the skin at (cx, cy). Locks that frame the face go through these: placed by eye from the
         front, they end up so far forward that they hide it from the side."""
         return self.to_space(cx, cy, self.depth(cx, cy) + lift)
 
-    def _ring(self, row) -> list[tuple[float, float]]:
-        """(x, depth) of the points of one ring, in drawing coordinates."""
-        cy, half, mid, front, back = row
-        out, k = [], 2 / self.bend(cy, half)
-        middle, front, back = self._along(cy, front, back)
-        for i in range(self.sides):
-            a = 2 * math.pi * (i + .5) / self.sides - math.pi / 2
-            c, s = math.cos(a), math.sin(a)
-            out.append((mid + half * math.copysign(abs(c) ** k, c),
-                        middle - math.copysign(abs(s) ** k, s) * (front if s < 0 else back)))
-        return out
-
-    def mesh(self, paint, chin, crown, name: str = "HEAD") -> Part:
-        rings = [[self.to_space(x, row[0], depth) for x, depth in self._ring(row)] for row in reversed(self.rows)]
-        return Part(name, skin="head").loft(rings, paint, cap_start=chin, cap_end=crown)
-
-    def plane(self, name: str, region, lift: float) -> Part:
-        """The front facets of the head themselves, cut to `region` and floating `lift` over the skin. As it bends where
-        the skin bends, the paint never sinks into the face nor hangs beyond the cheek when the head turns.
-        Its UVs cover `region`, the default expression."""
-        left, top, right, bottom = region.world
-        part, spots, facing = Part(name, name.lower(), "head"), {}, {}
-        facets = []
-        front = sorted((i for i in range(self.sides) if math.sin(2 * math.pi * (i + .5) / self.sides - math.pi / 2) < 1e-9),
-                       key=lambda i: math.cos(2 * math.pi * (i + .5) / self.sides - math.pi / 2))
-        for low, high in zip(self.rows, self.rows[1:]):
-            one, two = self._ring(low), self._ring(high)
-            for i, j in zip(front, front[1:]):
-                quad = [(one[i][0], low[0], one[i][1]), (one[j][0], low[0], one[j][1]),
-                        (two[j][0], high[0], two[j][1]), (two[i][0], high[0], two[i][1])]
-                for axis, limit, side in ((0, left, 1), (0, right, -1), (1, top, 1), (1, bottom, -1)):
-                    quad = _cut(quad, axis, limit, side)
-                quad = [q for k, q in enumerate(quad) if math.dist(q, quad[k - 1]) > 1e-6]
-                if len(quad) > 2 and abs(normal([self.to_space(*q) for q in quad])[2]) < .85:   # not under the jaw
-                    facets.append(quad)
-        facets = _joined(facets, self.to_space, lift * .3)
-        for facet in facets:
-            n = normal([self.to_space(*q) for q in facet])
-            if n[1] > 0:
-                facet.reverse()
-                n = tuple(-c for c in n)
-            for q in facet:
-                key = tuple(round(c, 4) for c in q)
-                facing[key] = tuple(x + y for x, y in zip(facing.get(key, (0, 0, 0)), n))
-        for key, n in facing.items():
-            size, at = math.hypot(*n), self.to_space(*key)
-            spots[key] = len(part.verts)
-            part.verts.append(tuple(c + d / size * lift for c, d in zip(at, n)))
-        for facet in facets:
-            part.face([spots[tuple(round(c, 4) for c in q)] for q in facet],
-                      lambda pts, n, facet=facet: [region.uv(q[0], q[1]) for q in facet])
+    def mesh(self, paint, under, crown, name: str = "HEAD") -> Part:
+        part, spots = Part(name, skin="head"), {}
+        for face, tone in [(f, paint) for f in self.faces] + [(f, under) for f in self.under] + [(self.cap, crown)]:
+            if tone:
+                self._add(part, face, tone, spots)
         return part
 
+    def _add(self, part: Part, face, paint, spots: dict, lift: float = 0.0) -> None:
+        points = [self._at(q) for q in face]
+        n, mid = normal(points), [sum(c) / len(points) for c in zip(*points)]
+        centre = self._at((0, min(max(sum(q[1] for q in face) / len(face), self.centre[0]), self.centre[1]), 0))
+        if sum(a * (p - q) for a, p, q in zip(n, mid, centre)) < 0:
+            face, n = face[::-1], tuple(-c for c in n)
+        index = []
+        for q in face:
+            at = tuple(c + d * lift for c, d in zip(self._at(q), n))
+            key = tuple(round(c, 6) for c in at)
+            if key not in spots:
+                spots[key] = len(part.verts)
+                part.verts.append(at)
+            index.append(spots[key])
+        part.face(index, paint(face) if lift else paint)
 
-def _joined(facets: list, to_space: Callable, tolerance: float) -> list:
-    """Neighbouring facets that lie on one plane, made one, as long as the result has no hollow corner."""
-    facets = [[tuple(round(c, 6) for c in q) for q in f] for f in facets]
-    space = lambda f: [to_space(*q) for q in f]
-    turn = lambda p, q, r: (q[0] - p[0]) * (r[1] - q[1]) - (q[1] - p[1]) * (r[0] - q[0])
-    def union(f, g):
-        for i in range(len(f)):
-            p, q = f[i], f[(i + 1) % len(f)]
-            if q in g and g[(g.index(q) + 1) % len(g)] == p:
-                k = g.index(p)
-                n, one = normal(space(f)), space(f)[0]
-                if any(abs(sum(a * (x - y) for a, x, y in zip(n, v, one))) > tolerance for v in space(g)):
-                    return None
-                whole = f[i + 1:] + f[:i + 1] + (g[k:] + g[:k])[1:-1]
-                used = {v for h in facets if h is not f and h is not g for v in h}
-                size = max(math.dist(u[:2], v[:2]) for u in whole for v in whole)
-                corners = [turn(whole[j - 1], v, whole[(j + 1) % len(whole)]) / size ** 2 for j, v in enumerate(whole)]
-                if min(corners) < -.03 and max(corners) > .03:
-                    return None
-                return [v for v, c in zip(whole, corners) if v in used or abs(c) > 1e-3]
-        return None
-    done = False
-    while not done:
-        done = True
-        for f, g in ((f, g) for f in facets for g in facets if f is not g):
-            whole = union(f, g)
-            if whole:
-                facets, done = [h for h in facets if h is not f and h is not g] + [whole], False
-                break
-    for v in sorted({v for f in facets for v in f}):   # points on a straight edge, for every facet that uses them
-        at = [(f, f.index(v)) for f in facets if v in f]
-        if all(len(f) > 3 and _off(space(f)[i - 1], to_space(*v), space(f)[(i + 1) % len(f)]) < tolerance / 2 for f, i in at):
-            for f, i in at:
-                del f[i]
-    return facets
-
-
-def _off(a, m, b) -> float:
-    """Distance from m to the segment a-b."""
-    ab = [q - p for p, q in zip(a, b)]
-    t = sum((p - q) * d for p, q, d in zip(m, a, ab)) / (sum(d * d for d in ab) or 1)
-    return math.dist(m, [p + d * min(max(t, 0), 1) for p, d in zip(a, ab)])
+    def planes(self, home: dict, lift: float) -> list[Part]:
+        """EYES and MOUTH: flat planes, parallel to the flat ground that the head keeps for them."""
+        out = []
+        for name, shapes in (("EYES", self.eyes), ("MOUTH", [self.shield])):
+            region = home[name.lower()]
+            left, top, right, bottom = region.world
+            part, spots = Part(name, name.lower(), "head"), {}
+            for shape in shapes:
+                for axis, limit, side in ((0, left - self.mid, 1), (0, right - self.mid, -1), (1, top, 1), (1, bottom, -1)):
+                    shape = _cut(shape, axis, limit, side)
+                self._add(part, shape, lambda face: lambda pts, n: [region.uv(q[0] + self.mid, q[1]) for q in face], spots, lift)
+            out.append(part)
+        return out
 
 
 def _cut(polygon, axis: int, limit: float, side: int) -> list:
@@ -393,26 +382,6 @@ def ear(part: Part, at: Point, height: float, light, shade, point: float = 0.0, 
     base = len(part.verts)
     part.verts += [place(mid[0] + (b - mid[0]) * 1.13, mid[1] + (u - mid[1]) * (.97 if small and u < 0 else 1.09), o * .55) for b, u, o in outline]
     part.face(range(base, base + len(outline)), shade)
-    return part
-
-
-def nose(part: Part, face: Face, cx: float, cy: float, size: float, light, shade, out: float = .6, bridge: float = 1.0,
-         sink: float | None = None) -> Part:
-    """Small wedge that gives the profile a nose. (cx, cy) is its tip in the drawing; size is its length there, and `out`
-    how far it stands out, as a share of it. `bridge` makes the ridge start that many lengths higher, near the eyes:
-    with 1 it looks like a loose triangle in profile. `sink` is how deep its base goes under the skin: raise it if a gap
-    shows behind the nose."""
-    sink = .003 * abs(face.rows[0][3]) if sink is None else sink
-    depth = lambda px, py: face.depth(px, py) - sink
-    unit = abs(face.to_space(cx + size, cy, 0)[0] - face.to_space(cx, cy, 0)[0])
-    deep = abs(face.to_space(cx, cy, 1)[1] - face.to_space(cx, cy, 0)[1])   # depth may be in pixels too
-    top, left, right, low = ((cx, cy - size * bridge), (cx - size * .34, cy + size * .12), (cx + size * .34, cy + size * .12),
-                             (cx, cy + size * .28))
-    base = len(part.verts)
-    part.verts += [face.to_space(*q, depth(*q)) for q in (top, left, right, low)]
-    part.verts.append(face.to_space(cx, cy, face.depth(cx, cy) + unit * out / deep))
-    for a, b, paint in ((0, 1, light), (1, 3, shade), (3, 2, shade), (2, 0, light)):
-        part.face((base + a, base + b, base + 4), paint)
     return part
 
 

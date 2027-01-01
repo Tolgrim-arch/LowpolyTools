@@ -56,11 +56,6 @@ def unh(p):
 
 row = lambda z: FLOOR - z
 
-FACE = kit.Face([(131.5, 2.5, 0, 21, 4), (126.5, 9.5, 0, 21.8, 8), (119, 17, 0, 21.8, 15), (111, 21, 0, 21.8, 20),
-                 (101, 23.4, 0, 21.8, 23), (88, 24, 0, 21.8, 24), (70, 21, 0, 19.5, 22), (57, 11, 0, 9, 14)], h, unh, sides=12, square=3.4,
-                features=(87, 99, 120, 127.5))
-
-
 # ----- face --------------------------------------------------------------------------------------------------------
 # Drawn dot by dot on the grid of the face texture: one dot is 2/3 of a reference pixel.
 c = lambda *rgb: rgb + (255,)
@@ -593,9 +588,8 @@ def tilted(cx, half, front, back, outer_y, inner_y, side=1, n=10, cy=0.0):
 
 def head_parts(p, home):
     head = FACE.mesh(p["face"], p["skin_mid"], p["hair_deep"])
-    kit.nose(head, FACE, 0, 113.5, 4.2, p["face"], p["face"], out=.9, bridge=3)   # its light and shade are painted, dot by dot
     ear = kit.elf_ear(Part("EAR_R", skin="ear_r"), h(20, 99, 2), h(20, 112, 0), h(60, 111.5, -20), 9, p["wing_light"], p["wing"], p["wing_dark"])
-    return [head, *kit.pair(ear), FACE.plane("EYES", home["eyes"], .2), FACE.plane("MOUTH", home["mouth"], .2)]
+    return [head, *kit.pair(ear), *FACE.planes(home, .2)]
 
 
 def hair_parts(p):
@@ -615,8 +609,8 @@ def hair_parts(p):
     o = lambda d, y, depth: h(d, y, depth)
     f = FACE.over      # the inner edge lies on the face, so that eye, nose and mouth show from the side
     curtain = [[o(12, 47.5, 0), o(7, 51, 11), o(.5, 56.5, 14)], [o(22, 57.5, 1), o(16, 60, 13), f(8, 65, 6.5)],
-               [o(31, 69, -2), o(24.5, 71, 10), f(14.5, 78, 4)], [o(34.5, 88, -5), o(29.5, 89, 6), f(22.4, 88.5, 1.2)],
-               [o(34, 101, -4), o(29, 102, 6), f(22.8, 101, 1.2)], [o(31, 113, 0), o(25.5, 115, 9), f(19.5, 112, 1.2)],
+               [o(31, 69, -2), o(24.5, 71, 10), f(14.5, 78, 4)], [o(34.5, 88, -5), o(31, 89, -5), o(25.6, 88.5, -1)],
+               [o(34, 101, -4), o(30.5, 102, -5), o(25.6, 101, -2)], [o(31, 113, 0), o(25.5, 115, 9), f(19.5, 112, 1.2)],
                [o(25.5, 131, 3), o(21, 122, 11), f(14, 124.5, 1)]]
     kit.ribbon(side, curtain, p["hair_wrap"], p["rim"], rim=1.4, rim_rows=5)
     tuft = lambda a, b, w, d: kit.spike(side, a, b, w, d, p["hair_wrap"], p["hair_dark"])
@@ -768,6 +762,9 @@ def trinkets(p):
 
 
 J = lambda x, y, back=0.0: (x, back, FLOOR - y)
+FACE = kit.Head([(57, 11), (70, 21), (82, 24.9), (105, 24.9), (112, 21), (120, 16), (126.5, 9.5), (131.5, 2)], h, unh, DRAWING, nose=113,
+                front=21.8, back=24, out=3.4, chin=4.6)
+
 SKELETON = Skeleton.humanoid(
     hips=J(0, 268, 2), spine=J(0, 232, 1), chest=J(0, 200, 1), neck=J(0, 143, 1), head=J(0, 127, 2), top=J(0, 49, 2),
     shoulder=J(35, 153), elbow=J(107, 153, .5), wrist=J(186, 153), hand=J(222, 153),

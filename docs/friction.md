@@ -4,6 +4,8 @@ What went wrong while making characters, and what changed in LowpolyTools so tha
 
 | Friction | Cause | Change in the tool |
 |---|---|---|
+| The user rejected every head seen from the side: flattened, nose stuck on, strange chin, and mouth and eyes broken by the curves of the face | Rings with relief pushed in and out under the drawings, a nose as a loose wedge, and a check that demanded that relief | New `kit.Head` in place of `Face`, `jaw` and `nose`, which are gone: flat facets sized from the drawing, nose as a vertex of the skin. `drawing_on_the_skin` now fails any expression over a fold, and nothing asks for relief |
+| Hair covered cheek and eye in profile | Side locks went round the front of the face | Locks of ember and sushi_ben moved behind the eye; advice in the skill |
 | Every female character started from zero: body, skeleton, weights and clothes traced again | The kit had loose pieces, not a body | `body.Body`: one surface with its skeleton and weights, re-proportioned with a few numbers. `base_female.py` is it alone and `lia.py` a character made from it |
 | Skin and underwear came through trousers in a squat | The cloth's weights were worked out at its own place, a little off the skin's | `Body.garment` cuts cloth from the body and `rig.Worn` gives it the exact weights of the skin below; `mesh(under=...)` leaves out covered skin |
 | An open mouth ran over the edge of a narrow jaw and no check said so | `drawing_on_the_skin` only looked at the default expression, and mouths had one size | `anime(mouth_size=)`; the same check now measures every mouth |

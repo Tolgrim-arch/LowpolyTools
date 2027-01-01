@@ -23,9 +23,9 @@ VIEWS = {"front": (0, 0, None, .52, 1.18), "side": (-90, 0, None, .52, 1.18)}
 C = dict(skin=(244, 214, 194), skin_mid=(224, 180, 162), cloth=(150, 158, 178), cloth_dark=(116, 122, 146), trim=(226, 228, 234))
 C = {k: v + (255,) for k, v in C.items()}
 
-FACE = BODY.face()
 DRAWING = FaceDrawing.anime(centre=(0, 117), spacing=37, width=23, height=25, mouth=(0, 146), mouth_size=.7, iris=(126, 138, 168, 255),
                             pupil_colour=(58, 60, 88, 255), ink=(62, 52, 64, 255))
+FACE = BODY.face(DRAWING)
 SKELETON = BODY.skeleton()
 
 

@@ -30,7 +30,7 @@ Setup, from the repository or plugin root: `pip install -e ".[blender]"`. `bpy` 
    - Without one: write the design in a paragraph (proportions, hair, clothes, colours, attitude) and fix the height of chin, shoulders, hips and knees first.
    - Never guess proportions from a thumbnail.
 2. **Copy the closest example** into a new module in `lowpolytools/characters/`: `lia.py` (a woman or girl: start here, see below), `kai.py` (original, short, only kit pieces), `sushi_ben.py` (traced from a picture, long hair and coat) or `ember.py` (two pictures, pixel art, wings, tail, claws, trinkets). It must define `NAME`, `HEIGHT`, `TRIANGLE_LIMIT`, `REFERENCE_VIEWS`, `C` (palette), `DRAWING`, `SKELETON` and `build()`. Keep traced numbers in the picture's own pixels and convert them with one function.
-3. **Build in a T-pose with `lowpolytools/kit.py`** before writing geometry of your own: `Face`, `jaw`, `nose`, `ear`, `skull_cap`, `combed` (back of the head), `spike`, `tail`, `sheet` (coats, capes, skirts), `wrapped_sleeve`, `limb`, `mitten`, `pump`, `sneaker`, `tube` (horns, tails, loose strands), `ribbon` (bent locks with an outline), `wing`, `claw_foot`, `elf_ear`, `frame`, `bar` and `stud` (buckles, clips, spikes), `pair` (mirrors a part whose name ends in `_R`). For the rest: `loft` and `slab` in `geometry.py`. See `references/techniques.md`.
+3. **Build in a T-pose with `lowpolytools/kit.py`** before writing geometry of your own: `Head`, `ear`, `skull_cap`, `combed` (back of the head), `spike`, `tail`, `sheet` (coats, capes, skirts), `wrapped_sleeve`, `limb`, `mitten`, `pump`, `sneaker`, `tube` (horns, tails, loose strands), `ribbon` (bent locks with an outline), `wing`, `claw_foot`, `elf_ear`, `frame`, `bar` and `stud` (buckles, clips, spikes), `pair` (mirrors a part whose name ends in `_R`). For the rest: `loft` and `slab` in `geometry.py`. See `references/techniques.md`.
 4. **Paint** (`painting.py`): draw on an atlas region and project it from the front. `FaceDrawing.anime(...)` draws every eye and mouth expression from a few numbers; to copy a particular face, trace its `Eye` shapes instead. For the optional pixelated finish, set `PIXEL = 4` in the module; for real pixel art, see `references/techniques.md`. Choose one finish for the whole character: with pixel-art textures, draw the face with `PixelFace`, never with `FaceDrawing`, even if the reference mixes both.
 5. **Skin and animate** with the `lowpoly-animation` skill.
    Then run `lowpolytools trim NAME`: it leaves out the faces that no clip or test pose ever shows, and refuses if the picture would change. Repeat it after changing the shape.
@@ -60,16 +60,24 @@ parts.append(BODY.garment("SHIRT", shirt, .012, BODY.two_tone(light, dark), dark
 - `REFERENCE_VIEWS` rows are `(view, crop, picture number, pose)`. Define `POSES` for the reference's pose and `VIEWS` for its camera (with sideways aim and roll), so that the review compares like with like.
 - If the design has colours over the saturation limit, list them in `VIVID`. The review checks that they really are in the picture.
 
-## The jaw
+## The head
 
-Most crude faces come from a wide, blunt chin. It hides in the front view and shows from three quarters.
+**Rule: eyes and mouth are 2D drawings on flat parts of the face. No fold, dent or curve may cross them, in any expression or from any angle. The head is shaped round the drawing, never the other way round.** Do not model lips, eye sockets or a chin under the mouth.
 
-- Build the rows below the cheeks with `kit.jaw(cheeks, tip, sharp)`: `sharp` .5 for a soft oval, .8 for a V.
-- In `tip`, give a small half width and a negative back depth, so that the chin ends in front of the neck and the jaw rises to the ears.
-- `Face(chin=1.5)` makes the chin a wedge seen from above. 2 is round, more is a box.
-- The mouth has to fit in it: lower `mouth_size` in `FaceDrawing.anime` until the shout stays on the front of the face.
-- The review fails a chin wider than 64% of the face just above its tip, and a jaw wider than the reference's. If the design wants a big jaw, set `WIDE_CHIN = True`.
+`kit.Head` keeps that rule, so never build a head by hand. Define `DRAWING` first, then:
+
+```python
+FACE = kit.Head([(4, 40), (20, 68), (50, 91), (95, 97), (138, 93), (168, 70), (186, 42), (202, 7)],   # (row, half width), crown to chin
+                h, unh, DRAWING, mid=100, nose=155, front=.215, back=.215, out=9, chin=10, unit=1 / 400)
+head, planes = FACE.mesh(skin, under_jaw, crown), FACE.planes(home, .003)   # planes: EYES and MOUTH
+```
+
+- It measures every expression and leaves one flat facet under each eye and one from nose to chin. If a drawing does not fit it says where: widen the outline there, move the nose, or lower `mouth_size`.
+- The nose is a vertex of the skin, not a piece stuck on. Paint its shadow if the picture has one.
+- From the side: brow straight down, out to the nose, straight back to a small chin, jaw rising to the ear, deep round skull. `out` and `chin` together should be about .4 of the distance from nose to chin: with more it is a beak, with less a wall.
+- Keep the last half width small: a wide, blunt chin makes any face crude, and hides in the front view. The review fails one wider than 64% of the face just above its tip; if the design wants it, set `WIDE_CHIN = True`.
 - If the neck shows under the jaw, model it (`limb`, bone `neck`): a raised jaw uncovers holes in collars and hoods.
+- Seen exactly from the side, a flat mouth is edge-on and does not show. Turn the head 10 degrees to the camera when a character speaks in profile.
 
 ## The side view
 
@@ -78,8 +86,7 @@ A reference usually shows only the front, and a figure drawn from the front alon
 - **Depth.** `profile.leg_depths(rows, ankle, knee, crotch, calf)` turns traced widths into rows for `kit.limb`: straight shin, calf behind, round thigh. `profile.trunk_depths(rows, crotch, waist, neck, bust, glutes)` does it for the trunk. A tilted picture tells how full chest and seat are; use it to choose `bust` and `glutes`.
 - **Trunk.** From the side it is never a rectangle: ribs, hollow waist and belly are three depths, and the belly stands farther forward than the waist.
 - **Posture.** Call `SKELETON.stand()` after the last bone and return `SKELETON.bend(parts)` from `build()`. Bones and parts bend into a soft S: waist hollow, shoulders back, head and thighs forward. Only depth changes, so the front stays as traced. `curve={"waist": -.02}` changes one level, `amount` all of them. Set to 0 the levels where you already drew the bend.
-- **Relief of the face.** Give `Face(features=(brow, eyes, mouth, chin))`, the rows of those features in the drawing: brow, lips and chin come forward, and the eyes go back. `kit.nose(bridge=2.5)` starts the nose near the eyes; without it, it is a loose triangle in profile.
-- **Hair round the face.** Put the locks that frame it at `FACE.over(x, y)`, just in front of the skin. Placed by eye from the front, they end up so far forward that they cover eye, nose and mouth. Keep the outer edge of those locks far back. A wide lock with a notch goes in two pieces, or the forehead comes through it.
+- **Hair round the face.** Use large planes that leave cheek and eye in sight from the side: bring the locks that frame the face down beside it, behind the eye, not over the cheek. Where one must cross the skin, put it at `FACE.over(x, y)`. Placed by eye from the front, they end up so far forward that they cover eye, nose and mouth. Keep the outer edge of those locks far back. A wide lock with a notch goes in two pieces, or the forehead comes through it.
 - **Hair, ears, wings, tail.** Sweep them back as they go out: tips farther back than roots. A flat wing is a plank from the side.
 - Loose clothes that hide the shape: `PROFILE_HIDDEN = {"back": "why"}` or `"legs"`. Never use it to get through.
 

@@ -41,6 +41,47 @@ def offset(plane: str, name: str, default: str) -> tuple[float, float]:
     return (x - x0) / size[0], (y - y0) / size[1]
 
 
+def cells(atlases: dict):
+    """(plane, expression, its painted alpha) for every cell of both atlases. Alpha is one byte per pixel of the image."""
+    for key, names, columns in (("eyes", EYES, EYE_COLUMNS), ("mouth", MOUTHS, MOUTH_COLUMNS)):
+        alpha = atlases[key].image.getchannel("A")
+        w, h = alpha.width // columns, alpha.height // -(-len(names) // columns)
+        for name in names:
+            x, y = _cell(names, (w, h), columns, name)
+            yield key, name, alpha.crop((x, y, x + w, y + h))
+
+
+def _once(draw):
+    """Draw the atlases of a face the first time only: the head needs them for its shape, and the model again for its paint."""
+    def atlases(self):
+        if "_drawn" not in self.__dict__:
+            self._drawn = draw(self)
+        return self._drawn
+    atlases.__doc__ = draw.__doc__
+    return atlases
+
+
+class Painted:
+    """What eyes and mouth ask of the head that carries them."""
+
+    def painted(self) -> dict[str, list[tuple[float, float]]]:
+        """Points of the drawing on the outer edge of the paint, over all the expressions of each plane."""
+        atlases, home = self.atlases()
+        out = {"eyes": [], "mouth": []}
+        for key, _, alpha in cells(atlases):
+            small = alpha.point(lambda v: 255 * (v > 20))
+            left, top, right, bottom = home[key].world
+            for j in range(64):
+                box = small.crop((0, j * small.height // 64, small.width, max((j + 1) * small.height // 64, j * small.height // 64 + 1)))
+                for start, stop in ((0, small.width // 2), (small.width // 2, small.width)):
+                    found = box.crop((start, 0, stop, box.height)).getbbox()
+                    if found:
+                        for x in (start + found[0], start + found[2]):
+                            for y in (j, j + 1):
+                                out[key].append((left + (right - left) * x / small.width, top + (bottom - top) * min(y / 64, 1)))
+        return out
+
+
 def clip_polygon(shape, window) -> list[tuple[float, float]]:
     """The part of a convex shape inside a convex window (Sutherland-Hodgman)."""
     area = sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(window, [*window[1:], window[0]]))
@@ -77,7 +118,7 @@ class Eye:
 
 
 @dataclass
-class FaceDrawing:
+class FaceDrawing(Painted):
     eye_box: tuple[float, float, float, float]
     mouth_box: tuple[float, float, float, float]
     eyes: tuple[Eye, Eye]
@@ -241,6 +282,7 @@ class FaceDrawing:
             r.poly(at([(-16, -4), (0, -2.6), (16, -4), (10, 3), (0, 4.6), (-10, 3)]), self.mouth_colour)
             r.poly(at([(-13, -2.6), (0, -1.4), (13, -2.6), (8.6, 1.6), (0, 2.8), (-8.6, 1.6)]), self.teeth)
 
+    @_once
     def atlases(self) -> tuple[dict[str, Atlas], dict[str, object]]:
         """Both atlases, and the region of the default expression of each plane."""
         out, home = {}, {}
@@ -264,7 +306,7 @@ class FaceDrawing:
 
 
 @dataclass
-class PixelFace:
+class PixelFace(Painted):
     """Eyes and mouth as pixel art, for characters with pixelated textures: every expression is drawn dot by dot, as text.
 
     One dot is `texel` drawing units, the same as on the face painted under it, and `corner` is any point of the face where
@@ -332,6 +374,7 @@ class PixelFace:
             self._stamp(image, "iris", self.irises.get(name, self.iris), x + i, y + j, mirror, opening)
         self._stamp(image, name, self.eyes[name], x, y, mirror)
 
+    @_once
     def atlases(self) -> tuple[dict[str, Atlas], dict[str, object]]:
         out, home = {}, {}
         for key, names, columns, box in (("eyes", EYES, EYE_COLUMNS, self.eye_box), ("mouth", MOUTHS, MOUTH_COLUMNS, self.mouth_box)):

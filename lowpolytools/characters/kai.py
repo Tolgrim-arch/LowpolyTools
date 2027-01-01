@@ -34,11 +34,10 @@ def unh(p):
     return p[0] * 400 + 100, (1.42 - p[2]) * 400
 
 
-FACE = kit.Face([*kit.jaw((138, 93, 100, .215, .19), (202, 9, 100, .190, -.09), sharp=.8),
-                 (95, 97, 100, .215, .21), (50, 91, 100, .200, .21), (18, 66, 100, .140, .17), (2, 34, 100, .060, .09)],
-                h, unh, sides=12, features=(92, 122, 171, 193))
-DRAWING = FaceDrawing.anime(centre=(100, 126), spacing=80, width=42, height=50, mouth=(100, 172), iris=(112, 156, 134, 255),
+DRAWING = FaceDrawing.anime(centre=(100, 121), spacing=80, width=42, height=50, mouth=(100, 172), iris=(112, 156, 134, 255),
                             pupil_colour=(44, 62, 62, 255), ink=(46, 42, 58, 255))
+FACE = kit.Head([(4, 40), (20, 68), (50, 91), (95, 97), (138, 93), (168, 70), (186, 42), (202, 7)], h, unh, DRAWING, mid=100, nose=155,
+                front=.215, back=.215, out=9, chin=10, unit=1 / 400)
 
 SKELETON = Skeleton.humanoid(
     hips=(0, 0, .46), spine=(0, 0, .56), chest=(0, 0, .68), neck=(0, 0, .86), head=(0, 0, .93), top=(0, 0, 1.42),
@@ -68,9 +67,8 @@ def build():
     faces, home = DRAWING.atlases()
 
     head = FACE.mesh(face.project(unh, p["skin"]), p["skin_mid"], p["hair_dark"])
-    kit.nose(head, FACE, 100, 152, 17, p["skin"], p["skin_mid"], bridge=1.7)
-    ear = kit.ear(Part("EAR_R", skin="head"), (.236, -.020, 1.078), .140, p["skin"], p["skin_mid"])
-    parts = [head, FACE.plane("EYES", home["eyes"], .008), FACE.plane("MOUTH", home["mouth"], .007),
+    ear = kit.ear(Part("EAR_R", skin="head"), (.226, -.010, 1.078), .140, p["skin"], p["skin_mid"])
+    parts = [head, *FACE.planes(home, .003),
              *kit.pair(ear)]
 
     cap = kit.skull_cap(Part("HAIR_CAP", skin="head"), [

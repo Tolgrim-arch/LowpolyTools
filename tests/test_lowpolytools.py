@@ -22,7 +22,7 @@ from lowpolytools.rig import Skeleton, Soft, Spring
 from lowpolytools import profile
 from lowpolytools.profile import leg_depths, trunk_depths
 from lowpolytools.topology import folds, model, spare_points
-from lowpolytools.review import CHIN_LIMIT, VISUAL, blockers, fingerprint, measure, measure_pixels, off_the_front, TURNED
+from lowpolytools.review import CHIN_LIMIT, VISUAL, blockers, fingerprint, measure, measure_pixels, bent_drawings
 
 
 class Geometry(unittest.TestCase):
@@ -73,20 +73,42 @@ class PixelArt(unittest.TestCase):
             expressions.PixelFace._rows("x", "kk\nk")
 
 
-class Planes(unittest.TestCase):
-    def test_a_plane_lies_on_the_facets_and_faces_the_viewer(self):
-        face = kit.Face([(0, 60, 0, 50, 50), (60, 80, 0, 70, 70), (100, 20, 0, 60, 10)],
-                        lambda x, y, d: (x, -d, 100 - y), lambda p: (p[0], 100 - p[2]), sides=12)
-        region = Atlas((64, 64), (0, 0, 0)).region((0, 0, 64, 64), (-30, 20, 30, 90))
-        head, plane = face.mesh(lambda p, n: [(0, 0)] * len(p), None, None), face.plane("MOUTH", region, .5)
-        skin = [(normal([head.verts[i] for i in f]), head.verts[f[0]]) for f in head.faces]
-        for f in plane.faces:
-            points = [plane.verts[i] for i in f]
-            self.assertLess(normal(points)[1], 0)
-            middle = [sum(c) / len(points) for c in zip(*points)]
-            gap = min((abs(sum(a * (m - q) for a, m, q in zip(n, middle, at))) for n, at in skin))
-            self.assertLess(gap, 3)   # the facets of this crude head are twisted
-        self.assertLess(max(abs(v[0]) for v in plane.verts), 30.6)
+class Heads(unittest.TestCase):
+    OUTLINE = [(4, 40), (20, 68), (50, 91), (95, 97), (138, 93)]
+
+    def head(self, jaw=((168, 70), (186, 42), (202, 7)), mouth=172, **options):
+        drawing = expressions.FaceDrawing.anime(centre=(100, 121), spacing=80, width=42, height=50, mouth=(100, mouth), **options)
+        return drawing, kit.Head([*self.OUTLINE, *jaw], lambda x, y, d: (x - 100, -d, 200 - y), lambda p: (p[0] + 100, 200 - p[2]),
+                                 drawing, mid=100, nose=155, front=86, back=86, out=9, chin=10)
+
+    def test_every_expression_lies_flat(self):
+        import bpy  # noqa: F401  (mathutils)
+        drawing, head = self.head()
+        atlases, home = drawing.atlases()
+        skin, planes = head.mesh(lambda p, n: [(0, 0)] * len(p), None, None), head.planes(home, 1)
+        default = dict(zip(("eyes", "mouth"), drawing.default))
+        self.assertEqual(bent_drawings(skin, planes, atlases, default), [])
+        nose = max(range(len(skin.verts)), key=lambda i: -skin.verts[i][1])
+        self.assertAlmostEqual(skin.verts[nose][2], 45)       # the nose is a vertex of the skin, and the foremost one
+        mouth = planes[1]                                     # a fold down the middle of the mouth is noticed
+        left, right = ([i for i, v in enumerate(mouth.verts) if v[0] * s > 0] for s in (-1, 1))
+        for i in left + right:
+            mouth.verts[i] = (mouth.verts[i][0], mouth.verts[i][1] + abs(mouth.verts[i][0]) * .4, mouth.verts[i][2])
+        self.assertTrue(any("mouth" in b for b in bent_drawings(skin, planes, atlases, default)))
+
+    def test_a_drawing_that_does_not_fit_is_refused(self):
+        with self.assertRaises(ValueError):
+            self.head(mouth=186)
+        with self.assertRaises(ValueError):
+            self.head(mouth_size=3)
+
+    def test_a_blunt_chin_is_over_the_limit(self):
+        share = []
+        for jaw in (((168, 70), (186, 42), (202, 7)), ((168, 90), (186, 84), (202, 62))):
+            _, head = self.head(jaw)
+            share.append(outline_jaw([(x, z) for x, _, z in head.mesh(lambda p, n: [(0, 0)] * len(p), lambda p, n: [(0, 0)] * len(p), None).verts])[1])
+        self.assertLess(share[0], CHIN_LIMIT)
+        self.assertGreater(share[1], CHIN_LIMIT)
 
 
 class Rig(unittest.TestCase):
@@ -178,22 +200,6 @@ class Topology(unittest.TestCase):
     def test_rings_in_the_wrong_order_count_as_folds(self):
         self.assertEqual(folds(self.tube((0, .5, 1)), 1), 0)
         self.assertGreater(folds(self.tube((0, 1, .5)), 1), 0)
-
-
-class Jaw(unittest.TestCase):
-    def chin(self, tip, sharp):
-        face = kit.Face([*kit.jaw((130, 50, 0, .2, .2), tip, sharp), (60, 48, 0, .2, .2), (0, 20, 0, .1, .1)],
-                        lambda x, y, d: (x / 300, -d, -y / 300), None)
-        points = [(x, z) for ring in [face.mesh(lambda pts, n: [(0, 0)] * len(pts), None, None)] for x, _, z in ring.verts]
-        return outline_jaw(points)
-
-    def test_a_sharp_jaw_is_narrower_than_a_round_one(self):
-        soft, sharp = self.chin((180, 4, 0, .18, -.08), .2), self.chin((180, 4, 0, .18, -.08), .9)
-        self.assertLess(sharp[1], soft[1])
-        self.assertEqual(sharp, sorted(sharp))
-
-    def test_a_blunt_chin_is_over_the_limit(self):
-        self.assertGreater(self.chin((180, 25, 0, .18, .05), .1)[1], CHIN_LIMIT)
 
 
 class Secondary(unittest.TestCase):
@@ -331,7 +337,7 @@ class SharedBody(unittest.TestCase):
 
     def test_it_has_the_height_asked_for_and_two_equal_sides(self):
         for body in (Body(), Body(height=1.3, head=1.5, legs=.7, torso=.9, hips=.8, bust=0, limbs=1.3)):
-            points = [v for p in body.mesh(self.PAINT) + [body.face().mesh(self.PAINT, None, self.PAINT)] for v in p.verts]
+            points = [v for p in body.mesh(self.PAINT) + [body.face(load("base_female").DRAWING).mesh(self.PAINT, None, self.PAINT)] for v in p.verts]
             self.assertAlmostEqual(max(p[2] for p in points) - min(p[2] for p in points), body.height, 2)
             spots = {tuple(round(c, 5) + 0 for c in p) for p in points}
             self.assertEqual(spots, {(round(-x, 5) + 0, y, z) for x, y, z in spots})
@@ -367,12 +373,6 @@ class SharedBody(unittest.TestCase):
     def test_covered_skin_is_left_out(self):
         whole, dressed = (Body().mesh(self.PAINT, under=u)[0].triangles() for u in ((), [self.SHIRT]))
         self.assertLess(dressed, whole * .7)
-
-    def test_a_mouth_over_the_edge_of_the_jaw_is_noticed(self):
-        drawing = expressions.FaceDrawing.anime((0, 117), 37, 23, 25, (0, 156), mouth_size=1.6)
-        atlases, home = drawing.atlases()
-        over = off_the_front(Body().face().plane("MOUTH", home["mouth"], .001), atlases["mouth"].image, "closed")
-        self.assertGreater(over["shout"], TURNED)
 
 
 class Readme(unittest.TestCase):

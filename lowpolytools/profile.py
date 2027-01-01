@@ -184,7 +184,7 @@ def measure(character, parts) -> dict:
 
 
 def measure_face(parts) -> dict:
-    """From the side the face must have relief (brow, eye hollow, lips, chin), and hair must not cover it."""
+    """From the side, hair must not cover the face."""
     from mathutils import Vector
     from mathutils.bvhtree import BVHTree
     head = next((p for p in parts if p.name == "HEAD"), None)
@@ -196,13 +196,6 @@ def measure_face(parts) -> dict:
     trees = [[BVHTree.FromPolygons([Vector(v) for v in p.verts], p.faces) for p in group] for group in (face, hair)]
     top, low = (min(v[2] for v in eyes.verts) + max(v[2] for v in eyes.verts)) / 2, min(v[2] for v in head.verts)
     back, front = max(v[1] for v in head.verts), min(v[1] for v in head.verts)
-    # The line of the face beside the nose, without its slope: a wall has none left.
-    x, tall = .06 * (max(v[0] for v in head.verts) - min(v[0] for v in head.verts)), max(v[2] for v in eyes.verts) - low
-    line = [(z, h[0].y) for z in (low + tall * (i + .5) / 40 for i in range(2, 40)) if (h := trees[0][0].ray_cast(Vector((x, front - 1, z)), Vector((0, 1, 0))))[0]]
-    mz, my = (sum(q[i] for q in line) / len(line) for i in (0, 1))
-    slope = sum((z - mz) * (y - my) for z, y in line) / sum((z - mz) ** 2 for z, _ in line)
-    off = [y - my - slope * (z - mz) for z, y in line]
-    relief = (max(off) - min(off)) / (back - front)
     seen = total = 0
     for i in range(24):
         z = low + (top - low) * (i + .5) / 24
@@ -212,5 +205,4 @@ def measure_face(parts) -> dict:
             if hits[0] > -9:
                 total, seen = total + 1, seen + (hits[0] > hits[1])
     share = seen / (total or 1)
-    return {"pass": share >= .5 and relief >= .04, "detail": f"{share:.0%} of the front of the face shows from the side (at least 50%); "
-            f"brow, lips and chin stand out {relief:.1%} of the head's depth (at least 4%)"}
+    return {"pass": share >= .5, "detail": f"{share:.0%} of the front of the face shows from the side (at least 50%)"}

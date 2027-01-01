@@ -15,7 +15,7 @@ from pathlib import Path
 from PIL import Image, ImageChops, ImageDraw
 
 from . import profile, reference, topology
-from .expressions import EYES, MOODS, MOUTHS, offset
+from .expressions import EYE_COLUMNS, EYES, MOODS, MOUTH_COLUMNS, MOUTHS, _cell, cells
 from .geometry import normal
 from .motion import TEST_POSES, clips_for
 
@@ -146,7 +146,6 @@ def _measure_t_pose(skeleton) -> dict:
 
 def _alike(drawing, least: float = .004) -> list[str]:
     """Pairs of cells whose drawings differ in too few pixels to be told apart in a video."""
-    from .expressions import EYE_COLUMNS, MOUTH_COLUMNS, _cell
     atlases, _ = drawing.atlases()
     out = []
     for key, names, columns in (("eyes", EYES, EYE_COLUMNS), ("mouth", MOUTHS, MOUTH_COLUMNS)):
@@ -217,31 +216,61 @@ def measure_clashes(character, rig, parts) -> dict:
     return {"pass": not worst, "detail": "; ".join(worst[:3]) or "arms clear each other and the head, and legs and hair clear the clothes, in every clip"}
 
 
-FRONT = .5   # how much a facet has to look ahead for a drawing on it to read from the front
-TURNED = .12
+def bent_drawings(head, planes, atlases, default: dict) -> list[str]:
+    """What keeps an expression from lying flat: paint over a fold of its plane, over a fold of the skin under it, or off the
+    plane. Eyes and mouth are 2D drawings: the head is shaped round them, never the other way round."""
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+    skin, out, size = BVHTree.FromPolygons([Vector(v) for v in head.verts], head.faces), set(), 96
+    flat = lambda n, m: sum(a * b for a, b in zip(n, m)) > .998      # under 4 degrees
+    for part in planes:
+        names, columns = (EYES, EYE_COLUMNS) if part.texture == "eyes" else (MOUTHS, MOUTH_COLUMNS)
+        rows = -(-len(names) // columns)
+        column, row = _cell(names, (1, 1), columns, default[part.texture])
+        owner, normals, bent = {}, [], set()
+        for k, (face, uvs) in enumerate(zip(part.faces, part.uvs)):
+            points = [part.verts[i] for i in face]
+            normals.append(normal(points))
+            spots = [((u * columns - column) * size, ((1 - v) * rows - row) * size) for u, v in uvs]
+            mask = Image.new("1", (size, size))
+            ImageDraw.Draw(mask).polygon(spots, fill=1)
+            inside = mask.load()
+            # Place of a pixel on the plane: it is an affine map, taken from the widest corner of the facet.
+            a, b, c = max(((spots[0], spots[i], spots[i + 1]) for i in range(1, len(spots) - 1)), key=lambda q: abs(_cross(*q)))
+            pa, pb, pc = (points[spots.index(q)] for q in (a, b, c))
+            area = _cross(a, b, c)
+            for y in range(size):
+                for x in range(size):
+                    if inside[x, y]:
+                        owner[x, y] = k
+                        u, v = _cross(a, (x + .5, y + .5), c) / area, _cross(a, b, (x + .5, y + .5)) / area
+                        at = [p + (q - p) * u + (r - p) * v for p, q, r in zip(pa, pb, pc)]
+                        hit = skin.find_nearest(Vector(at))
+                        if not flat(hit[1], normals[k]):
+                            bent.add((x, y))
+        for key, name, alpha in cells(atlases):
+            if key != part.texture:
+                continue
+            dots = alpha.resize((size, size), Image.BOX).load()
+            painted = [(x, y) for x in range(size) for y in range(size) if dots[x, y] > 127]
+            off = sum(q not in owner for q in painted) / (len(painted) or 1)
+            folds = sum(q in bent for q in painted) / (len(painted) or 1)
+            cross = any(q in owner and r in owner and not flat(normals[owner[q]], normals[owner[r]]) and dots[r] > 127
+                        for q in painted for r in ((q[0] + 1, q[1]), (q[0], q[1] + 1)) if max(r) < size)
+            for bad, why in ((off > .03, "runs off its plane"), (folds > .03, "lies over a fold of the head"), (cross, "is folded")):
+                if bad:
+                    out.add(f"{key} {name} {why}")
+    return sorted(out)
 
 
-def off_the_front(part, image, default: str) -> dict[str, float]:
-    """Share of each mouth painted where the face already turns away: it runs over the edge of the jaw."""
-    (w, h), out = image.size, {}
-    front = [i for i, f in enumerate(part.faces) if -normal([part.verts[v] for v in f])[1] > FRONT]
-    paint = image.getchannel("A").point(lambda a: 255 * (a > 127))
-    for name in MOUTHS:
-        dx, dy = offset(part.name, name, default)
-        whole, good = Image.new("L", (w, h)), Image.new("L", (w, h))
-        for i, uvs in enumerate(part.uvs):
-            spots = [((u + dx) * w, (1 - v + dy) * h) for u, v in uvs]
-            for mask in (whole, good) if i in front else (whole,):
-                ImageDraw.Draw(mask).polygon(spots, fill=255)
-        all_of_it, kept = (ImageChops.multiply(paint, m).histogram()[255] for m in (whole, good))
-        out[name] = 1 - kept / max(all_of_it, 1)
-    return out
+def _cross(a, b, c) -> float:
+    return (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])
 
 
 def measure_drawing(character, parts, atlases) -> dict:
     """Share of the painted eyes and mouth that the skin covers, because their plane cuts through the head, and how far
-    in front of the skin the paint floats: too far, and it hangs beyond the cheek when the head turns. Also how much of
-    any expression is cut off by the jaw."""
+    in front of the skin the paint floats: too far, and it hangs beyond the cheek when the head turns. Every
+    expression must also lie flat."""
     from mathutils import Vector
     from mathutils.bvhtree import BVHTree
     head = next(p for p in parts if p.name == "HEAD")
@@ -266,12 +295,10 @@ def measure_drawing(character, parts, atlases) -> dict:
                     seen, hidden = seen + 1, hidden + (hit is not None and hit.y < y)
                     gaps.append(tree.find_nearest(Vector((x, y, z)))[3])
         lost[part.name], floats[part.name] = hidden / (seen or 1), sorted(gaps)[int(.98 * len(gaps))] / wide if gaps else 0
-    mouth = next((p for p in parts if p.name == "MOUTH"), None)
-    over = off_the_front(mouth, atlases[mouth.texture].image, character.DRAWING.default[1]) if mouth else {"": 0}
-    worst = max(over, key=over.get)
-    return {"pass": max(lost.values()) < .01 and max(floats.values()) < FLOAT_LIMIT and over[worst] < TURNED, "detail": ", ".join(
+    bent = bent_drawings(head, [p for p in parts if p.name in ("EYES", "MOUTH")], atlases, dict(zip(("eyes", "mouth"), character.DRAWING.default)))
+    return {"pass": max(lost.values()) < .01 and max(floats.values()) < FLOAT_LIMIT and not bent, "detail": ", ".join(
         f"{n} {v:.1%} under the skin and up to {floats[n]:.1%} of the face's width in front of it" for n, v in lost.items()) +
-        f"; {over[worst]:.0%} of the mouth {worst} over the edge of the jaw (at most {TURNED:.0%}: lower mouth_size or raise the mouth)"}
+        "; " + (", ".join(bent[:4]) or "every expression lies flat")}
 
 
 def measure_pixels(character, parts, atlases) -> dict:

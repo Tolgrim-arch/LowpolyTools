@@ -1,7 +1,7 @@
 # How each part was solved
 
 - **Head**: rings traced from the close-up, from a narrow chin to wide temples, with a flat front (superellipse 2.6). An ellipsoid always reads as a ball.
-- **Eyes and mouth**: `Face.plane()` cuts the head's own front facets to the drawing's box and floats them a hair over the skin. A separate grid sinks into a faceted head in some places and hangs off it in others.
+- **Eyes and mouth**: `Head.planes()` lays flat planes a hair over the flat facets that `Head` keeps for them. Planes that follow a curved or folded face break the drawing when the head turns.
 - **Changing expression**: every atlas cell has the same framing, so an expression is one UV offset. `finish` writes the offsets to `expressions.json`. Mouths use the VRM viseme names (`aa`, `ih`, `ou`, `ee`, `oh`), which lip-sync tools already know.
 - **Hair**: each lock is a `slab`: a corner-by-corner outline with its own depth per corner, and a darker tone on the sides. Dark tips are separate slabs. The cap is a half loft over the skull; the dark forehead gap sits behind the light V.
 - **Shirt over skirt**: two lofts that overlap, with the V neck, buttons and colour split painted by front projection. Faces that look back use a flat swatch, so the front drawing does not repeat behind.
@@ -14,4 +14,4 @@
 - **Locks as ribbons**: outer edge, ridge, inner edge. The ridge catches a second tone, and `rim` leaves the lining visible along the edge as a drawn line. Fewer triangles than a slab, and it bends on a chain of bones.
 - **Wings and tails**: `Skeleton.chain(..., mirror=True)` with the `tail` spring, stiffer for wings. Keep their root clear of the back, or they cut through it when the body turns.
 - **Trinkets**: flat bars and frames of a few triangles, on the bone of what they hang from. An earring goes on the ear's bone, or it stays behind when the ear moves.
-- **Pixel-art face**: `PixelFace` takes each expression as text, one letter per dot, on the same grid as the face texture (`corner`, `texel`). Draw one eye from the nose outwards; `#` is the opening, where the iris shows, so lids can change without redrawing it. Keep shapes readable at that size: lids 3 to 5 dots thick, brows 2 to 3, mouth lines 1 or 2, steps that get longer or shorter in order, no lone dots. Look at the atlas enlarged before rendering. Paint the nose on the face too, instead of giving its facets flat colours. `ember.py` is the example.
+- **Pixel-art face**: `PixelFace` takes each expression as text, one letter per dot, on the same grid as the face texture (`corner`, `texel`). Draw one eye from the nose outwards; `#` is the opening, where the iris shows, so lids can change without redrawing it. Keep shapes readable at that size: lids 3 to 5 dots thick, brows 2 to 3, mouth lines 1 or 2, steps that get longer or shorter in order, no lone dots. Look at the atlas enlarged before rendering. Paint the shadow of the nose on the face too. `ember.py` is the example.

@@ -1,6 +1,6 @@
 {
   "character": "kai",
-  "fingerprint": "4380e1498dd8439fa9f75fc4f77fae731c889bd2163974ed4f35c796c884b434",
+  "fingerprint": "e3ca8af2be58805e4a1ea5d9df479ad29f7baa71b353a4a3101b024ffd1faaea",
   "reference": null,
   "brief": "Chico original de cabeza grande, pelo azul grisáceo de punta, sudadera verde suave con capucha y bolsillo, pantalón corto y zapatillas de suela gruesa; ojos verdes grandes.",
   "sheets": [
@@ -18,7 +18,7 @@
   "measured": {
     "triangles": {
       "pass": true,
-      "detail": "1678 of 3000"
+      "detail": "1502 of 3000"
     },
     "feet_on_floor": {
       "pass": true,
@@ -46,7 +46,7 @@
     },
     "narrow_chin": {
       "pass": true,
-      "detail": "just above its tip, the chin is 59% of the face's width (at most 64%)"
+      "detail": "just above its tip, the chin is 57% of the face's width (at most 64%)"
     },
     "t_pose": {
       "pass": true,
@@ -70,7 +70,7 @@
     },
     "drawing_on_the_skin": {
       "pass": true,
-      "detail": "EYES 0.0% under the skin and up to 2.0% of the face's width in front of it, MOUTH 0.0% under the skin and up to 1.4% of the face's width in front of it"
+      "detail": "EYES 0.0% under the skin and up to 0.6% of the face's width in front of it, MOUTH 0.0% under the skin and up to 0.6% of the face's width in front of it; every expression lies flat"
     },
     "one_pixel_size": {
       "pass": true,
@@ -86,7 +86,7 @@
     },
     "face_profile": {
       "pass": true,
-      "detail": "100% of the front of the face shows from the side (at least 50%); brow, lips and chin stand out 4.6% of the head's depth (at least 4%)"
+      "detail": "100% of the front of the face shows from the side (at least 50%)"
     },
     "secondary_motion": {
       "pass": true,
@@ -98,7 +98,7 @@
     },
     "triangles_earn_their_place": {
       "pass": true,
-      "detail": "24 of 1678 could go: MOUTH 0 never seen, 8 on straight surfaces; HEAD 0 never seen, 4 on straight surfaces; EYES 0 never seen, 4 on straight surfaces; HAND_R 0 never seen, 2 on straight surfaces"
+      "detail": "12 of 1502 could go: EYES 0 never seen, 4 on straight surfaces; HAND_R 0 never seen, 2 on straight surfaces; HAND_L 0 never seen, 2 on straight surfaces; EAR_R 0 never seen, 2 on straight surfaces"
     },
     "unlit_materials": {
       "pass": true,
@@ -106,7 +106,7 @@
     },
     "glb_matches_model": {
       "pass": true,
-      "detail": "1678 triangles in the GLB, 1678 in the model"
+      "detail": "1502 triangles in the GLB, 1502 in the model"
     },
     "clips_in_glb": {
       "pass": true,
@@ -126,7 +126,7 @@
     "head_shape": {
       "question": "In head.png, the chin is narrow unless the design says otherwise, the jaw rises to the ears, and forehead and nose hold from the front, three-quarter, side and back. Not a ball or a box.",
       "verdict": "pass",
-      "note": "Chin narrows to a point from the front and three quarters; the jaw rises to the ears and the profile has lips and chin."
+      "note": "New head: brow, nose as a vertex of the skin, straight line to a small chin, jaw rising to the ear, round skull. Compared large with both head references from the front, three quarters and side."
     },
     "ears": {
       "question": "Ears have a lobe, a folded rim, an inner ridge and a hollow, not a plain block; they sit between eyes and mouth, and join the head without gaps.",
@@ -141,7 +141,7 @@
     "face": {
       "question": "Eyes, brows and mouth have the reference's drawing and attitude, and do not stick out in profile.",
       "verdict": "pass",
-      "note": "Large green eyes, thick lids and small mouth; the planes now follow the facets of the head, checked with the head turned."
+      "note": "Eyes and mouth drawn on flat facets; nothing folds or sticks out from any angle. Exactly from the side the mouth is edge-on and does not show."
     },
     "body": {
       "question": "Bust, waist, hips and legs have the reference's shape. No plain tubes.",
@@ -151,7 +151,7 @@
     "profile": {
       "question": "In profile.png the figure stands in a soft S: chest forward, small of the back hollow, seat behind, calves behind the knees, ankles thin. Eye, nose, mouth and chin show. Wings and tail grow out of the body. Not a column.",
       "verdict": "pass",
-      "note": "Brow, nose, lips and chin stand out from the side, fully visible. Soft S; the hoodie falls loose and hides the back by design."
+      "note": "Brow, nose, chin and ear fully visible. Soft S; the hoodie falls loose and hides the back by design."
     },
     "clothes": {
       "question": "Every garment and its details are there. Details are painted, not modelled.",
@@ -171,7 +171,7 @@
     "expressions": {
       "question": "Every eye and mouth cell reads as its name and fits the face.",
       "verdict": "pass",
-      "note": "Ten moods and the vowels: brows and lids change, angry, sad and sulky are told apart without the label."
+      "note": "All eyes and mouths checked; joy and furious also from three quarters and side. None crosses a fold."
     },
     "side_back": {
       "question": "Side and back hold up: no holes, no parts showing through, nothing floating.",

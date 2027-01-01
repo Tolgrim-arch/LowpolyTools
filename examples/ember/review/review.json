@@ -1,6 +1,6 @@
 {
   "character": "ember",
-  "fingerprint": "eb0d2aa9a10a187c302e9ab1a79ffd7be51e1959df38163dce5b366879c10fbf",
+  "fingerprint": "b9754122d1f687c6f206b0ed7a203734bb34cc340dc127ae091d848bc6a8919c",
   "reference": "b.jpg, a.jpg",
   "brief": "",
   "sheets": [
@@ -20,7 +20,7 @@
   "measured": {
     "triangles": {
       "pass": true,
-      "detail": "2978 of 3000"
+      "detail": "2809 of 3000"
     },
     "feet_on_floor": {
       "pass": true,
@@ -48,7 +48,7 @@
     },
     "narrow_chin": {
       "pass": true,
-      "detail": "just above its tip, the chin is 47% of the face's width (at most 64%)"
+      "detail": "just above its tip, the chin is 48% of the face's width (at most 64%)"
     },
     "t_pose": {
       "pass": true,
@@ -80,11 +80,11 @@
     },
     "drawing_on_the_skin": {
       "pass": true,
-      "detail": "EYES 0.0% under the skin and up to 0.6% of the face's width in front of it, MOUTH 0.0% under the skin and up to 0.4% of the face's width in front of it"
+      "detail": "EYES 0.0% under the skin and up to 0.4% of the face's width in front of it, MOUTH 0.0% under the skin and up to 0.4% of the face's width in front of it; every expression lies flat"
     },
     "one_pixel_size": {
       "pass": true,
-      "detail": "size of a dot next to the face's: EYES 1.00, MOUTH 1.01"
+      "detail": "size of a dot next to the face's: EYES 1.00, MOUTH 1.00"
     },
     "nothing_floats": {
       "pass": true,
@@ -96,7 +96,7 @@
     },
     "face_profile": {
       "pass": true,
-      "detail": "64% of the front of the face shows from the side (at least 50%); brow, lips and chin stand out 4.8% of the head's depth (at least 4%)"
+      "detail": "62% of the front of the face shows from the side (at least 50%)"
     },
     "secondary_motion": {
       "pass": true,
@@ -108,7 +108,7 @@
     },
     "triangles_earn_their_place": {
       "pass": true,
-      "detail": "20 of 2978 could go: MOUTH 0 never seen, 8 on straight surfaces; EAR_R 0 never seen, 4 on straight surfaces; EAR_L 0 never seen, 4 on straight surfaces; HAND_R 0 never seen, 2 on straight surfaces"
+      "detail": "14 of 2809 could go: EAR_R 0 never seen, 4 on straight surfaces; EAR_L 0 never seen, 4 on straight surfaces; HEAD 0 never seen, 2 on straight surfaces; HAND_R 0 never seen, 2 on straight surfaces"
     },
     "unlit_materials": {
       "pass": true,
@@ -116,7 +116,7 @@
     },
     "glb_matches_model": {
       "pass": true,
-      "detail": "2978 triangles in the GLB, 2978 in the model"
+      "detail": "2809 triangles in the GLB, 2809 in the model"
     },
     "clips_in_glb": {
       "pass": true,
@@ -136,7 +136,7 @@
     "head_shape": {
       "question": "In head.png, the chin is narrow unless the design says otherwise, the jaw rises to the ears, and forehead and nose hold from the front, three-quarter, side and back. Not a ball or a box.",
       "verdict": "pass",
-      "note": "Chin pointed as in both pictures; from the side brow, eye hollow, nose from the bridge, lips and chin can be told apart."
+      "note": "New head: brow, nose as a vertex of the skin, straight line to a small chin, jaw rising to the ear, round skull. Compared large with both head references from the front, three quarters and side."
     },
     "ears": {
       "question": "Ears have a lobe, a folded rim, an inner ridge and a hollow, not a plain block; they sit between eyes and mouth, and join the head without gaps.",
@@ -151,7 +151,7 @@
     "face": {
       "question": "Eyes, brows and mouth have the reference's drawing and attitude, and do not stick out in profile.",
       "verdict": "pass",
-      "note": "Eyes, brows, mouth and nose are pixel art on the grid of the face, one dot size. Slit pupils, heavy lids and gaze follow the close-up; our lashes are a little thicker."
+      "note": "Eyes and mouth drawn on flat facets; nothing folds or sticks out from any angle. Exactly from the side the mouth is edge-on and does not show."
     },
     "body": {
       "question": "Bust, waist, hips and legs have the reference's shape. No plain tubes.",
@@ -161,7 +161,7 @@
     "profile": {
       "question": "In profile.png the figure stands in a soft S: chest forward, small of the back hollow, seat behind, calves behind the knees, ankles thin. Eye, nose, mouth and chin show. Wings and tail grow out of the body. Not a column.",
       "verdict": "pass",
-      "note": "Next to the anatomy sheet: same order of curves, with a milder lean. Eye, nose, lips and chin show; the lower side lock still covers part of the cheek."
+      "note": "Soft S. Eye, nose and chin show; the side curtain starts behind the eye, as the design covers the ears."
     },
     "clothes": {
       "question": "Every garment and its details are there. Details are painted, not modelled.",
@@ -181,7 +181,7 @@
     "expressions": {
       "question": "Every eye and mouth cell reads as its name and fits the face.",
       "verdict": "pass",
-      "note": "Each cell drawn dot by dot: lids, brows and mouth change, sad and angry slope opposite ways. The centre lock hides the inner end of the brows."
+      "note": "All eyes and mouths checked; joy and furious also from three quarters and side. None crosses a fold."
     },
     "side_back": {
       "question": "Side and back hold up: no holes, no parts showing through, nothing floating.",
@@ -196,7 +196,7 @@
     "test_poses": {
       "question": "In poses.png, shoulders, elbows, hips and knees hold at the extremes, and clothes follow.",
       "verdict": "pass",
-      "note": "Arms up, squat, kick, twist and sit hold from front and three-quarter; the shorts reach 98% of the stretch limit in the squat."
+      "note": "Arms up, squat, kick, twist and sit hold from front and three-quarter."
     },
     "deformation": {
       "question": "In every clip, joints bend without collapsing and no part comes through another.",
