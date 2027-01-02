@@ -6,7 +6,7 @@ LowpolyTools es una herramienta de línea de comandos y un plugin con SKILLS par
 
 *Los tres saludan con la misma animación. De izquierda a derecha: `sushi_ben`, recreado desde una imagen; `kai`, diseñado solo con palabras; y `ember`, recreado desde dos imágenes.*
 
-**Versión actual: 0.14.0.** [Qué sabe hacer](#qué-sabe-hacer) · [Instalación](#instalación) · [Uso](#uso) · [Evolución](#evolución) · [Qué falta por probar](#qué-falta-por-probar)
+**Versión actual: 0.15.0.** [Qué sabe hacer](#qué-sabe-hacer) · [Instalación](#instalación) · [Uso](#uso) · [Evolución](#evolución) · [Qué falta por probar](#qué-falta-por-probar)
 
 ## Cómo funciona
 
@@ -60,7 +60,7 @@ LowpolyTools es una herramienta de línea de comandos y un plugin con SKILLS par
 
 ### Revisar antes de entregar
 
-- Parecido con la imagen: la revisión mide el modelo igual que la referencia, en todas las vistas, y no deja terminar si las proporciones, la cara, el pelo o los colores se alejan demasiado. Si algo queda sin medir, lo dice y tampoco deja terminar.
+- Parecido con la imagen: la revisión mide el modelo igual que la referencia, en todas las vistas, y no deja terminar si las proporciones, la cara, la mirada, el pelo o los colores se alejan demasiado. Cada diferencia dice cuánto hay que cambiar. Si algo queda sin medir, lo dice y tampoco deja terminar.
 - Más de 20 comprobaciones medidas por personaje: silueta, perfil del cuerpo, barbilla ancha, ropa atravesada o estirada, piezas flotando, pies hundidos en el suelo, triángulos inútiles, píxeles de distinto tamaño o un `.glb` que no se mueve igual que el modelo, entre otras.
 - Además, el agente debe mirar los renders y escribir su veredicto. `finish` se niega a entregar mientras falte algo.
 
@@ -128,7 +128,7 @@ El mismo personaje en el primer intento y ahora:
 
 ![sushi_ben en el primer intento, a la izquierda, y en la versión actual, a la derecha](docs/images/antes_despues.png)
 
-| | Primer intento | 0.14.0 |
+| | Primer intento | 0.15.0 |
 |---|---|---|
 | Construcción | Primitivas unidas | Formas trazadas sobre la referencia |
 | Esqueleto y animaciones | Ninguno | Esqueleto humanoide y 12 animaciones |
@@ -159,6 +159,7 @@ El mismo personaje en el primer intento y ahora:
 | 0.13 | Cráneos redondeados: la cabeza base cierra en bóveda, con más fondo y la nuca curva, y el pelo se apoya en ella. La revisión rechaza un cráneo plano o poco profundo. |
 | 0.13.1 | Coronilla de `base_female` y `lia` redondeada, sin punta ni rendijas entre mechones. |
 | 0.14 | La revisión mide el parecido: `measure` saca una ficha de la imagen antes de modelar, y el modelo se compara con ella en todas las vistas, también las propias del personaje. Nada se salta sin avisar. La prueba fue un personaje cabezón que otro agente hizo con cuerpo de adulto. |
+| 0.15 | Medición más fina: mide también la mirada (párpados, apertura, blanco del ojo y cejas) y el ancho del cuerpo por alturas, encuentra mejor las caras pequeñas, muestra las dos cabezas al mismo tamaño y dice cuánto cambiar el modelo, en puntos o metros. Con ella se corrigieron los ojos, las cejas y los mechones de `ember`, y los ojos, las cejas y la boca de `sushi_ben`. |
 
 Cada personaje sirve para encontrar fallos de la herramienta. Todos quedan anotados, con su causa y su solución, en el [registro de fricciones](docs/friction.md) (en inglés).
 
@@ -166,8 +167,8 @@ Cada personaje sirve para encontrar fallos de la herramienta. Todos quedan anota
 
 - **Instalar el plugin desde GitHub** en Claude Code, Gemini CLI y Codex. Solo se ha probado desde una carpeta local.
 - **Que Gemini o Codex creen un personaje por su cuenta.** Todos los ejemplos los hizo Claude.
-- **Pruebas automáticas en GitHub.** Hay 48 pruebas, pero se ejecutan a mano con `python -m unittest discover tests`.
-- **Diferencias conocidas de `ember`** con su referencia: los cuernos más verticales, las alas sin el borde dentado, los ojos algo más separados y los mechones junto a la cara. Las dos últimas las encontró la 0.14, y la revisión no lo aprobará hasta corregirlas.
+- **Pruebas automáticas en GitHub.** Hay 51 pruebas, pero se ejecutan a mano con `python -m unittest discover tests`.
+- **Diferencias conocidas de `ember`** con su referencia: los cuernos más verticales y las alas sin el borde dentado.
 
 ## Contenido del repositorio
 

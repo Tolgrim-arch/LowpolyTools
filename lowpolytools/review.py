@@ -566,7 +566,7 @@ def look(character, names: list[str], pose: str, references: list[Path], wires: 
                     clean = im.convert("RGBA").crop((int(crop[0] * w), int(crop[1] * h), int(crop[2] * w), int(crop[3] * h)))
                 size = (width, height) if chosen or name not in blender.VIEWS else SIZES.get(name, (640, 900))
                 result = resemblance(character, rig, parts, name, clean, view_sheet(character, name, crop, references[number]), size, Path(work) / "own.png")
-                print(f"{name}: silhouette " + ("not compared" if result["silhouette"] is None else f"{result['silhouette']:.0%}"), *result.get("off", []), sep="\n  ")
+                print(f"{name}: silhouette " + ("not compared" if result["silhouette"] is None else f"{result['silhouette']:.0%}") + (f", likeness {result['score']:.0%}" if result.get("score") else ""), *result.get("off", []), sep="\n  ")
             images.append((f"{name} {pose}", blender.wires(shot, name, character, rig) if wires else shot))
             if overlay and references and crop:
                 images.append((f"outline over reference: {name}", reference.overlay(picture, shot)))
@@ -601,13 +601,12 @@ def resemblance(character, rig, parts, view: str, picture: Image.Image, sheet: d
     a, b = likeness.gauge(picture, wanted, depth), likeness.gauge(own, ours, depth)
     silhouette = None if sheet.get("head") else reference.silhouette_match(picture, own) if "heads_tall" in a and "heads_tall" in b else \
         likeness.head_match(picture, wanted, own, ours, depth)
-    off, compared = likeness.compare(a, b, _tilted(character, view))
+    result = likeness.compare(a, b, _tilted(character, view), ours["units"])
     plain = Image.new("RGB", own.size, (150, 150, 155))
     plain.paste(own, mask=own.getchannel("A"))
     return {"silhouette": silhouette,
-            "reference": a, "model": b, "off": off, "compared": compared,
-            "marked": [(f"reference: {view}", likeness.draw(picture.convert("RGB").resize((round(900 * picture.width / picture.height), 900)), wanted)),
-                       (f"model: {view}", likeness.draw(plain, ours))]}
+            "reference": a, "model": b, "off": result["off"], "compared": result["seen"], "score": result["score"],
+            "marked": [(f"reference: {view}", likeness.closeup(picture, wanted, a["px"])), (f"model: {view}", likeness.closeup(plain, ours, b["px"]))]}
 
 
 def view_sheet(character, view: str, crop, image: Path) -> dict | None:
@@ -636,7 +635,7 @@ def measure_likeness(character, found: dict[str, dict], unused: list[str]) -> di
     return {"views_measured": {"pass": not missing, "detail": "; ".join(missing) or f"{', '.join(found)}: all measured against the picture"},
             "silhouette_match": {"pass": low >= SILHOUETTE_MATCH, "detail": ", ".join(f"{v} {m:.0%}" for v, m in shapes.items()) +
                                  f" (at least {SILHOUETTE_MATCH:.0%})"},
-            "likeness": {"pass": not off, "detail": "; ".join(off) or not names and "no view with a sheet" or f"{len(names)} measures within their limits: {', '.join(sorted(names))}"}}
+            "likeness": {"pass": not off, "detail": (", ".join(f"{v} {r['score']:.0%}" for v, r in found.items() if r.get("score")) + " alike. " if names else "") + ("; ".join(off) or not names and "no view with a sheet" or f"{len(names)} measures within their limits: {', '.join(sorted(names))}")}}
 
 
 def review(character, folder: Path, references: list[Path], brief: str = "") -> dict:
@@ -782,7 +781,7 @@ def review(character, folder: Path, references: list[Path], brief: str = "") -> 
     glb.unlink()
     result = {"character": character.NAME, "fingerprint": fingerprint(character, parts, atlases),
               "reference": ", ".join(r.name for r in references) or None, "brief": brief, "sheets": [s.name for s in sheets],
-              "measured": checks, "likeness": {v: {k: r[k] for k in ("reference", "model")} for v, r in found.items() if "reference" in r},
+              "measured": checks, "likeness": {v: {k: r[k] for k in ("score", "reference", "model")} for v, r in found.items() if "reference" in r},
               "visual": {k: {"question": q, "verdict": "pending", "note": ""} for k, q in VISUAL.items()}}
     (folder / "review.json").write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return result

@@ -1,11 +1,12 @@
 {
   "character": "sushi_ben",
-  "fingerprint": "e889a89fddba5f2ff7fb1de331f7f400518ee428b89456b634d1ed44e210fac2",
-  "reference": "sushi_ben.jpg",
+  "fingerprint": "1966b26ed58f8577df832fbb11109a612f2165e60ed31dcf7c77d65ef3422700",
+  "reference": "sushi.png",
   "brief": "",
   "sheets": [
     "compare_1.png",
     "compare_2.png",
+    "measures.png",
     "other_views.png",
     "head.png",
     "turns.png",
@@ -21,7 +22,7 @@
   "measured": {
     "triangles": {
       "pass": true,
-      "detail": "2728 of 3000"
+      "detail": "2724 of 3000"
     },
     "feet_on_floor": {
       "pass": true,
@@ -69,11 +70,11 @@
     },
     "likeness": {
       "pass": true,
-      "detail": "15 measures within their limits: body_width, clothes colour, eye_gap, eye_height, eye_line, eye_width, hair colour, hair_edge, head_shape, heads_tall, iris colour, mouth_height, mouth_line, mouth_width, skin colour"
+      "detail": "face 88%, front 82%, three_quarter 89% alike. 20 measures within their limits: body_width, clothes colour, eye_gap, eye_height, eye_line, eye_open, eye_white, eye_width, hair colour, hair_edge, head_shape, heads_tall, iris colour, lid_slope, lid_weight, mouth_height, mouth_line, mouth_width, outline, skin colour"
     },
     "jaw_matches": {
       "pass": true,
-      "detail": "front: 0.40/0.60/0.76/0.99, reference 0.41/0.64/0.89/0.99 (width from the chin up; at most 0.15 wider)"
+      "detail": "front: 0.40/0.60/0.78/0.99, reference 0.41/0.64/0.89/0.99 (width from the chin up; at most 0.15 wider)"
     },
     "feet_in_clips": {
       "pass": true,
@@ -121,7 +122,7 @@
     },
     "triangles_earn_their_place": {
       "pass": true,
-      "detail": "86 of 2728 could go: COAT 0 never seen, 44 on straight surfaces; EAR_R 0 never seen, 12 on straight surfaces; EAR_L 0 never seen, 10 on straight surfaces; MOUTH 0 never seen, 4 on straight surfaces"
+      "detail": "84 of 2724 could go: COAT 0 never seen, 44 on straight surfaces; EAR_R 0 never seen, 10 on straight surfaces; EAR_L 0 never seen, 10 on straight surfaces; MOUTH 0 never seen, 4 on straight surfaces"
     },
     "unlit_materials": {
       "pass": true,
@@ -129,7 +130,7 @@
     },
     "glb_matches_model": {
       "pass": true,
-      "detail": "2728 triangles in the GLB, 2728 in the model"
+      "detail": "2724 triangles in the GLB, 2724 in the model"
     },
     "clips_in_glb": {
       "pass": true,
@@ -142,16 +143,31 @@
   },
   "likeness": {
     "face": {
+      "score": 0.88,
       "reference": {
-        "head_shape": 0.897,
-        "body_width": 0.88,
         "eye_line": 0.649,
-        "eye_gap": 0.358,
-        "eye_width": 0.216,
+        "eye_gap": 0.321,
+        "eye_width": 0.194,
         "eye_height": 0.145,
         "mouth_line": 0.858,
-        "mouth_width": 0.229,
+        "mouth_width": 0.205,
         "mouth_height": 0.072,
+        "lid_slope": 0.193,
+        "eye_open": 0.414,
+        "eye_white": 0.242,
+        "lid_weight": 0.251,
+        "outline": [
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "px": {
+          "head": 0.3902,
+          "tall": 0.4353,
+          "crown": 0.003
+        },
         "colours": {
           "skin": [
             253,
@@ -170,9 +186,9 @@
               130
             ],
             [
-              139,
-              62,
-              107
+              140,
+              63,
+              108
             ],
             [
               198,
@@ -180,7 +196,7 @@
               131
             ],
             [
-              158,
+              159,
               98,
               132
             ]
@@ -192,25 +208,30 @@
               255
             ],
             [
-              240,
-              235,
-              228
+              241,
+              231,
+              221
+            ],
+            [
+              252,
+              255,
+              254
             ]
           ],
           "iris": [
             [
-              124,
-              94,
-              139
+              132,
+              89,
+              129
             ],
             [
-              237,
-              175,
+              235,
+              173,
               169
             ],
             [
-              151,
-              147,
+              143,
+              141,
               199
             ]
           ]
@@ -219,53 +240,67 @@
           1.0,
           1.0,
           1.0,
-          0.644,
-          0.353,
-          0.36,
-          0.391,
-          0.383,
-          0.391,
-          0.398,
-          0.383,
-          0.368,
-          0.674,
-          0.705,
-          0.575,
-          0.498,
-          0.529,
-          0.774,
+          0.672,
+          0.378,
+          0.364,
+          0.385,
+          null,
+          0.392,
+          0.392,
+          0.378,
+          0.665,
+          0.686,
+          0.714,
+          0.567,
+          0.721,
           1.0,
-          null
+          1.0,
+          1.0,
+          1.0
         ],
         "hair_tips": [
           [
-            0.36,
-            0.391
+            -0.14,
+            0.385
           ],
           [
-            0.48,
-            0.398
+            -0.06,
+            0.392
           ],
           [
-            0.64,
-            0.705
+            0.14,
+            0.714
           ],
           [
-            0.84,
+            0.26,
             1.0
           ]
         ]
       },
       "model": {
-        "head_shape": 0.807,
-        "body_width": 1.034,
         "eye_line": 0.636,
-        "eye_gap": 0.404,
-        "eye_width": 0.213,
-        "eye_height": 0.108,
-        "mouth_line": 0.871,
-        "mouth_width": 0.197,
-        "mouth_height": 0.067,
+        "eye_gap": 0.309,
+        "eye_width": 0.188,
+        "eye_height": 0.14,
+        "mouth_line": 0.867,
+        "mouth_width": 0.167,
+        "mouth_height": 0.059,
+        "lid_slope": 0.151,
+        "eye_open": 0.445,
+        "eye_white": 0.216,
+        "lid_weight": 0.261,
+        "brow_slope": 0.429,
+        "outline": [
+          null,
+          null,
+          null,
+          null
+        ],
+        "px": {
+          "head": 0.3867,
+          "tall": 0.4793,
+          "crown": 0.0
+        },
         "colours": {
           "skin": [
             253,
@@ -298,72 +333,94 @@
           ],
           "iris": [
             [
-              105,
-              102,
-              159
+              131,
+              98,
+              152
             ],
             [
-              234,
-              182,
-              169
+              227,
+              175,
+              164
             ],
             [
-              161,
-              151,
-              187
+              148,
+              145,
+              191
             ]
           ]
         },
         "hair_edge": [
           1.0,
           1.0,
-          0.417,
+          1.0,
+          0.487,
           0.348,
           0.355,
           0.362,
           0.369,
-          0.376,
           0.382,
           0.369,
           0.362,
-          0.355,
           0.64,
-          0.584,
-          0.522,
-          0.403,
-          0.438,
+          0.577,
           0.556,
+          0.376,
+          0.535,
           1.0,
-          1.0
+          1.0,
+          null,
+          null
         ],
         "hair_tips": [
           [
-            0.12,
-            1.0
-          ],
-          [
-            0.6,
+            0.06,
             0.64
           ],
           [
-            0.84,
+            0.26,
             1.0
           ]
         ]
       }
     },
     "front": {
+      "score": 0.821,
       "reference": {
-        "head_shape": 0.924,
-        "body_width": 1.51,
-        "heads_tall": 5.394,
-        "eye_line": 0.653,
-        "eye_gap": 0.335,
-        "eye_width": 0.216,
-        "eye_height": 0.142,
-        "mouth_line": 0.858,
-        "mouth_width": 0.191,
+        "head_shape": 0.953,
+        "body_width": 1.5,
+        "heads_tall": 5.443,
+        "eye_line": 0.649,
+        "eye_gap": 0.314,
+        "eye_width": 0.202,
+        "eye_height": 0.144,
+        "mouth_line": 0.856,
+        "mouth_width": 0.179,
         "mouth_height": 0.051,
+        "outline": [
+          2.48,
+          4.42,
+          3.96,
+          1.25,
+          1.17,
+          1.24,
+          1.37,
+          1.44,
+          1.53,
+          1.63,
+          1.73,
+          1.78,
+          1.16,
+          0.96,
+          0.65,
+          1.19,
+          1.15,
+          0.07
+        ],
+        "px": {
+          "head": 0.1667,
+          "tall": 0.1748,
+          "crown": 0.0486
+        },
         "colours": {
           "skin": [
             252,
@@ -372,27 +429,27 @@
           ],
           "hair": [
             [
-              90,
+              95,
               55,
-              72
+              75
             ],
             [
-              194,
+              195,
               84,
-              128
+              129
+            ],
+            [
+              164,
+              82,
+              117
+            ],
+            [
+              196,
+              88,
+              132
             ],
             [
               194,
-              88,
-              131
-            ],
-            [
-              159,
-              81,
-              114
-            ],
-            [
-              192,
               94,
               134
             ]
@@ -401,44 +458,39 @@
             [
               255,
               255,
-              255
-            ],
-            [
-              243,
-              238,
-              233
-            ],
-            [
-              253,
-              254,
               254
             ],
             [
-              255,
-              255,
-              252
+              242,
+              236,
+              231
             ],
             [
-              216,
-              174,
-              173
+              252,
+              254,
+              253
+            ],
+            [
+              211,
+              166,
+              168
             ]
           ],
           "iris": [
             [
-              119,
-              76,
-              92
+              171,
+              111,
+              128
             ],
             [
-              187,
-              118,
-              137
+              132,
+              77,
+              93
             ],
             [
-              193,
-              145,
-              160
+              175,
+              146,
+              166
             ]
           ]
         },
@@ -446,46 +498,78 @@
           1.0,
           1.0,
           1.0,
-          0.415,
-          0.415,
-          0.396,
-          0.377,
-          0.377,
-          0.377,
+          1.0,
+          0.373,
+          0.358,
+          0.389,
+          0.373,
+          0.373,
+          0.373,
           0.358,
           0.358,
-          0.358,
-          0.698,
-          0.717,
-          0.547,
-          0.528,
-          0.717,
+          0.683,
+          0.556,
+          0.54,
+          0.437,
           1.0,
           1.0,
-          1.0
+          1.0,
+          null
         ],
         "hair_tips": [
           [
-            0.64,
-            0.717
+            -0.14,
+            0.389
           ],
           [
-            0.8,
+            0.1,
+            0.683
+          ],
+          [
+            0.26,
             1.0
           ]
         ]
       },
       "model": {
-        "head_shape": 0.854,
-        "body_width": 1.733,
-        "heads_tall": 5.165,
-        "eye_line": 0.629,
-        "eye_gap": 0.387,
-        "eye_width": 0.204,
-        "eye_height": 0.111,
-        "mouth_line": 0.86,
-        "mouth_width": 0.188,
-        "mouth_height": 0.073,
+        "head_shape": 0.875,
+        "body_width": 1.741,
+        "heads_tall": 5.259,
+        "eye_line": 0.621,
+        "eye_gap": 0.321,
+        "eye_width": 0.196,
+        "eye_height": 0.146,
+        "mouth_line": 0.852,
+        "mouth_width": 0.173,
+        "mouth_height": 0.065,
+        "lid_slope": 0.216,
+        "eye_open": 0.5,
+        "eye_white": 0.207,
+        "lid_weight": 0.197,
+        "outline": [
+          2.38,
+          4.55,
+          4.1,
+          1.26,
+          1.26,
+          1.35,
+          1.44,
+          1.53,
+          1.61,
+          1.7,
+          1.77,
+          1.84,
+          1.85,
+          0.54,
+          0.29,
+          0.32,
+          0.42
+        ],
+        "px": {
+          "head": 0.15,
+          "tall": 0.1714,
+          "crown": 0.0708
+        },
         "colours": {
           "skin": [
             253,
@@ -499,14 +583,9 @@
               131
             ],
             [
-              122,
-              58,
-              105
-            ],
-            [
-              170,
-              76,
-              120
+              116,
+              56,
+              104
             ]
           ],
           "clothes": [
@@ -516,87 +595,106 @@
               253
             ],
             [
-              222,
-              161,
-              153
+              215,
+              150,
+              144
             ],
             [
               253,
-              231,
-              219
+              227,
+              213
             ]
           ],
           "iris": [
             [
-              127,
-              121,
-              156
+              123,
+              102,
+              141
             ],
             [
-              235,
-              183,
-              170
+              223,
+              172,
+              161
             ],
             [
-              176,
-              158,
-              184
+              149,
+              149,
+              199
             ]
           ]
         },
         "hair_edge": [
           1.0,
           1.0,
-          0.741,
-          0.323,
-          0.342,
-          0.342,
-          0.342,
-          0.361,
-          0.361,
-          0.361,
-          0.342,
-          0.342,
-          0.627,
-          0.627,
-          0.665,
-          0.456,
-          0.437,
-          0.665,
           1.0,
-          1.0
+          0.373,
+          0.308,
+          0.316,
+          0.324,
+          0.332,
+          0.34,
+          0.324,
+          0.316,
+          0.616,
+          0.543,
+          0.486,
+          0.324,
+          0.446,
+          1.0,
+          1.0,
+          null,
+          null
         ],
         "hair_tips": [
           [
-            0.12,
-            1.0
+            0.06,
+            0.616
           ],
           [
-            0.6,
-            0.627
-          ],
-          [
-            0.68,
-            0.665
-          ],
-          [
-            0.84,
+            0.26,
             1.0
           ]
         ]
       }
     },
     "three_quarter": {
+      "score": 0.891,
       "reference": {
-        "head_shape": 1.237,
+        "head_shape": 1.245,
         "body_width": 1.0,
-        "eye_line": 0.637,
-        "eye_gap": 0.179,
-        "eye_width": 0.106,
-        "eye_height": 0.127,
-        "mouth_line": 0.866,
-        "mouth_width": 0.086,
-        "mouth_height": 0.045,
+        "eye_line": 0.632,
+        "eye_gap": 0.225,
+        "eye_width": 0.134,
+        "eye_height": 0.129,
+        "mouth_line": 0.864,
+        "mouth_width": 0.108,
+        "mouth_height": 0.046,
+        "outline": [
+          2.51,
+          3.41,
+          3.04,
+          1.75,
+          1.28,
+          1.31,
+          1.38,
+          1.49,
+          1.56,
+          1.66,
+          1.71,
+          1.82,
+          1.89,
+          1.93,
+          1.94,
+          1.13,
+          0.69,
+          0.79,
+          0.86
+        ],
+        "px": {
+          "head": 0.1986,
+          "tall": 0.1595,
+          "crown": 0.0889
+        },
         "colours": {
           "skin": [
             251,
@@ -610,31 +708,31 @@
               131
             ],
             [
-              197,
+              198,
               88,
               133
             ],
             [
-              191,
-              88,
+              193,
+              87,
               131
             ],
             [
-              138,
-              68,
-              97
+              143,
+              69,
+              101
             ]
           ],
           "clothes": [
             [
               255,
-              254,
-              255
+              253,
+              254
             ],
             [
-              243,
-              239,
-              238
+              241,
+              238,
+              237
             ],
             [
               251,
@@ -642,50 +740,50 @@
               253
             ],
             [
-              187,
-              132,
-              155
+              255,
+              255,
+              254
             ],
             [
-              255,
-              254,
-              252
+              186,
+              129,
+              152
             ]
           ],
           "iris": [
             [
-              105,
-              73,
-              87
+              117,
+              71,
+              90
             ],
             [
-              215,
-              158,
-              165
+              221,
+              163,
+              175
             ],
             [
-              179,
-              113,
-              130
+              182,
+              114,
+              135
             ]
           ]
         },
         "hair_edge": [
           1.0,
-          0.392,
-          0.392,
-          0.392,
-          0.68,
-          0.701,
-          0.453,
-          0.721,
+          null,
+          null,
+          null,
+          null,
           1.0,
-          1.0,
-          1.0,
-          1.0,
-          1.0,
-          1.0,
-          1.0,
+          0.374,
+          0.383,
+          0.401,
+          0.679,
+          0.679,
+          0.531,
+          0.488,
+          0.488,
+          0.731,
           1.0,
           1.0,
           1.0,
@@ -694,30 +792,57 @@
         ],
         "hair_tips": [
           [
-            0.12,
+            -0.38,
             1.0
           ],
           [
-            0.32,
-            0.701
+            -0.18,
+            1.0
           ],
           [
-            0.44,
+            -0.02,
+            0.679
+          ],
+          [
+            0.22,
             1.0
           ]
         ]
       },
       "model": {
-        "head_shape": 0.993,
-        "body_width": 1.192,
-        "heads_tall": 4.91,
-        "eye_line": 0.654,
-        "eye_gap": 0.258,
-        "eye_width": 0.137,
-        "eye_height": 0.108,
-        "mouth_line": 0.889,
-        "mouth_width": 0.123,
-        "mouth_height": 0.056,
+        "head_shape": 0.997,
+        "body_width": 1.176,
+        "heads_tall": 4.927,
+        "eye_line": 0.652,
+        "eye_gap": 0.244,
+        "eye_width": 0.15,
+        "eye_height": 0.139,
+        "mouth_line": 0.886,
+        "mouth_width": 0.13,
+        "mouth_height": 0.049,
+        "outline": [
+          2.45,
+          3.36,
+          2.54,
+          1.51,
+          1.21,
+          1.29,
+          1.38,
+          1.46,
+          1.53,
+          1.59,
+          1.65,
+          1.74,
+          1.12,
+          0.49,
+          0.58,
+          0.41
+        ],
+        "px": {
+          "head": 0.1736,
+          "tall": 0.1742,
+          "crown": 0.0903
+        },
         "colours": {
           "skin": [
             253,
@@ -738,51 +863,51 @@
               253
             ],
             [
-              183,
-              123,
-              138
+              177,
+              114,
+              131
             ],
             [
-              239,
+              240,
               231,
-              227
+              225
             ]
           ],
           "iris": [
             [
-              150,
-              89,
-              128
+              158,
+              91,
+              131
             ],
             [
-              146,
-              148,
-              195
+              140,
+              133,
+              178
             ],
             [
-              225,
-              175,
-              163
+              211,
+              170,
+              169
             ]
           ]
         },
         "hair_edge": [
-          0.439,
-          0.42,
-          0.439,
-          0.42,
-          0.688,
-          0.688,
+          1.0,
+          1.0,
+          1.0,
+          null,
+          1.0,
+          1.0,
+          0.399,
+          0.423,
+          0.423,
           0.726,
-          0.458,
-          0.65,
-          0.783,
-          1.0,
-          1.0,
-          1.0,
-          1.0,
-          1.0,
-          0.554,
+          0.686,
+          0.614,
+          0.518,
+          0.494,
+          0.638,
+          0.845,
           1.0,
           1.0,
           1.0,
@@ -790,19 +915,15 @@
         ],
         "hair_tips": [
           [
-            0.28,
-            0.688
-          ],
-          [
-            0.36,
-            0.726
-          ],
-          [
-            0.52,
+            -0.22,
             1.0
           ],
           [
-            0.76,
+            -0.02,
+            0.726
+          ],
+          [
+            0.26,
             1.0
           ]
         ]
@@ -813,7 +934,7 @@
     "silhouette": {
       "question": "Outline, proportions and pose match the reference in every view shown.",
       "verdict": "pass",
-      "note": "Compared front and three-quarter with the reference: same outline of coat, cuffs, ponytail. Ours is slightly wider at the hem."
+      "note": "Compared front and three-quarter with the reference: 79% and 85%, widths by height within the limit. Ours is slightly wider at the hem."
     },
     "head_shape": {
       "question": "In head.png, the chin is narrow unless the design says otherwise, the jaw rises to the ears, and forehead and nose hold from the front, three-quarter, side and back. The skull is a dome on top and round behind, with and without hair: never a flat lid, a box or a ball. In turns.png, at every angle and on both sides, the far cheek runs in one clean line to a small chin, without steps, and both eyes and the mouth stay on the face.",
@@ -833,7 +954,7 @@
     "face": {
       "question": "Eyes, brows and mouth have the reference's drawing and attitude, and do not stick out in profile.",
       "verdict": "pass",
-      "note": "Pixel art on flat ground; nothing folds from any angle. In profile half of the same mouth shows on the cheek."
+      "note": "Both heads side by side in measures.png: brows now fall steeply to the nose, eyes are taller with more white and lashes only below, the smirk is wider and flatter, as in the close-up. Pixel art on flat ground."
     },
     "body": {
       "question": "Bust, waist, hips and legs have the reference's shape. No plain tubes.",
@@ -863,7 +984,7 @@
     "expressions": {
       "question": "Every eye and mouth cell reads as its name and fits the face.",
       "verdict": "pass",
-      "note": "All eyes and mouths checked in the sheet; joy, smile and smirk also turned from 20 to 110 degrees on both sides, with no doubled or cut mouth."
+      "note": "All eyes and mouths checked in the sheet after redrawing smug, its brow and the smirk: smug, angry and calm are clearly different."
     },
     "side_back": {
       "question": "Side and back hold up: no holes, no parts showing through, nothing floating.",

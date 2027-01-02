@@ -422,6 +422,14 @@ def landmarks(character, rig, parts, face: tuple[str, str], size: tuple[int, int
     head = own["HEAD"]
     low = min(v[2] for v in head.verts)
     out["chin"] = max(flat(points["HEAD"][i])[1] for i, v in enumerate(head.verts) if v[2] < low + 1e-4)
+    place = world_to_camera_view(scene, cam, points["HEAD"][head.verts.index(min(head.verts, key=lambda v: v[2]))])
+    wide = cam.data.ortho_scale / max(1, size[0] / size[1]) if cam.data.type == "ORTHO" else 2 * place.z * math.tan(cam.data.angle / 2)
+    out["units"] = {"metres": wide}   # in the height of the render, at the distance of the head
+    image, eyes = character.DRAWING.atlases()[0]["eyes"].image, own["EYES"]
+    face, uvs = max(zip(eyes.faces, eyes.uvs), key=lambda q: max(u for u, _ in q[1]) - min(u for u, _ in q[1]))
+    i, j = max(((i, j) for i in range(len(face)) for j in range(i)), key=lambda q: abs(uvs[q[0]][0] - uvs[q[1]][0]))
+    apart = math.hypot((uvs[i][0] - uvs[j][0]) * image.width, (uvs[i][1] - uvs[j][1]) * image.height)
+    out["units"]["dots"] = wide / ((points["EYES"][face[i]] - points["EYES"][face[j]]).length / apart)
     return out
 
 

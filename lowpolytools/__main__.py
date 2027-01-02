@@ -52,6 +52,8 @@ def measure(a) -> int:
     from .expressions import EYES, MOODS, MOUTHS
     numbers = lambda text, n: tuple(float(v) for v in text.split(",")) if len(text.split(",")) == n else sys.exit(f"{text!r}: {n} numbers expected")
     given = {} if a.chin is None else {"chin": a.chin}
+    if a.at:
+        given["at"] = numbers(a.at, 4)
     if a.head:
         given["head"] = numbers(a.head, 4)
     if a.eyes:
@@ -70,14 +72,18 @@ def measure(a) -> int:
     for key, (_, _, meaning) in likeness.LIMITS.items():
         if key in found:
             print(f"{key:13} {found[key]:.2f}  {meaning}")
-    print("hair ends     " + " ".join("-" if e is None else f"{e:.2f}" for e in found.get("hair_edge", [])) + "  from side to side of the head: 0 crown, 1 the chin or lower")
-    print("lock tips     " + " ".join(f"({x:.2f}, {y:.2f})" for x, y in found.get("hair_tips", [])) + "  (across the head, down from the crown)")
+    if "eyes" in sheet and sheet["eyes"] and "eye_open" not in found:
+        print("gaze          not measured: the eyes are too small here. A larger picture of the face, as one more view, would allow it")
+    if "outline" in found:
+        print("widths        " + " ".join("-" if v is None else f"{v:.2f}" for v in found["outline"]) + f"  of the figure, in heads, every {likeness.STEP} heads down from the chin")
+    print("hair ends     " + " ".join("-" if e is None else f"{e:.2f}" for e in found.get("hair_edge", [])) + "  across .4 heads to each side of the middle of the face: 0 crown, 1 the chin or lower")
+    print("lock tips     " + " ".join(f"({x:.2f}, {y:.2f})" for x, y in found.get("hair_tips", [])) + "  (heads from the middle, down from the crown)")
     for zone, tones in found["colours"].items():
         print(f"{zone:13} {tones}")
     print(f"row for REFERENCE_VIEWS: ({a.view!r}, {tuple(sheet['crop'])})")
     if a.name:
         print(f"saved in {likeness.save(a.name, a.view, {**sheet, 'face': face})}")
-    print(f"Look at {a.out}: outline in yellow, eyes in blue, mouth in pink, chin in green. If one is off, run it again with --eyes, --mouth or --chin, "
+    print(f"Look at {a.out}, the figure and its face close up: outline in yellow, eyes in blue, mouth in pink, chin in green. If one is off, run it again with --at, or with --eyes, --mouth and --chin, "
           "or --head if the outline is not that of the figure.")
     return 0
 
@@ -122,6 +128,7 @@ def main(argv=None) -> int:
     q.add_argument("--name", default="", help="character that the sheet is for; its module need not exist yet. Without it, nothing is saved")
     q.add_argument("--view", default="front", help="view of the model that will match this crop, also one of its own VIEWS")
     q.add_argument("--box", help="left,top,right,bottom of one figure, in pixels, as everything below")
+    q.add_argument("--at", help="L,T,R,B, a rough box of the face: with it a small face, or one among several, is found much better")
     q.add_argument("--eyes", help="both boxes with lids and lashes, without brows: L,T,R,B/L,T,R,B, or none if the picture hides them")
     q.add_argument("--mouth", help="L,T,R,B, or none")
     q.add_argument("--chin", type=float, help="row of its tip")

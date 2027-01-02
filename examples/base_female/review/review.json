@@ -68,7 +68,7 @@
     },
     "likeness": {
       "pass": true,
-      "detail": "5 measures within their limits: body_width, clothes colour, hair colour, head_shape, heads_tall"
+      "detail": "front 79% alike. 6 measures within their limits: body_width, clothes colour, hair colour, head_shape, heads_tall, outline"
     },
     "feet_in_clips": {
       "pass": true,
@@ -137,10 +137,38 @@
   },
   "likeness": {
     "front": {
+      "score": 0.786,
       "reference": {
         "head_shape": 0.931,
         "body_width": 0.651,
         "heads_tall": 5.999,
+        "outline": [
+          0.32,
+          0.94,
+          1.28,
+          1.29,
+          1.33,
+          1.43,
+          1.46,
+          1.75,
+          1.51,
+          0.92,
+          0.82,
+          0.69,
+          0.65,
+          0.71,
+          0.73,
+          0.6,
+          0.54,
+          0.47,
+          0.51,
+          0.71
+        ],
+        "px": {
+          "head": 0.1433,
+          "tall": 0.1539,
+          "crown": 0.04
+        },
         "colours": {
           "hair": [
             [
@@ -189,16 +217,46 @@
         }
       },
       "model": {
-        "head_shape": 0.834,
-        "body_width": 0.622,
-        "heads_tall": 5.728,
-        "eye_line": 0.651,
-        "eye_gap": 0.402,
-        "eye_width": 0.252,
+        "head_shape": 0.835,
+        "body_width": 0.64,
+        "heads_tall": 5.731,
+        "eye_line": 0.652,
+        "eye_gap": 0.336,
+        "eye_width": 0.21,
         "eye_height": 0.18,
         "mouth_line": 0.894,
-        "mouth_width": 0.144,
+        "mouth_width": 0.12,
         "mouth_height": 0.02,
+        "lid_slope": 0.028,
+        "eye_open": 0.609,
+        "eye_white": 0.209,
+        "lid_weight": 0.294,
+        "outline": [
+          0.29,
+          0.99,
+          1.1,
+          1.0,
+          1.12,
+          1.25,
+          1.28,
+          1.11,
+          0.83,
+          0.74,
+          0.67,
+          0.59,
+          0.6,
+          0.66,
+          0.59,
+          0.51,
+          0.41,
+          0.42,
+          0.57
+        ],
+        "px": {
+          "head": 0.1236,
+          "tall": 0.1481,
+          "crown": 0.0931
+        },
         "colours": {
           "skin": [
             244,
@@ -210,6 +268,11 @@
               244,
               214,
               194
+            ],
+            [
+              245,
+              215,
+              195
             ]
           ],
           "clothes": [
@@ -219,21 +282,21 @@
               178
             ],
             [
-              244,
-              214,
-              194
+              242,
+              216,
+              199
             ]
           ],
           "iris": [
             [
-              63,
+              62,
               66,
-              95
+              97
             ],
             [
-              108,
-              120,
-              152
+              117,
+              131,
+              166
             ]
           ]
         }

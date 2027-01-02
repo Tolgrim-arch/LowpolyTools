@@ -252,12 +252,39 @@ class Likeness(unittest.TestCase):
         self.assertAlmostEqual(a["chin"], .6, delta=.02)
         self.assertAlmostEqual((a["eyes"][0][0] + a["eyes"][0][2]) / 2, .5 - .12, delta=.02)
         self.assertAlmostEqual((a["mouth"][1] + a["mouth"][3]) / 2, .54, delta=.02)
-        self.assertEqual(likeness.compare(likeness.gauge(small, a), likeness.gauge(large, b))[0], [])
+        self.assertEqual(likeness.compare(likeness.gauge(small, a), likeness.gauge(large, b))["off"], [])
 
     def test_a_small_head_on_a_large_body_is_refused(self):
         big, adult = doll((300, 400), .6, .3), doll((300, 400), .6, .58)
-        off, _ = likeness.compare(*(likeness.gauge(im, likeness.find(im)) for im in (big, adult)))
-        self.assertEqual([t.split()[0] for t in off], ["body_width"])
+        off = likeness.compare(*(likeness.gauge(im, likeness.find(im)) for im in (big, adult)))["off"]
+        self.assertEqual([t.split()[0] for t in off], ["body_width", "outline"])
+
+    def test_a_fierce_look_is_told_from_a_sweet_one(self):
+        def face(rise):   # rise of lid and brow from the nose outwards, in pixels
+            im = Image.new("RGB", (400, 400), (250, 215, 190))
+            draw = ImageDraw.Draw(im)
+            for side in (-1, 1):
+                near, far = 200 + side * 40, 200 + side * 140
+                draw.polygon([(near, 200), (far, 200), (far, 250), (near, 250)], fill=(245, 245, 250))
+                for y in (150, 200):
+                    draw.line([(near, y + rise / 2), (far, y - rise / 2)], fill=(20, 20, 30), width=12)
+            return likeness._gaze(im, {"skin": [250, 215, 190], "eyes": [[.15, .46, .4, .63], [.6, .46, .85, .63]]})
+        fierce, sweet = face(30), face(-30)
+        self.assertGreater(fierce["lid_slope"], .15)
+        self.assertLess(sweet["lid_slope"], -.15)
+        self.assertGreater(fierce["brow_slope"] - sweet["brow_slope"], .4)
+
+    def test_a_small_face_is_found_from_a_rough_box(self):
+        page = Image.new("RGB", (1200, 1200), (40, 40, 40))
+        page.paste(doll((120, 160), .6, .3), (700, 500))
+        marks = likeness.find(page, None, (720 / 1200, 530 / 1200, 800 / 1200, 605 / 1200))
+        self.assertAlmostEqual(marks["chin"] * 1200, 500 + .6 * 160, delta=3)
+        self.assertAlmostEqual((marks["eyes"][1][0] + marks["eyes"][1][2]) * 600, 700 + 120 * .62, delta=3)
+
+    def test_a_difference_says_how_much_to_change(self):
+        base = {"colours": {}, "px": {"head": .3, "tall": .25, "crown": 0}}
+        found = likeness.compare({**base, "eye_gap": .3}, {**base, "eye_gap": .4}, units={"metres": 2, "dots": 800})
+        self.assertIn("each eye 10.0 dots inwards", found["off"][0])
 
     def test_one_view_with_the_right_colours_is_enough(self):
         red, blue = ({"colours": {"hair": [c]}} for c in ([200, 40, 40], [40, 40, 200]))
