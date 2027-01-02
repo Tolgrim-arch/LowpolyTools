@@ -390,6 +390,41 @@ def wires(image, view: str, character, rig):
     return image
 
 
+def landmarks(character, rig, parts, face: tuple[str, str], size: tuple[int, int]) -> dict:
+    """Where eyes, mouth and chin fall in the last render, as shares of it: what likeness.measure() finds in a picture."""
+    from bpy_extras.object_utils import world_to_camera_view
+    scene, cam, points = bpy.context.scene, bpy.data.objects["review_camera"], deformed(rig)
+    scene.render.resolution_x, scene.render.resolution_y = size
+    flat = lambda p: (lambda q: (q.x, 1 - q.y))(world_to_camera_view(scene, cam, Vector(p)))
+    own = {p.name: p for p in parts}
+    out, drawn = {"skin": list(character.C["skin"][:3]) if "skin" in character.C else None}, character.DRAWING.dots(*face)
+    for key, name in (("eyes", "EYES"), ("mouth", "MOUTH")):
+        boxes = []
+        for corners in drawn[key]:
+            spots = []
+            for u, v in corners:
+                best = None
+                for f, uvs in zip(own[name].faces, own[name].uvs):
+                    for i in range(1, len(f) - 1):
+                        (a, b), (c, d), (e, g) = uvs[0], uvs[i], uvs[i + 1]
+                        area = (c - a) * (g - b) - (e - a) * (d - b)
+                        if abs(area) < 1e-12:
+                            continue
+                        s, t = ((u - a) * (g - b) - (e - a) * (v - b)) / area, ((c - a) * (v - b) - (u - a) * (d - b)) / area
+                        outside = max(-s, -t, s + t - 1, 0)   # the edge of a dot may fall just off the plane
+                        if best is None or outside < best[0]:
+                            p, q, r = (points[name][f[k]] for k in (0, i, i + 1))
+                            best = outside, p + (q - p) * s + (r - p) * t
+                spots.append(flat(best[1]))
+            xs, ys = zip(*spots)
+            boxes.append([min(xs), min(ys), max(xs), max(ys)])
+        out[key] = (sorted(boxes) if key == "eyes" else boxes[0]) if boxes else None
+    head = own["HEAD"]
+    low = min(v[2] for v in head.verts)
+    out["chin"] = max(flat(points["HEAD"][i])[1] for i, v in enumerate(head.verts) if v[2] < low + 1e-4)
+    return out
+
+
 def read_glb(path: Path) -> tuple[dict, bytes]:
     data = Path(path).read_bytes()
     size = struct.unpack_from("<I", data, 12)[0]

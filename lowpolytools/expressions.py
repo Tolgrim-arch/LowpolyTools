@@ -169,6 +169,42 @@ class PixelFace:
             out[key] = atlas
         return out, home
 
+    def dots(self, eyes: str, mouth: str) -> dict[str, list[list[tuple[float, float]]]]:
+        """Both ends of every painted row of each eye (lids, lashes and iris, without the brow) and of the mouth, as UVs of
+        their planes at rest: where a drawn expression lies on the model."""
+        atlases, _ = self.atlases()
+        out = {}
+        for key, names, columns, home in (("eyes", EYES, EYE_COLUMNS, self.default[0]), ("mouth", MOUTHS, MOUTH_COLUMNS, self.default[1])):
+            image = atlases[key].image
+            w, h = image.width // columns, image.height // -(-len(names) // columns)
+            left, top = _cell(names, (w, h), columns, home)
+            drawings = []
+            if key == "eyes":
+                for mirror in (True, False):
+                    look = ("neutral" if mirror else "happy") if eyes == "wink" else eyes
+                    cell = Image.new("RGBA", (w, h))
+                    self._eye(cell, look, mirror)
+                    if self.under:   # make-up is not the eye
+                        blank = Image.new("RGBA", (w, h))
+                        self._stamp(blank, "under", self.under[1], w // 2 + self.eye_at[0], self.under[0], mirror)
+                        for at in ((i, j) for j in range(h) for i in range(w)):
+                            if cell.getpixel(at) == blank.getpixel(at):
+                                cell.putpixel(at, (0, 0, 0, 0))
+                    drawings.append(cell)
+            else:
+                x, y = _cell(names, (w, h), columns, mouth)
+                drawings.append(image.crop((x, y, x + w, y + h)))
+            out[key] = []
+            for drawing in drawings:
+                spots = []
+                for j in range(h):
+                    row = drawing.crop((0, j, w, j + 1)).getchannel("A").getbbox()
+                    if row:
+                        spots += [((left + x) / image.width, 1 - (top + y) / image.height) for x in (row[0], row[2]) for y in (j, j + 1)]
+                if spots:
+                    out[key].append(spots)
+        return out
+
     def painted(self) -> dict[str, list[tuple[float, float]]]:
         """Points of the drawing on the outer edge of the paint, over all the expressions of each plane."""
         atlases, home = self.atlases()

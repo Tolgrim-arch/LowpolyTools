@@ -1,6 +1,6 @@
 {
   "name": "lowpolytools",
-  "version": "0.13.1",
+  "version": "0.14.0",
   "description": "Build low-poly anime characters for video from a reference, with painted flat textures, swappable eyes and mouth, and a mandatory review",
   "skills": "./skills/"
 }

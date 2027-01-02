@@ -14,7 +14,7 @@ from pathlib import Path
 
 from PIL import Image, ImageChops, ImageDraw
 
-from . import profile, reference, topology
+from . import likeness, profile, reference, topology
 from .expressions import EYE_COLUMNS, EYES, MOODS, MOUTH_COLUMNS, MOUTHS, _cell, cells, PixelFace
 from .geometry import normal
 from .motion import TEST_POSES, clips_for
@@ -36,6 +36,7 @@ FRAME_STEP = 0.20      # share of the height a point may travel in one frame
 SKULL_TOP = .48        # of the full width or depth, 2% of the head under the crown: a flat lid is wider
 SKULL_DEPTH = .72      # front to back, as a share of crown to chin
 STEP = .02             # of the far cheek of a turned head, next to the width of the head
+SIZES = {"front": (900, 900), "face": (360, 900), "back": (900, 900)}   # of the review renders; (640, 900) for the rest
 SPEECH_SAMPLE = "Hola, bienvenido a un nuevo video."
 
 VISUAL = {
@@ -560,10 +561,82 @@ def look(character, names: list[str], pose: str, references: list[Path], wires: 
                 width = round(height * picture.width / picture.height)
             with Image.open(blender.render(name, character, Path(work) / "look.png", (width, height), zoom=zoom)) as im:
                 shot = im.convert("RGB")
+            if references and crop:   # the same numbers as the review, while there is still time to change the shape
+                with Image.open(references[number]) as im:
+                    clean = im.convert("RGBA").crop((int(crop[0] * w), int(crop[1] * h), int(crop[2] * w), int(crop[3] * h)))
+                size = (width, height) if chosen or name not in blender.VIEWS else SIZES.get(name, (640, 900))
+                result = resemblance(character, rig, parts, name, clean, view_sheet(character, name, crop, references[number]), size, Path(work) / "own.png")
+                print(f"{name}: silhouette " + ("not compared" if result["silhouette"] is None else f"{result['silhouette']:.0%}"), *result.get("off", []), sep="\n  ")
             images.append((f"{name} {pose}", blender.wires(shot, name, character, rig) if wires else shot))
             if overlay and references and crop:
                 images.append((f"outline over reference: {name}", reference.overlay(picture, shot)))
         return sheet(images, out, height)
+
+
+def _angle(character, view: str) -> float:
+    from . import blender
+    return abs((blender.views(character)[view][0] + 180) % 360 - 180)
+
+
+def _tilted(character, view: str) -> bool:
+    """Whether the camera is turned, high, low or leaning, so that widths also depend on the depth of hair and face."""
+    from . import blender
+    _, elevation, _, _, _, *more = blender.views(character)[view]
+    return max(_angle(character, view), abs(elevation), abs(more[0]) if more else 0) > likeness.FRONTAL
+
+
+def resemblance(character, rig, parts, view: str, picture: Image.Image, sheet: dict | None, size, scratch: Path) -> dict:
+    """One view of the model measured against the picture. Call it with the model in the pose of the view.
+    {"silhouette": share, "reference" and "model": proportions, "off": differences over the limit, "marked": both images}"""
+    from . import blender
+    face = tuple((sheet or {}).get("face") or character.DRAWING.default)
+    blender.set_expression(character.NAME, character.DRAWING.default, *face)
+    with Image.open(blender.render(view, character, scratch, size, background=None)) as im:   # no backdrop to confuse a dark skirt with
+        own = im.convert("RGBA")
+    blender.set_expression(character.NAME, character.DRAWING.default)
+    if not sheet:
+        return {"silhouette": reference.silhouette_match(picture, own)}
+    wanted, ours = likeness.to_crop(sheet, sheet["view_crop"]), blender.landmarks(character, rig, parts, face, size)
+    depth = min(likeness.reach(picture, wanted), likeness.reach(own, ours))
+    a, b = likeness.gauge(picture, wanted, depth), likeness.gauge(own, ours, depth)
+    silhouette = None if sheet.get("head") else reference.silhouette_match(picture, own) if "heads_tall" in a and "heads_tall" in b else \
+        likeness.head_match(picture, wanted, own, ours, depth)
+    off, compared = likeness.compare(a, b, _tilted(character, view))
+    plain = Image.new("RGB", own.size, (150, 150, 155))
+    plain.paste(own, mask=own.getchannel("A"))
+    return {"silhouette": silhouette,
+            "reference": a, "model": b, "off": off, "compared": compared,
+            "marked": [(f"reference: {view}", likeness.draw(picture.convert("RGB").resize((round(900 * picture.width / picture.height), 900)), wanted)),
+                       (f"model: {view}", likeness.draw(plain, ours))]}
+
+
+def view_sheet(character, view: str, crop, image: Path) -> dict | None:
+    """The sheet that `measure` left for a view, if it was taken from this picture."""
+    sheet = likeness.sheets(character.NAME).get(view)
+    return {**sheet, "view_crop": crop} if sheet and sheet["image"] == likeness.identity(image) else None
+
+
+def measure_likeness(character, found: dict[str, dict], unused: list[str]) -> dict[str, dict]:
+    """The checks that stop a model that does not look like its picture. Nothing is skipped in silence: a view without its
+    sheet, or a picture that no view uses, fails by itself."""
+    missing = []
+    for view, result in found.items():   # the name may carry the number of a second picture
+        if "reference" not in result and _angle(character, view.split(" (")[0]) <= likeness.FACING:
+            missing.append(f"{view} shows the face but has no sheet of this picture: run  lowpolytools measure IMAGE --name {character.NAME} --view {view}")
+    if not found:
+        missing.append("REFERENCE_VIEWS is empty, so nothing was compared: add a row for each view of the picture")
+    missing += [f"no row of REFERENCE_VIEWS uses {name}" for name in unused]
+    shapes = {v: r["silhouette"] for v, r in found.items() if r["silhouette"] is not None}
+    if found and not shapes:
+        missing.append("no view has an outline to compare, all were measured with --head: give a picture of the figure cut out, with a transparent background")
+    low = min(shapes.values(), default=0)
+    tones, zones = likeness.colours([(r["reference"], r["model"]) for r in found.values() if "reference" in r])
+    off = [f"{view}: {text}" for view, r in found.items() for text in r.get("off", [])] + tones
+    names = {n for r in found.values() for n in r.get("compared", [])} | set(zones)
+    return {"views_measured": {"pass": not missing, "detail": "; ".join(missing) or f"{', '.join(found)}: all measured against the picture"},
+            "silhouette_match": {"pass": low >= SILHOUETTE_MATCH, "detail": ", ".join(f"{v} {m:.0%}" for v, m in shapes.items()) +
+                                 f" (at least {SILHOUETTE_MATCH:.0%})"},
+            "likeness": {"pass": not off, "detail": "; ".join(off) or not names and "no view with a sheet" or f"{len(names)} measures within their limits: {', '.join(sorted(names))}"}}
 
 
 def review(character, folder: Path, references: list[Path], brief: str = "") -> dict:
@@ -582,10 +655,9 @@ def review(character, folder: Path, references: list[Path], brief: str = "") -> 
         with Image.open(blender.render(view, character, scratch, size, **options)) as im:
             return im.convert("RGB")
 
-    sizes = {"front": (900, 900), "face": (360, 900), "back": (900, 900)}
-    shots = {view: shot(view, sizes.get(view, (640, 900))) for view in blender.VIEWS if not view.startswith(("head", "turn"))}
-    sheets, match, jaws = [], {}, []
-    pictures = [Image.open(r).convert("RGB") for r in references]
+    shots = {view: shot(view, SIZES.get(view, (640, 900))) for view in blender.VIEWS if not view.startswith(("head", "turn"))}
+    sheets, found, marked, jaws = [], {}, [], []
+    pictures = [Image.open(r).convert("RGBA") for r in references]
     if references:
         images = []
         for row in character.REFERENCE_VIEWS:   # (view, crop[, picture number[, name of a pose in POSES]])
@@ -593,17 +665,18 @@ def review(character, folder: Path, references: list[Path], brief: str = "") -> 
             if number >= len(pictures):
                 raise SystemExit(f"{character.NAME} compares with {number + 1} pictures: pass --reference once for each, in order")
             w, h = pictures[number].size
-            crop = pictures[number].crop((int(l * w), int(t * h), int(r * w), int(b * h)))
-            if pose or view not in shots:
-                if pose:
-                    blender.apply_pose(rig, character.SKELETON, character.POSES[pose], 0)
-                model = shot(view, (round(900 * crop.width / crop.height), 900))
-                blender.rest_pose(rig)
-            else:
-                model = shots[view]
+            crop_box = int(l * w), int(t * h), int(r * w), int(b * h)
+            crop = pictures[number].crop(crop_box).convert("RGB")
+            size = (round(900 * crop.width / crop.height), 900) if pose or view not in shots else shots[view].size
+            if pose:
+                blender.apply_pose(rig, character.SKELETON, character.POSES[pose], 0)
+            model = shot(view, size) if pose or view not in shots else shots[view]
+            sheet_of = view_sheet(character, view, (l, t, r, b), references[number])
+            key = view if view not in found else f"{view} ({number + 1})"
+            found[key] = resemblance(character, rig, parts, view, pictures[number].crop(crop_box), sheet_of, size, scratch)
+            marked += found[key].pop("marked", [])
+            blender.rest_pose(rig)
             images += [(f"reference: {view}", crop), (f"model: {view}", model)]
-            if view in blender.VIEWS and "face" not in view:   # close-ups are cut by the frame: only whole figures can be matched
-                match[view] = ref_tools.silhouette_match(crop, model)
             skin = character.C.get("skin", ())[:3]
             if skin and view in ("face", "front"):   # from other angles the hair hides part of the jaw
                 wanted, own = (ref_tools.jaw(im, skin) for im in (crop, model))
@@ -611,6 +684,8 @@ def review(character, folder: Path, references: list[Path], brief: str = "") -> 
                     jaws.append((view, wanted, own))
         pages = [sheet(images[i:i + 4], folder / f"compare_row{i}.png") for i in range(0, len(images), 4)]
         sheets += stack(pages, folder, "compare", 1)
+        if marked:
+            sheets += stack([sheet(marked[i:i + 4], folder / f"marks_row{i}.png", 700) for i in range(0, len(marked), 4)], folder, "measures")
     rest = [v for v in shots if not references or v not in {r[0] for r in character.REFERENCE_VIEWS if len(r) < 4}]
     sheets.append(sheet([(v, shots[v]) for v in rest], folder / "other_views.png"))
 
@@ -673,10 +748,9 @@ def review(character, folder: Path, references: list[Path], brief: str = "") -> 
     scratch.unlink()
 
     checks = measure(character, parts, atlases)
-    if match:
-        low = min(match.values())
-        checks["silhouette_match"] = {"pass": low >= SILHOUETTE_MATCH, "detail": ", ".join(
-            f"{v} {m:.0%}" for v, m in match.items()) + f" (at least {SILHOUETTE_MATCH:.0%})"}
+    if references:
+        used = {(*row, 0)[2] if len(row) < 4 else row[2] for row in character.REFERENCE_VIEWS}
+        checks.update(measure_likeness(character, found, [r.name for i, r in enumerate(references) if i not in used]))
     if getattr(character, "VIVID", ()):
         absent = [n for n in character.VIVID if not ref_tools.has_colour(pictures, character.C[n][:3])]
         checks["vivid_colours_from_reference"] = {"pass": not absent, "detail": f"not in the pictures: {absent}" if absent else
@@ -708,7 +782,7 @@ def review(character, folder: Path, references: list[Path], brief: str = "") -> 
     glb.unlink()
     result = {"character": character.NAME, "fingerprint": fingerprint(character, parts, atlases),
               "reference": ", ".join(r.name for r in references) or None, "brief": brief, "sheets": [s.name for s in sheets],
-              "measured": checks,
+              "measured": checks, "likeness": {v: {k: r[k] for k in ("reference", "model")} for v, r in found.items() if "reference" in r},
               "visual": {k: {"question": q, "verdict": "pending", "note": ""} for k, q in VISUAL.items()}}
     (folder / "review.json").write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return result

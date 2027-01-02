@@ -58,9 +58,17 @@
       "pass": true,
       "detail": "8 eyes and 12 mouths, all distinct"
     },
+    "views_measured": {
+      "pass": true,
+      "detail": "front, side: all measured against the picture"
+    },
     "silhouette_match": {
       "pass": true,
-      "detail": "front 77%, side 77% (at least 70%)"
+      "detail": "front 77%, side 83% (at least 70%)"
+    },
+    "likeness": {
+      "pass": true,
+      "detail": "5 measures within their limits: body_width, clothes colour, hair colour, head_shape, heads_tall"
     },
     "feet_in_clips": {
       "pass": true,
@@ -125,6 +133,111 @@
     "glb_plays_the_same": {
       "pass": true,
       "detail": "largest difference 0.0 mm FOOT_R in sit"
+    }
+  },
+  "likeness": {
+    "front": {
+      "reference": {
+        "head_shape": 0.931,
+        "body_width": 0.651,
+        "heads_tall": 5.999,
+        "colours": {
+          "hair": [
+            [
+              160,
+              160,
+              160
+            ],
+            [
+              131,
+              131,
+              131
+            ],
+            [
+              194,
+              194,
+              194
+            ],
+            [
+              181,
+              181,
+              181
+            ]
+          ],
+          "clothes": [
+            [
+              185,
+              185,
+              185
+            ],
+            [
+              195,
+              195,
+              195
+            ],
+            [
+              167,
+              167,
+              167
+            ],
+            [
+              200,
+              200,
+              200
+            ]
+          ]
+        }
+      },
+      "model": {
+        "head_shape": 0.834,
+        "body_width": 0.622,
+        "heads_tall": 5.728,
+        "eye_line": 0.651,
+        "eye_gap": 0.402,
+        "eye_width": 0.252,
+        "eye_height": 0.18,
+        "mouth_line": 0.894,
+        "mouth_width": 0.144,
+        "mouth_height": 0.02,
+        "colours": {
+          "skin": [
+            244,
+            214,
+            194
+          ],
+          "hair": [
+            [
+              244,
+              214,
+              194
+            ]
+          ],
+          "clothes": [
+            [
+              150,
+              158,
+              178
+            ],
+            [
+              244,
+              214,
+              194
+            ]
+          ],
+          "iris": [
+            [
+              63,
+              66,
+              95
+            ],
+            [
+              108,
+              120,
+              152
+            ]
+          ]
+        }
+      }
     }
   },
   "visual": {

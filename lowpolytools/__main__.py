@@ -10,6 +10,7 @@
   animate NAME --clip talk --say "Hola"  video of the character for editing (transparent with --out x.mov or x.webm)
   clips                                  animations every character can play
   palette IMAGE [-n 12]                  main flat colours of a reference, with their saturation
+  measure IMAGE --name NAME --view front first step with a picture: proportions, eyes, mouth, chin, hair and colours; review compares them
   trace IMAGE [--box L,T,R,B]            enlarged crop with a pixel grid, and where the figure is on each row
 """
 from __future__ import annotations
@@ -44,6 +45,41 @@ def expression_table(character) -> dict:
             "moods": e.MOODS,
             "EYES": {n: e.offset("EYES", n, eyes) for n in e.EYES},
             "MOUTH": {n: e.offset("MOUTH", n, mouth) for n in e.MOUTHS}}
+
+
+def measure(a) -> int:
+    from . import likeness
+    from .expressions import EYES, MOODS, MOUTHS
+    numbers = lambda text, n: tuple(float(v) for v in text.split(",")) if len(text.split(",")) == n else sys.exit(f"{text!r}: {n} numbers expected")
+    given = {} if a.chin is None else {"chin": a.chin}
+    if a.head:
+        given["head"] = numbers(a.head, 4)
+    if a.eyes:
+        given["eyes"] = None if a.eyes == "none" else [numbers(e, 4) for e in a.eyes.split("/")]
+        if given["eyes"] and len(given["eyes"]) != 2:
+            raise SystemExit("--eyes takes two boxes separated by /")
+    if a.mouth:
+        given["mouth"] = None if a.mouth == "none" else numbers(a.mouth, 4)
+    face = MOODS.get(a.face) or tuple(a.face.split(",")) if a.face else None
+    if face and (len(face) != 2 or face[0] not in EYES or face[1] not in MOUTHS):
+        raise SystemExit(f"--face: a mood ({', '.join(MOODS)}), or eyes ({', '.join(EYES)}) and mouth ({', '.join(MOUTHS)})")
+    try:
+        sheet, found = likeness.measure(a.image, a.box and tuple(round(v) for v in numbers(a.box, 4)), given, a.out, a.skin and tuple(round(v) for v in numbers(a.skin, 3)))
+    except ValueError as error:
+        raise SystemExit(str(error))
+    for key, (_, _, meaning) in likeness.LIMITS.items():
+        if key in found:
+            print(f"{key:13} {found[key]:.2f}  {meaning}")
+    print("hair ends     " + " ".join("-" if e is None else f"{e:.2f}" for e in found.get("hair_edge", [])) + "  from side to side of the head: 0 crown, 1 the chin or lower")
+    print("lock tips     " + " ".join(f"({x:.2f}, {y:.2f})" for x, y in found.get("hair_tips", [])) + "  (across the head, down from the crown)")
+    for zone, tones in found["colours"].items():
+        print(f"{zone:13} {tones}")
+    print(f"row for REFERENCE_VIEWS: ({a.view!r}, {tuple(sheet['crop'])})")
+    if a.name:
+        print(f"saved in {likeness.save(a.name, a.view, {**sheet, 'face': face})}")
+    print(f"Look at {a.out}: outline in yellow, eyes in blue, mouth in pink, chin in green. If one is off, run it again with --eyes, --mouth or --chin, "
+          "or --head if the outline is not that of the figure.")
+    return 0
 
 
 def main(argv=None) -> int:
@@ -81,6 +117,19 @@ def main(argv=None) -> int:
     q.add_argument("--box", help="left,top,right,bottom in pixels")
     q.add_argument("--rows", type=int, default=24)
     q.add_argument("--out", type=Path, default=Path("trace.png"))
+    q = sub.add_parser("measure")
+    q.add_argument("image", type=Path)
+    q.add_argument("--name", default="", help="character that the sheet is for; its module need not exist yet. Without it, nothing is saved")
+    q.add_argument("--view", default="front", help="view of the model that will match this crop, also one of its own VIEWS")
+    q.add_argument("--box", help="left,top,right,bottom of one figure, in pixels, as everything below")
+    q.add_argument("--eyes", help="both boxes with lids and lashes, without brows: L,T,R,B/L,T,R,B, or none if the picture hides them")
+    q.add_argument("--mouth", help="L,T,R,B, or none")
+    q.add_argument("--chin", type=float, help="row of its tip")
+    q.add_argument("--head", help="L,T,R,B from crown to chin, hair and ears included: only when the yellow outline is wrong because the figure "
+                   "blends into the background. What depends on the outline is then left out of this view")
+    q.add_argument("--skin", help="r,g,b of the lit skin, if the guess is wrong")
+    q.add_argument("--face", default="", help="what the picture shows, so that the model is compared with the same: a mood, or eyes,mouth")
+    q.add_argument("--out", type=Path, default=Path("measure.png"))
     a = ap.parse_args(argv)
 
     if a.cmd == "list":
@@ -98,6 +147,8 @@ def main(argv=None) -> int:
             print(row["y"], " ".join(f"{x0}..{x1}" for x0, x1 in row["spans"]))
         print(f"grid: {a.out}")
         return 0
+    if a.cmd == "measure":
+        return measure(a)
     if a.cmd == "clips":
         from .motion import CLIPS
         for name, clip in CLIPS.items():

@@ -59,9 +59,17 @@
       "pass": true,
       "detail": "8 eyes and 12 mouths, all distinct"
     },
+    "views_measured": {
+      "pass": true,
+      "detail": "front, ortho_head, selfie, selfie_face: all measured against the picture"
+    },
     "silhouette_match": {
       "pass": true,
-      "detail": "front 81% (at least 70%)"
+      "detail": "front 79% (at least 70%)"
+    },
+    "likeness": {
+      "pass": false,
+      "detail": "front: eye_gap 0.31, reference 0.24 (between the centres of the eyes / width of the head); front: hair_edge is 0.12 of the head away on average, most at 28% of its width: ends at 0.47, reference 1.00"
     },
     "vivid_colours_from_reference": {
       "pass": true,
@@ -130,6 +138,732 @@
     "glb_plays_the_same": {
       "pass": true,
       "detail": "largest difference 0.0 mm FOOT_R in run"
+    }
+  },
+  "likeness": {
+    "front": {
+      "reference": {
+        "head_shape": 1.118,
+        "body_width": 0.943,
+        "heads_tall": 5.634,
+        "eye_line": 0.67,
+        "eye_gap": 0.238,
+        "eye_width": 0.144,
+        "eye_height": 0.097,
+        "colours": {
+          "skin": [
+            192,
+            181,
+            179
+          ],
+          "hair": [
+            [
+              175,
+              39,
+              68
+            ],
+            [
+              56,
+              32,
+              42
+            ],
+            [
+              122,
+              42,
+              58
+            ],
+            [
+              60,
+              30,
+              41
+            ]
+          ],
+          "clothes": [
+            [
+              64,
+              43,
+              54
+            ],
+            [
+              33,
+              32,
+              40
+            ],
+            [
+              64,
+              44,
+              55
+            ],
+            [
+              131,
+              110,
+              114
+            ]
+          ],
+          "iris": [
+            [
+              121,
+              66,
+              70
+            ],
+            [
+              146,
+              80,
+              85
+            ],
+            [
+              168,
+              108,
+              113
+            ]
+          ]
+        },
+        "hair_edge": [
+          null,
+          null,
+          1.0,
+          1.0,
+          1.0,
+          0.591,
+          0.485,
+          0.506,
+          null,
+          null,
+          0.654,
+          0.612,
+          0.591,
+          0.506,
+          0.591,
+          1.0,
+          1.0,
+          null,
+          null,
+          null
+        ],
+        "hair_tips": [
+          [
+            0.2,
+            1.0
+          ],
+          [
+            0.4,
+            0.506
+          ],
+          [
+            0.52,
+            0.654
+          ],
+          [
+            0.72,
+            1.0
+          ]
+        ]
+      },
+      "model": {
+        "head_shape": 1.141,
+        "body_width": 0.958,
+        "heads_tall": 6.299,
+        "eye_line": 0.621,
+        "eye_gap": 0.311,
+        "eye_width": 0.203,
+        "eye_height": 0.154,
+        "mouth_line": 0.851,
+        "mouth_width": 0.092,
+        "mouth_height": 0.035,
+        "colours": {
+          "skin": [
+            255,
+            217,
+            212
+          ],
+          "hair": [
+            [
+              181,
+              28,
+              68
+            ],
+            [
+              246,
+              191,
+              140
+            ],
+            [
+              143,
+              26,
+              59
+            ]
+          ],
+          "clothes": [
+            [
+              66,
+              37,
+              51
+            ],
+            [
+              40,
+              39,
+              50
+            ],
+            [
+              70,
+              53,
+              64
+            ],
+            [
+              125,
+              45,
+              67
+            ],
+            [
+              207,
+              178,
+              166
+            ]
+          ],
+          "iris": [
+            [
+              133,
+              44,
+              64
+            ],
+            [
+              154,
+              79,
+              85
+            ],
+            [
+              210,
+              140,
+              118
+            ]
+          ]
+        },
+        "hair_edge": [
+          null,
+          1.0,
+          1.0,
+          1.0,
+          0.475,
+          0.38,
+          0.38,
+          0.689,
+          0.666,
+          0.618,
+          0.618,
+          0.499,
+          0.475,
+          0.357,
+          0.404,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          null
+        ],
+        "hair_tips": [
+          [
+            0.16,
+            1.0
+          ],
+          [
+            0.4,
+            0.689
+          ],
+          [
+            0.72,
+            1.0
+          ]
+        ]
+      }
+    },
+    "ortho_head": {
+      "reference": {
+        "head_shape": 1.005,
+        "eye_line": 0.68,
+        "eye_gap": 0.285,
+        "eye_width": 0.159,
+        "eye_height": 0.1,
+        "colours": {
+          "skin": [
+            205,
+            180,
+            176
+          ],
+          "hair": [
+            [
+              54,
+              31,
+              40
+            ],
+            [
+              120,
+              24,
+              50
+            ],
+            [
+              74,
+              37,
+              50
+            ],
+            [
+              71,
+              67,
+              67
+            ]
+          ],
+          "iris": [
+            [
+              99,
+              50,
+              54
+            ],
+            [
+              167,
+              95,
+              102
+            ]
+          ]
+        }
+      },
+      "model": {
+        "head_shape": 1.109,
+        "body_width": 0.889,
+        "eye_line": 0.677,
+        "eye_gap": 0.279,
+        "eye_width": 0.183,
+        "eye_height": 0.126,
+        "mouth_line": 0.88,
+        "mouth_width": 0.082,
+        "mouth_height": 0.028,
+        "colours": {
+          "skin": [
+            255,
+            217,
+            212
+          ],
+          "hair": [
+            [
+              148,
+              24,
+              60
+            ],
+            [
+              181,
+              28,
+              68
+            ],
+            [
+              215,
+              156,
+              116
+            ]
+          ],
+          "clothes": [
+            [
+              56,
+              36,
+              48
+            ],
+            [
+              136,
+              110,
+              114
+            ],
+            [
+              83,
+              42,
+              60
+            ]
+          ],
+          "iris": [
+            [
+              75,
+              40,
+              54
+            ],
+            [
+              197,
+              36,
+              74
+            ]
+          ]
+        },
+        "hair_edge": [
+          null,
+          null,
+          null,
+          1.0,
+          null,
+          null,
+          0.438,
+          0.555,
+          0.653,
+          0.703,
+          null,
+          null,
+          0.481,
+          0.45,
+          null,
+          null,
+          1.0,
+          null,
+          null,
+          null
+        ],
+        "hair_tips": [
+          [
+            0.24,
+            1.0
+          ],
+          [
+            0.48,
+            0.703
+          ],
+          [
+            0.6,
+            0.481
+          ],
+          [
+            0.76,
+            1.0
+          ]
+        ]
+      }
+    },
+    "selfie": {
+      "reference": {
+        "head_shape": 1.085,
+        "eye_line": 0.664,
+        "eye_gap": 0.257,
+        "eye_width": 0.152,
+        "eye_height": 0.143,
+        "mouth_line": 0.871,
+        "mouth_width": 0.085,
+        "mouth_height": 0.056,
+        "colours": {
+          "skin": [
+            255,
+            215,
+            211
+          ],
+          "hair": [
+            [
+              172,
+              32,
+              68
+            ],
+            [
+              28,
+              27,
+              25
+            ],
+            [
+              170,
+              25,
+              59
+            ],
+            [
+              219,
+              123,
+              109
+            ]
+          ],
+          "iris": [
+            [
+              114,
+              58,
+              70
+            ],
+            [
+              156,
+              83,
+              86
+            ],
+            [
+              197,
+              133,
+              121
+            ]
+          ]
+        }
+      },
+      "model": {
+        "head_shape": 1.399,
+        "body_width": 0.922,
+        "eye_line": 0.684,
+        "eye_gap": 0.201,
+        "eye_width": 0.137,
+        "eye_height": 0.159,
+        "mouth_line": 0.874,
+        "mouth_width": 0.063,
+        "mouth_height": 0.059,
+        "colours": {
+          "skin": [
+            255,
+            217,
+            212
+          ],
+          "hair": [
+            [
+              182,
+              26,
+              64
+            ],
+            [
+              75,
+              27,
+              44
+            ],
+            [
+              252,
+              207,
+              155
+            ],
+            [
+              246,
+              196,
+              144
+            ]
+          ],
+          "clothes": [
+            [
+              75,
+              36,
+              52
+            ],
+            [
+              35,
+              27,
+              35
+            ],
+            [
+              151,
+              129,
+              133
+            ],
+            [
+              84,
+              42,
+              61
+            ]
+          ],
+          "iris": [
+            [
+              108,
+              38,
+              59
+            ],
+            [
+              145,
+              53,
+              66
+            ],
+            [
+              208,
+              120,
+              90
+            ]
+          ]
+        },
+        "hair_edge": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          null,
+          null,
+          0.475,
+          0.402,
+          0.366,
+          0.686,
+          0.622,
+          null,
+          0.539,
+          0.53,
+          null,
+          null
+        ],
+        "hair_tips": [
+          [
+            0.52,
+            0.475
+          ],
+          [
+            0.64,
+            0.686
+          ],
+          [
+            0.76,
+            0.539
+          ]
+        ]
+      }
+    },
+    "selfie_face": {
+      "reference": {
+        "head_shape": 1.083,
+        "eye_line": 0.662,
+        "eye_gap": 0.258,
+        "eye_width": 0.152,
+        "eye_height": 0.144,
+        "mouth_line": 0.87,
+        "mouth_width": 0.085,
+        "mouth_height": 0.056,
+        "colours": {
+          "skin": [
+            255,
+            215,
+            211
+          ],
+          "hair": [
+            [
+              172,
+              32,
+              68
+            ],
+            [
+              28,
+              27,
+              25
+            ],
+            [
+              172,
+              25,
+              60
+            ],
+            [
+              220,
+              127,
+              111
+            ]
+          ],
+          "iris": [
+            [
+              110,
+              56,
+              67
+            ],
+            [
+              146,
+              76,
+              82
+            ],
+            [
+              199,
+              129,
+              114
+            ]
+          ]
+        }
+      },
+      "model": {
+        "head_shape": 0.991,
+        "eye_line": 0.71,
+        "eye_gap": 0.279,
+        "eye_width": 0.191,
+        "eye_height": 0.159,
+        "mouth_line": 0.896,
+        "mouth_width": 0.087,
+        "mouth_height": 0.054,
+        "colours": {
+          "skin": [
+            255,
+            217,
+            212
+          ],
+          "hair": [
+            [
+              156,
+              24,
+              59
+            ],
+            [
+              44,
+              28,
+              38
+            ],
+            [
+              252,
+              206,
+              156
+            ],
+            [
+              233,
+              164,
+              112
+            ]
+          ],
+          "clothes": [
+            [
+              40,
+              41,
+              54
+            ],
+            [
+              169,
+              64,
+              90
+            ]
+          ],
+          "iris": [
+            [
+              73,
+              40,
+              54
+            ],
+            [
+              176,
+              34,
+              69
+            ],
+            [
+              179,
+              80,
+              70
+            ]
+          ]
+        },
+        "hair_edge": [
+          1.0,
+          null,
+          null,
+          0.487,
+          0.465,
+          0.451,
+          0.434,
+          0.403,
+          null,
+          null,
+          null,
+          null,
+          0.583,
+          0.583,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "hair_tips": [
+          [
+            0.12,
+            1.0
+          ],
+          [
+            0.24,
+            0.487
+          ],
+          [
+            0.6,
+            0.583
+          ]
+        ]
+      }
     }
   },
   "visual": {

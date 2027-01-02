@@ -6,11 +6,11 @@ LowpolyTools es una herramienta de línea de comandos y un plugin con SKILLS par
 
 *Los tres saludan con la misma animación. De izquierda a derecha: `sushi_ben`, recreado desde una imagen; `kai`, diseñado solo con palabras; y `ember`, recreado desde dos imágenes.*
 
-**Versión actual: 0.13.1.** [Qué sabe hacer](#qué-sabe-hacer) · [Instalación](#instalación) · [Uso](#uso) · [Evolución](#evolución) · [Qué falta por probar](#qué-falta-por-probar)
+**Versión actual: 0.14.0.** [Qué sabe hacer](#qué-sabe-hacer) · [Instalación](#instalación) · [Uso](#uso) · [Evolución](#evolución) · [Qué falta por probar](#qué-falta-por-probar)
 
 ## Cómo funciona
 
-1. El agente mide la imagen de referencia: colores, proporciones y silueta. También puede partir de una descripción.
+1. El agente mide la imagen de referencia y guarda una ficha: tamaño de la cabeza y el cuerpo, posición de ojos, boca y mentón, mechones y colores. También puede partir de una descripción.
 2. Describe el personaje en un archivo de Python, con las piezas que ofrece la herramienta.
 3. LowpolyTools lo construye en Blender, lo renderiza junto a la referencia y lo somete a una revisión.
 4. Si la revisión no pasa, no se entrega. Si pasa, se obtienen un `.glb`, un `.blend` y un `expressions.json`.
@@ -60,7 +60,8 @@ LowpolyTools es una herramienta de línea de comandos y un plugin con SKILLS par
 
 ### Revisar antes de entregar
 
-- Más de 20 comprobaciones medidas por personaje: parecido de la silueta, perfil del cuerpo, barbilla ancha, ropa atravesada o estirada, piezas flotando, pies hundidos en el suelo, triángulos inútiles, píxeles de distinto tamaño o un `.glb` que no se mueve igual que el modelo, entre otras.
+- Parecido con la imagen: la revisión mide el modelo igual que la referencia, en todas las vistas, y no deja terminar si las proporciones, la cara, el pelo o los colores se alejan demasiado. Si algo queda sin medir, lo dice y tampoco deja terminar.
+- Más de 20 comprobaciones medidas por personaje: silueta, perfil del cuerpo, barbilla ancha, ropa atravesada o estirada, piezas flotando, pies hundidos en el suelo, triángulos inútiles, píxeles de distinto tamaño o un `.glb` que no se mueve igual que el modelo, entre otras.
 - Además, el agente debe mirar los renders y escribir su veredicto. `finish` se niega a entregar mientras falte algo.
 
 ## Instalación
@@ -109,6 +110,7 @@ Los modelos entregados están en [`examples/`](examples).
 
 ```bash
 lowpolytools palette referencia.jpg                          # colores planos principales
+lowpolytools measure referencia.jpg --name kai --view front  # ficha de proporciones, rasgos, mechones y colores
 lowpolytools trace referencia.jpg --box 0,0,400,600          # recorte ampliado con cuadrícula y contorno por filas
 lowpolytools look kai --pose wave@0.4 --view front,face      # render rápido de cualquier vista, pose o momento
 lowpolytools trim kai                                        # quita las caras que nunca se ven
@@ -126,7 +128,7 @@ El mismo personaje en el primer intento y ahora:
 
 ![sushi_ben en el primer intento, a la izquierda, y en la versión actual, a la derecha](docs/images/antes_despues.png)
 
-| | Primer intento | 0.13.1 |
+| | Primer intento | 0.14.0 |
 |---|---|---|
 | Construcción | Primitivas unidas | Formas trazadas sobre la referencia |
 | Esqueleto y animaciones | Ninguno | Esqueleto humanoide y 12 animaciones |
@@ -156,6 +158,7 @@ El mismo personaje en el primer intento y ahora:
 | 0.12.1 | El cuello entra siempre en el cráneo (`Head.neck`) y la revisión rechaza una cabeza separada del cuello, aunque el pelo lo tape. En la reverencia, la falda de `sushi_ben` ya no atraviesa el abrigo. |
 | 0.13 | Cráneos redondeados: la cabeza base cierra en bóveda, con más fondo y la nuca curva, y el pelo se apoya en ella. La revisión rechaza un cráneo plano o poco profundo. |
 | 0.13.1 | Coronilla de `base_female` y `lia` redondeada, sin punta ni rendijas entre mechones. |
+| 0.14 | La revisión mide el parecido: `measure` saca una ficha de la imagen antes de modelar, y el modelo se compara con ella en todas las vistas, también las propias del personaje. Nada se salta sin avisar. La prueba fue un personaje cabezón que otro agente hizo con cuerpo de adulto. |
 
 Cada personaje sirve para encontrar fallos de la herramienta. Todos quedan anotados, con su causa y su solución, en el [registro de fricciones](docs/friction.md) (en inglés).
 
@@ -163,8 +166,8 @@ Cada personaje sirve para encontrar fallos de la herramienta. Todos quedan anota
 
 - **Instalar el plugin desde GitHub** en Claude Code, Gemini CLI y Codex. Solo se ha probado desde una carpeta local.
 - **Que Gemini o Codex creen un personaje por su cuenta.** Todos los ejemplos los hizo Claude.
-- **Pruebas automáticas en GitHub.** Hay 43 pruebas, pero se ejecutan a mano con `python -m unittest discover tests`.
-- **Diferencias conocidas de `ember`** con su referencia: los cuernos más verticales y las alas no tienen el borde dentado.
+- **Pruebas automáticas en GitHub.** Hay 48 pruebas, pero se ejecutan a mano con `python -m unittest discover tests`.
+- **Diferencias conocidas de `ember`** con su referencia: los cuernos más verticales, las alas sin el borde dentado, los ojos algo más separados y los mechones junto a la cara. Las dos últimas las encontró la 0.14, y la revisión no lo aprobará hasta corregirlas.
 
 ## Contenido del repositorio
 

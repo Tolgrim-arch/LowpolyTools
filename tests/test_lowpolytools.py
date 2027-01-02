@@ -12,7 +12,7 @@ from PIL import Image, ImageDraw
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from lowpolytools import expressions, kit, speech
+from lowpolytools import expressions, kit, likeness, speech
 from lowpolytools.body import Body
 from lowpolytools.__main__ import expression_table, load, names
 from lowpolytools.geometry import Part, mirrored_skin, normal, ring_z
@@ -23,7 +23,7 @@ from lowpolytools.rig import Skeleton, Soft, Spring
 from lowpolytools import profile
 from lowpolytools.profile import leg_depths, trunk_depths
 from lowpolytools.topology import folds, model, spare_points
-from lowpolytools.review import CHIN_LIMIT, VISUAL, blockers, fingerprint, measure, measure_floating, measure_pixels, measure_skull, measure_turned, bent_drawings
+from lowpolytools.review import CHIN_LIMIT, VISUAL, blockers, fingerprint, measure, measure_floating, measure_likeness, measure_pixels, measure_skull, measure_turned, bent_drawings
 
 
 class Geometry(unittest.TestCase):
@@ -229,6 +229,59 @@ class Reference(unittest.TestCase):
         tall, wide = [(.4, .1), (.6, .1), (.6, .9), (.4, .9)], [(.1, .4), (.9, .4), (.9, .6), (.1, .6)]
         self.assertGreater(silhouette_match(figure((200, 200), tall), figure((400, 400), tall)), .9)
         self.assertLess(silhouette_match(figure((200, 200), tall), figure((200, 200), wide)), .3)
+
+
+def doll(size, head, body, dark=(40, 40, 40)):
+    """A flat figure: hair, face with eyes and mouth, and a shirt. `head` and `body` are shares of the width."""
+    im = Image.new("RGB", size, dark)
+    draw, (w, h) = ImageDraw.Draw(im), size
+    box = lambda x0, y0, x1, y1, tone: draw.rectangle((x0 * w, y0 * h, x1 * w, y1 * h), fill=tone)
+    box(.5 - body / 2, .6, .5 + body / 2, 1, (90, 130, 190))
+    box(.5 - head / 2, .1, .5 + head / 2, .6, (150, 70, 60))
+    box(.5 - head * .4, .3, .5 + head * .4, .6, (250, 215, 190))
+    for side in (-1, 1):
+        box(.5 + side * head * .2 - head * .08, .4, .5 + side * head * .2 + head * .08, .46, (40, 90, 60))
+    box(.5 - head * .06, .53, .5 + head * .06, .55, (180, 40, 60))
+    return im
+
+
+class Likeness(unittest.TestCase):
+    def test_marks_are_found_and_the_same_figure_matches_at_any_size(self):
+        small, large = doll((300, 400), .6, .3), doll((600, 800), .6, .3, (220, 230, 240))
+        a, b = likeness.find(small), likeness.find(large)
+        self.assertAlmostEqual(a["chin"], .6, delta=.02)
+        self.assertAlmostEqual((a["eyes"][0][0] + a["eyes"][0][2]) / 2, .5 - .12, delta=.02)
+        self.assertAlmostEqual((a["mouth"][1] + a["mouth"][3]) / 2, .54, delta=.02)
+        self.assertEqual(likeness.compare(likeness.gauge(small, a), likeness.gauge(large, b))[0], [])
+
+    def test_a_small_head_on_a_large_body_is_refused(self):
+        big, adult = doll((300, 400), .6, .3), doll((300, 400), .6, .58)
+        off, _ = likeness.compare(*(likeness.gauge(im, likeness.find(im)) for im in (big, adult)))
+        self.assertEqual([t.split()[0] for t in off], ["body_width"])
+
+    def test_one_view_with_the_right_colours_is_enough(self):
+        red, blue = ({"colours": {"hair": [c]}} for c in ([200, 40, 40], [40, 40, 200]))
+        self.assertEqual(len(likeness.colours([(red, blue)])[0]), 1)
+        self.assertEqual(likeness.colours([(red, blue), (blue, blue)])[0], [])
+
+    def test_nothing_goes_unmeasured_in_silence(self):
+        kai = load("kai")
+        check = lambda found, unused=(): measure_likeness(kai, found, list(unused))["views_measured"]["pass"]
+        seen = {"silhouette": .9, "reference": {"colours": {}}, "model": {"colours": {}}}
+        self.assertTrue(check({"front": seen, "side": {"silhouette": .9}}))
+        self.assertFalse(check({}), "no views")
+        self.assertFalse(check({"front": {"silhouette": .9}}), "a face without its sheet")
+        self.assertFalse(check({"front": {**seen, "silhouette": None}}), "no outline in any view")
+        self.assertFalse(check({"front": seen}, ["second.png"]), "a picture that no view uses")
+
+    def test_the_eye_of_a_model_is_measured_without_its_brow(self):
+        face = load("kai").DRAWING
+        atlases, _ = face.atlases()
+        found = face.dots("neutral", "closed")
+        self.assertEqual((len(found["eyes"]), len(found["mouth"])), (2, 1))
+        rows = expressions.PixelFace._rows("neutral", face.eyes["neutral"])
+        tall = (max(v for _, v in found["eyes"][0]) - min(v for _, v in found["eyes"][0])) * atlases["eyes"].image.height
+        self.assertLessEqual(round(tall), len(rows))
 
 
 class Mask(unittest.TestCase):

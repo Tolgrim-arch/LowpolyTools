@@ -21,8 +21,9 @@ def palette(image: Path, n: int) -> list[tuple[tuple[int, int, int], float, floa
     return out
 
 
-def mask(im: Image.Image, height: int = 160) -> list[list[bool]]:
-    """The figure: the largest connected area that differs from the background (transparency, or the border colour)."""
+def mask(im: Image.Image, height: int = 160, fill: bool = False) -> list[list[bool]]:
+    """The figure: the largest connected area that differs from the background (transparency, or the border colour).
+    With `fill`, also what it encloses: a white shirt with an outline, on white paper, belongs to the figure."""
     im = im.convert("RGBA").resize((max(1, round(im.width * height / im.height)), height), Image.BOX)
     w, h, px = im.width, im.height, im.load()
     if min(px[x, y][3] for x in range(w) for y in range(h)) < 128:
@@ -55,6 +56,16 @@ def mask(im: Image.Image, height: int = 160) -> list[list[bool]]:
     out = [[False] * w for _ in range(h)]
     for x, y in best:
         out[y][x] = True
+    if fill:
+        last = h - 1   # the lower border closes a figure cut by the frame
+        stack = [(x, 0) for x in range(w)] + [(x, y) for y in range(h) for x in (0, w - 1)]
+        outside = set()
+        while stack:
+            x, y = stack.pop()
+            if 0 <= x < w and 0 <= y <= last and not out[y][x] and (x, y) not in outside:
+                outside.add((x, y))
+                stack += [(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)]
+        out = [[(x, y) not in outside for x in range(w)] for y in range(h)]
     return out
 
 
@@ -111,7 +122,7 @@ def _framed(m, size: int = 120) -> list[set[int]]:
 
 def silhouette_match(a: Image.Image, b: Image.Image) -> float:
     """Shared area over total area of both figures, at the same height. 1 is identical."""
-    one, two, best = _framed(mask(a)), _framed(mask(b)), 0.0
+    one, two, best = _framed(mask(a, fill=True)), _framed(mask(b, fill=True)), 0.0
     for shift in range(-6, 7):   # the middle column may differ by a stray lock of hair
         both = sum(len(p & {c + shift for c in q}) for p, q in zip(one, two))
         either = sum(len(p | {c + shift for c in q}) for p, q in zip(one, two))
@@ -142,10 +153,9 @@ def overlay(picture: Image.Image, model: Image.Image, height: int = 900) -> Imag
     return base
 
 
-def trace(image: Path, box: tuple[int, int, int, int] | None, out: Path, rows: int = 24) -> list[dict]:
-    """Save an enlarged crop with a grid in the image's own pixels, and return where the figure is on each row."""
-    im = Image.open(image).convert("RGBA")
-    l, t, r, b = box or (0, 0, *im.size)
+def grid(im: Image.Image, box: tuple[int, int, int, int]) -> tuple[Image.Image, int]:
+    """An enlarged crop with a grid in the image's own pixels, and how many times larger it is."""
+    l, t, r, b = box
     crop = im.crop((l, t, r, b))
     k = max(1, round(1100 / max(crop.size)))
     big = crop.convert("RGB").resize((crop.width * k, crop.height * k), Image.LANCZOS)
@@ -157,7 +167,15 @@ def trace(image: Path, box: tuple[int, int, int, int] | None, out: Path, rows: i
     for y in range((t // step + 1) * step, b, step):
         draw.line([(0, (y - t) * k), (big.width, (y - t) * k)], fill=(0, 140, 255))
         draw.text((2, (y - t) * k + 2), str(y), fill=(0, 140, 255))
-    big.save(out)
+    return big, k
+
+
+def trace(image: Path, box: tuple[int, int, int, int] | None, out: Path, rows: int = 24) -> list[dict]:
+    """Save an enlarged crop with a grid in the image's own pixels, and return where the figure is on each row."""
+    im = Image.open(image).convert("RGBA")
+    l, t, r, b = box or (0, 0, *im.size)
+    grid(im, (l, t, r, b))[0].save(out)
+    crop = im.crop((l, t, r, b))
     m = mask(crop, min(crop.height, 400))
     s = crop.height / len(m)
     result = []

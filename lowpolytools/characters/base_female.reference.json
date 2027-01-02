@@ -1,0 +1,16 @@
+{
+ "front": {
+  "image": "20faf17aa88a",
+  "crop": [
+   0.02,
+   0.0203,
+   0.68,
+   0.9898
+  ],
+  "skin": null,
+  "chin": 0.2081,
+  "eyes": null,
+  "mouth": null,
+  "face": null
+ }
+}
