@@ -35,10 +35,11 @@ class Head:
     over the first row, up to `top`, so that row is not the top of the head.
     nose: row of its tip. front, back: depth of the brow and of the back of the head, from the centre of `to_space`.
     out: how far the nose stands in front of the brow; chin: how far the chin lies behind it. Both are in drawing units.
-    turn: degrees that each eye looks outwards, which is what shows it from the side. unit: depth of one drawing unit."""
+    turn: degrees that each eye looks outwards, which is what shows it from the side. unit: depth of one drawing unit.
+    nape: how far back the head still goes at the height of the ears, as a share of `back`: less than 1 slopes in to the neck."""
 
     def __init__(self, outline, to_space: Callable, from_space: Callable, drawing, nose: float, front: float, back: float,
-                 out: float, chin: float, mid: float = 0.0, turn: float = 26, unit: float = 1.0):
+                 out: float, chin: float, mid: float = 0.0, turn: float = 26, unit: float = 1.0, nape: float = .93):
         self.outline, self.to_space, self.from_space, self.mid = sorted(outline), to_space, from_space, mid
         painted, self.texel = drawing.painted(), drawing.texel
         eyes = [(abs(x - mid), y) for x, y in painted["eyes"]]
@@ -80,7 +81,7 @@ class Head:
             one = (flat[0] if flat else (gap * half / wide, y, f)), (flat[1] if flat else (edge * half / wide, y, f - (edge - gap) * half / wide * tan * .9))
             return [*one, (half, y, min(one[1][2] - (half - one[1][0]) * .9, front * .5 * deep)), (half * .97, y, -b * .42), (half * .6, y, -b * .86), (0, y, -b)]
         brow = ring(top, self.half(top), 1, 1, (on_eye(gap, top), on_eye(edge, top)))
-        lid = ring(outer, self.half(outer), 1, .93, (on_eye(gap, inner), on_eye(edge, outer)))
+        lid = ring(outer, self.half(outer), 1, nape, (on_eye(gap, inner), on_eye(edge, outer)))
         upper = [(y, half) for y, half in self.outline if y < top - .04 * (tip - self.outline[0][0])]
         rings = [ring(y, half, min(half / wide, 1), min(half / wide, 1) ** .7) for y, half in upper] + [brow, lid]
         self.faces = []

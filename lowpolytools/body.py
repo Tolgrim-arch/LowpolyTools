@@ -306,9 +306,9 @@ class Body:
         k = self.unit * self.head
         return p[0] / k, HEAD_AXIS[0] - (p[2] - self.at(0, *HEAD_AXIS)[2]) / k
 
-    def face(self, drawing, outline=OUTLINE, nose: float = 130, out: float = 4, chin: float = 9, **options) -> kit.Head:
+    def face(self, drawing, outline=OUTLINE, nose: float = 130, out: float = 4, chin: float = 9, back: float = 60, nape: float = .8, **options) -> kit.Head:
         """The head, shaped round its `DRAWING`, so that no fold crosses eyes or mouth."""
-        return kit.Head(outline, self.to_space, self.from_space, drawing, nose, 52, 53, out, chin, **options)
+        return kit.Head(outline, self.to_space, self.from_space, drawing, nose, 52, back, out, chin, nape=nape, **options)
 
     def ears(self, light: Painter, shade: Painter, point: float = 0.0) -> list[Part]:
         return kit.pair(kit.ear(Part("EAR_R", skin="head"), self.to_space(43, 119, 0), 27 * self.unit * self.head, light, shade, point, small=True, lean=.45))

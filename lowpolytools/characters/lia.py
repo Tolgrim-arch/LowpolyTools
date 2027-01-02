@@ -23,7 +23,7 @@ C = {k: v + (255,) for k, v in C.items()}
 
 DRAWING = PixelFace.anime((0, 117.5), DOT, mouth=147.5, ink=(84, 50, 56, 255),
                           iris=((48, 84, 78, 255), (98, 146, 122, 255), (160, 198, 160, 255), (36, 54, 54, 255)))
-FACE = BODY.face(DRAWING)
+FACE = BODY.face(DRAWING, back=53, nape=.93)
 SKELETON = BODY.skeleton(head_radius=78)
 SKELETON.add("bob_r", "head", BODY.to_space(40, 100, -14), BODY.to_space(46, 170, -18), "hair", mirror=True)
 

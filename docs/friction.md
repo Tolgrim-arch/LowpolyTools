@@ -4,6 +4,7 @@ What went wrong while making characters, and what changed in LowpolyTools so tha
 
 | Friction | Cause | Change in the tool |
 |---|---|---|
+| The base head was 6% shallower than its reference, and a deeper one got a boxy nape | The depth was fixed, and the back went straight down to the ears | `Body.face(back=, nape=)`: the skull is deepest over the ears and slopes in to the neck |
 | The skull of the picture was not measured, only the head with its hair | The hair hides it | `skull.py`: measured in bald heads (`measure --bald`, front and side), and estimated between two sure limits under hair; the model gives its own skull, also where `trim` opened it |
 | A view from the side could not have a sheet | The crown was looked for right over the chin, and the eyes of the model were used in profile | Profiles are measured without eyes, with the crown where it is |
 | The review passed round, wide open eyes for a heavy-lidded character | The gaze was skipped in eyes under 16 pixels, nothing measured the line under the eye or how much iris shows, and the height of an eye had a limit of half its size | `iris_shown`, `lower_line`, gaze from 12 pixels, `eye_height` limit .03 |

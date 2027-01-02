@@ -1,10 +1,11 @@
 {
   "character": "base_female",
-  "fingerprint": "bea9ec550775e74343a10f20419b96b9fcec05bc169d8bdc58f861bdfce0b6e6",
-  "reference": "ref.jpg",
+  "fingerprint": "2ab13c3797e50a89d649928aac44814b7276894e9b067b8b25e9307808f45e9a",
+  "reference": "fem.png",
   "brief": "",
   "sheets": [
     "compare.png",
+    "measures.png",
     "other_views.png",
     "head.png",
     "turns.png",
@@ -67,8 +68,8 @@
       "detail": "front 77%, side 83% (at least 70%)"
     },
     "likeness": {
-      "pass": false,
-      "detail": "front 79%, side 86% alike. side: skull_depth 0.85, reference 0.91, measured (over the ears, from the brow to the nape): 0.018 m larger"
+      "pass": true,
+      "detail": "front 79%, side 86% alike. 9 measures within their limits: body_width, clothes colour, hair colour, head_shape, heads_tall, outline, skull_depth, skull_height, skull_width"
     },
     "feet_in_clips": {
       "pass": true,
@@ -96,7 +97,7 @@
     },
     "skull": {
       "pass": true,
-      "detail": "just under the crown the head is 32% of its full size (at most 48%, or the top is flat); 87% as deep as high (at least 72%)"
+      "detail": "just under the crown the head is 33% of its full size (at most 48%, or the top is flat); 93% as deep as high (at least 72%)"
     },
     "nothing_floats": {
       "pass": true,
@@ -394,7 +395,7 @@
       "score": 0.859,
       "table": [
         "skull skull_height   0.96  1.00  ok: 0.012 m smaller (measured)",
-        "skull skull_depth    0.91  0.85  OFF: 0.018 m larger (measured)",
+        "skull skull_depth    0.91  0.90  ok (measured)",
         "head  heads_tall     6.00  5.73  ok"
       ],
       "reference": {
@@ -498,8 +499,8 @@
         }
       },
       "model": {
-        "head_shape": 0.834,
-        "body_width": 0.405,
+        "head_shape": 0.902,
+        "body_width": 0.375,
         "heads_tall": 5.728,
         "outline": [
           0.18,
@@ -525,7 +526,7 @@
         "face_width": 0.767,
         "jaw_width": 0.474,
         "px": {
-          "head": 0.1233,
+          "head": 0.1333,
           "tall": 0.1478,
           "crown": 0.0933
         },
@@ -557,7 +558,7 @@
         },
         "skull": {
           "skull_height": 1.001,
-          "skull_depth": 0.846
+          "skull_depth": 0.902
         }
       }
     }
@@ -566,7 +567,7 @@
     "silhouette": {
       "question": "Outline, proportions and pose match the reference in every view shown.",
       "verdict": "pass",
-      "note": "Front and side beside the wireframe: same shoulders, waist, hips and legs. The head is larger and anime on purpose, as the user asked for a new head."
+      "note": "Front and side beside the wireframe: same shoulders, waist, hips and legs. The head is larger and anime on purpose, as the user asked for a new head. The skull is now as deep as in the side picture, and slopes in to the neck."
     },
     "head_shape": {
       "question": "In head.png, the chin is narrow unless the design says otherwise, the jaw rises to the ears, and forehead and nose hold from the front, three-quarter, side and back. The skull is a dome on top and round behind, with and without hair: never a flat lid, a box or a ball. In turns.png, at every angle and on both sides, the far cheek runs in one clean line to a small chin, without steps, and both eyes and the mouth stay on the face.",
