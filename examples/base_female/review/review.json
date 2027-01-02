@@ -1,6 +1,6 @@
 {
   "character": "base_female",
-  "fingerprint": "2ab13c3797e50a89d649928aac44814b7276894e9b067b8b25e9307808f45e9a",
+  "fingerprint": "b12fd434ff1b8f22fdfdcb167953bf4c42ac9c830decb0ad9f05faa894685b4b",
   "reference": "fem.png",
   "brief": "",
   "sheets": [
@@ -117,7 +117,7 @@
     },
     "triangles_earn_their_place": {
       "pass": true,
-      "detail": "0 of 896 could go"
+      "detail": "4 of 896 could go: HEAD 0 never seen, 4 on straight surfaces"
     },
     "unlit_materials": {
       "pass": true,
@@ -523,7 +523,7 @@
           0.38,
           0.74
         ],
-        "face_width": 0.767,
+        "face_width": 0.654,
         "jaw_width": 0.474,
         "px": {
           "head": 0.1333,

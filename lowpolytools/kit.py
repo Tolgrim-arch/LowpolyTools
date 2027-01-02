@@ -36,10 +36,11 @@ class Head:
     nose: row of its tip. front, back: depth of the brow and of the back of the head, from the centre of `to_space`.
     out: how far the nose stands in front of the brow; chin: how far the chin lies behind it. Both are in drawing units.
     turn: degrees that each eye looks outwards, which is what shows it from the side. unit: depth of one drawing unit.
-    nape: how far back the head still goes at the height of the ears, as a share of `back`: less than 1 slopes in to the neck."""
+    nape: how far back the head still goes at the height of the ears, as a share of `back`: less than 1 slopes in to the neck.
+    neck: where the skull ends below, as a share of `back`: at the back of the neck there is no step between them."""
 
     def __init__(self, outline, to_space: Callable, from_space: Callable, drawing, nose: float, front: float, back: float,
-                 out: float, chin: float, mid: float = 0.0, turn: float = 26, unit: float = 1.0, nape: float = .93):
+                 out: float, chin: float, mid: float = 0.0, turn: float = 26, unit: float = 1.0, nape: float = .93, neck: float = .6):
         self.outline, self.to_space, self.from_space, self.mid = sorted(outline), to_space, from_space, mid
         painted, self.texel = drawing.painted(), drawing.texel
         eyes = [(abs(x - mid), y) for x, y in painted["eyes"]]
@@ -112,7 +113,7 @@ class Head:
         slant = math.tan(math.radians(turn + 12))
         wide = max(self.half(above) * .93 - side, 0), max(self.half(below) * .97 - narrow, 0)
         apple, jowl = ((q[0] + w, q[1], q[2] - w * slant) for q, w in zip((high, deep), wide))
-        nape, hollow = (self.half(low) * .5, corner, -back * .5), (0, corner, -back * .6)
+        nape, hollow = (self.half(low) * .5, corner, -back * (neck - .1)), (0, corner, -back * neck)
         self.faces.append([lid[0], flip(lid[0]), tip_of_nose])
         both([lid[0], drop, tip_of_nose])
         both([drop, high, tip_of_nose])
