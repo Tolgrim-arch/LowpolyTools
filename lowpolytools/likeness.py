@@ -266,7 +266,7 @@ def reach(im: Image.Image, marks: dict) -> float:
 def _crown(marks, solid, w, h) -> int:
     """The top of the figure over the face: horns, ears and raised hands at the sides do not count."""
     x = _axis(marks, solid, w, h)
-    half = (marks["eyes"][1][0] - marks["eyes"][0][2]) / 2 * w if marks.get("eyes") else .05 * w
+    half = (marks["eyes"][1][0] - marks["eyes"][0][2]) / 2 * w if marks.get("eyes") else .35 * (marks["chin"] * h - next((y for y, r in enumerate(solid) if any(r)), 0))   # from the side the top is behind the chin
     return min((y for y in range(h) for i in range(max(0, round(x - half)), min(w, round(x + half) + 1)) if solid[y][i]), default=0)
 
 
@@ -659,6 +659,7 @@ def closeup(picture: Image.Image, marks: dict, px: dict, lines=(), height: int =
 def measure(image: Path, box, given: dict, out: Path, skin=None) -> tuple[dict, dict]:
     """(sheet, proportions) of one view. `box`, and `given` eyes, mouth, chin, head and at (a rough box of the face), are in pixels of the picture, and win over
     the guess. In `given`, None means that the picture hides it."""
+    from . import skull
     with Image.open(image) as source:
         im = source.convert("RGBA")
     w, h = im.size
@@ -687,6 +688,8 @@ def measure(image: Path, box, given: dict, out: Path, skin=None) -> tuple[dict, 
         high, low = max(one[3], two[3]), sheet["chin"] or one[3] + (two[2] - one[0]) * w / h / 2
         part = (round((one[0] + one[2]) / 2 * w), round(high * h), round((two[0] + two[2]) / 2 * w), round((low * .8 + high * .2) * h) + 1)
         sheet["skin"] = list(_tones(_pixels(im.crop(part)))[0][0])
+    if given.get("bald"):
+        sheet["bald"] = True
     missing = [f"--{k}" for k in ("eyes", "mouth", "chin") if sheet[k] is None and k not in given]
     for k in ("eyes", "mouth", "chin"):
         if sheet[k]:
@@ -711,4 +714,5 @@ def measure(image: Path, box, given: dict, out: Path, skin=None) -> tuple[dict, 
     if missing:
         raise ValueError(f"could not find {' or '.join(m[2:] for m in missing)}. Read the pixels off the grid in {out} and pass {', '.join(missing)}"
                          " (or 'none' for eyes or a mouth that the picture hides)")
-    return sheet, gauge(crop, to_crop(sheet, sheet["crop"]))
+    marks = to_crop(sheet, sheet["crop"])
+    return sheet, {**gauge(crop, marks), "skull": skull.read(crop, marks, bool(given.get("side")))}

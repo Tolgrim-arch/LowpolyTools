@@ -70,7 +70,7 @@
     },
     "likeness": {
       "pass": true,
-      "detail": "face 86%, front 81%, three_quarter 87% alike. 27 measures within their limits: body_width, clothes colour, eye_gap, eye_height, eye_line, eye_open, eye_white, eye_width, face_width, hair colour, hair_edge, head_outline, head_shape, heads_tall, iris colour, iris_shown, jaw_width, lid_slope, lid_weight, locks, lower_line, mouth_height, mouth_line, mouth_width, neck_width, outline, skin colour"
+      "detail": "face 86%, front 81%, three_quarter 87% alike. 29 measures within their limits: body_width, clothes colour, eye_gap, eye_height, eye_line, eye_open, eye_white, eye_width, face_width, hair colour, hair_edge, head_outline, head_shape, heads_tall, iris colour, iris_shown, jaw_width, lid_slope, lid_weight, locks, lower_line, mouth_height, mouth_line, mouth_width, neck_width, outline, skin colour, skull_height, skull_width"
     },
     "jaw_matches": {
       "pass": true,
@@ -370,7 +370,8 @@
             null,
             null
           ]
-        ]
+        ],
+        "skull": {}
       },
       "model": {
         "eye_line": 0.636,
@@ -544,12 +545,19 @@
             null,
             null
           ]
-        ]
+        ],
+        "skull": {
+          "skull_height": 0.843,
+          "skull_width": 0.56
+        }
       }
     },
     "front": {
       "score": 0.807,
       "table": [
+        "skull skull_height   0.83  0.86  ok (estimated, surely between 0.64 and 0.91)",
+        "skull skull_width    0.63  0.59  ok: 0.011 m larger (estimated, surely between 0.52 and 0.93)",
+        "skull skull_depth    0.72     -  not in this picture: guessed from the width. A side view would measure it",
         "head  head_shape     0.95  0.88  near: 0.026 m wider",
         "head  heads_tall     5.44  5.26  ok",
         "head  head_outline left, picture: - - - - 0.01 0.33 0.38 0.42 0.44 0.42 0.41 0.39 0.38 0.38",
@@ -781,7 +789,19 @@
             0.38,
             0.36
           ]
-        ]
+        ],
+        "skull": {
+          "skull_height": [
+            0.642,
+            0.835,
+            0.905
+          ],
+          "skull_width": [
+            0.516,
+            0.626,
+            0.93
+          ]
+        }
       },
       "model": {
         "head_shape": 0.875,
@@ -971,7 +991,11 @@
             0.44,
             0.33
           ]
-        ]
+        ],
+        "skull": {
+          "skull_height": 0.86,
+          "skull_width": 0.593
+        }
       }
     },
     "three_quarter": {

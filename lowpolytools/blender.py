@@ -433,6 +433,18 @@ def landmarks(character, rig, parts, face: tuple[str, str], size: tuple[int, int
     return out
 
 
+def bare_head(character, rig, size: tuple[int, int]) -> list[list[tuple[float, float]]]:
+    """Faces of the skull in the last render, as shares of it: whole, also where trim() opened it under the hair."""
+    from bpy_extras.object_utils import world_to_camera_view
+    scene, cam = bpy.context.scene, bpy.data.objects["review_camera"]
+    scene.render.resolution_x, scene.render.resolution_y = size
+    head = next(p for p in character.build()[0] if p.name == "HEAD")
+    bone = rig.pose.bones["head"]
+    move = rig.matrix_world @ bone.matrix @ bone.bone.matrix_local.inverted()
+    spots = [(q.x, 1 - q.y) for q in (world_to_camera_view(scene, cam, move @ Vector(v)) for v in head.verts)]
+    return [[spots[i] for i in f] for f in head.faces]
+
+
 def read_glb(path: Path) -> tuple[dict, bytes]:
     data = Path(path).read_bytes()
     size = struct.unpack_from("<I", data, 12)[0]

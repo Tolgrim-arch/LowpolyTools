@@ -4,6 +4,8 @@ What went wrong while making characters, and what changed in LowpolyTools so tha
 
 | Friction | Cause | Change in the tool |
 |---|---|---|
+| The skull of the picture was not measured, only the head with its hair | The hair hides it | `skull.py`: measured in bald heads (`measure --bald`, front and side), and estimated between two sure limits under hair; the model gives its own skull, also where `trim` opened it |
+| A view from the side could not have a sheet | The crown was looked for right over the chin, and the eyes of the model were used in profile | Profiles are measured without eyes, with the crown where it is |
 | The review passed round, wide open eyes for a heavy-lidded character | The gaze was skipped in eyes under 16 pixels, nothing measured the line under the eye or how much iris shows, and the height of an eye had a limit of half its size | `iris_shown`, `lower_line`, gaze from 12 pixels, `eye_height` limit .03 |
 | The review passed horns that hung like ears | Only the width of the head at its widest was measured | `head_outline`: each side of the head at 14 heights, over the crown too |
 | A bad number did not say which piece was wrong | Few measures, and only the ones over the limit were printed | `look --reference` prints picture and model piece by piece: head, hair, each lock, face, jaw, brows, eyes, mouth, neck, body; `measures.png` draws where each was taken |

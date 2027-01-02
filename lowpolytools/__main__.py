@@ -48,10 +48,11 @@ def expression_table(character) -> dict:
 
 
 def measure(a) -> int:
-    from . import likeness
+    from . import likeness, skull
     from .expressions import EYES, MOODS, MOUTHS
     numbers = lambda text, n: tuple(float(v) for v in text.split(",")) if len(text.split(",")) == n else sys.exit(f"{text!r}: {n} numbers expected")
     given = {} if a.chin is None else {"chin": a.chin}
+    given |= {"bald": a.bald, "side": "side" in a.view or "profile" in a.view}
     if a.at:
         given["at"] = numbers(a.at, 4)
     if a.head:
@@ -78,6 +79,8 @@ def measure(a) -> int:
         print("widths        " + " ".join("-" if v is None else f"{v:.2f}" for v in found["outline"]) + f"  of the figure, in heads, every {likeness.STEP} heads down from the chin")
     print("hair ends     " + " ".join("-" if e is None else f"{e:.2f}" for e in found.get("hair_edge", [])) + "  across .4 heads to each side of the middle of the face: 0 crown, 1 the chin or lower")
     print("lock tips     " + " ".join(f"({x:.2f}, {y:.2f}, {z:.2f})" for x, y, z in found.get("hair_tips", [])) + "  (heads from the middle, down from the crown, width of the lock)")
+    for key, (least, guess, most) in found["skull"].items():
+        print(f"{key:13} {guess:.2f}  {skull.MEANING[key]}, " + ("measured" if least == most else f"estimated under the hair: surely between {least:.2f} and {most:.2f}"))
     for zone, tones in found["colours"].items():
         print(f"{zone:13} {tones}")
     print(f"row for REFERENCE_VIEWS: ({a.view!r}, {tuple(sheet['crop'])})")
@@ -128,6 +131,7 @@ def main(argv=None) -> int:
     q.add_argument("--name", default="", help="character that the sheet is for; its module need not exist yet. Without it, nothing is saved")
     q.add_argument("--view", default="front", help="view of the model that will match this crop, also one of its own VIEWS")
     q.add_argument("--box", help="left,top,right,bottom of one figure, in pixels, as everything below")
+    q.add_argument("--bald", action="store_true", help="no hair or hat hides the skull: it is measured instead of estimated")
     q.add_argument("--at", help="L,T,R,B, a rough box of the face: with it a small face, or one among several, is found much better")
     q.add_argument("--eyes", help="both boxes with lids and lashes, without brows: L,T,R,B/L,T,R,B, or none if the picture hides them")
     q.add_argument("--mouth", help="L,T,R,B, or none")

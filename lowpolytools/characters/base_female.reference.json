@@ -11,6 +11,22 @@
   "chin": 0.2081,
   "eyes": null,
   "mouth": null,
+  "bald": true,
+  "face": null
+ },
+ "side": {
+  "image": "20faf17aa88a",
+  "crop": [
+   0.665,
+   0.0203,
+   0.91,
+   0.9898
+  ],
+  "skin": null,
+  "chin": 0.2081,
+  "eyes": null,
+  "mouth": null,
+  "bald": true,
   "face": null
  }
 }

@@ -14,7 +14,7 @@ from pathlib import Path
 
 from PIL import Image, ImageChops, ImageDraw
 
-from . import likeness, profile, reference, topology
+from . import likeness, profile, reference, skull, topology
 from .expressions import EYE_COLUMNS, EYES, MOODS, MOUTH_COLUMNS, MOUTHS, _cell, cells, PixelFace
 from .geometry import normal
 from .motion import TEST_POSES, clips_for
@@ -597,17 +597,28 @@ def resemblance(character, rig, parts, view: str, picture: Image.Image, sheet: d
     if not sheet:
         return {"silhouette": reference.silhouette_match(picture, own)}
     wanted, ours = likeness.to_crop(sheet, sheet["view_crop"]), blender.landmarks(character, rig, parts, face, size)
+    side = abs(_angle(character, view) - 90) < 15
+    if side:   # both eyes are not in a profile
+        wanted, ours = ({**m, "eyes": None, "mouth": None} for m in (wanted, ours))
     depth = min(likeness.reach(picture, wanted), likeness.reach(own, ours))
     a, b = likeness.gauge(picture, wanted, depth), likeness.gauge(own, ours, depth)
     silhouette = None if sheet.get("head") else reference.silhouette_match(picture, own) if "heads_tall" in a and "heads_tall" in b else \
         likeness.head_match(picture, wanted, own, ours, depth)
     result = likeness.compare(a, b, _tilted(character, view), ours["units"])
     drawn = a.pop("lines"), b.pop("lines")
+    lines = []
+    if side or not _tilted(character, view):
+        a["skull"] = skull.read(picture, wanted, side)
+        rows = ours if wanted.get("eyes") else {**ours, "eyes": None}   # the same rows in both
+        b["skull"] = skull.own(blender.bare_head(character, rig, size), size, rows, b["px"], side)
+        wrong, lines = skull.compare(a["skull"], b["skull"], b["px"]["tall"] * ours["units"]["metres"])
+        result["off"] += wrong
+        result["seen"] += [k for k in a["skull"] if k in b["skull"]]
     plain = Image.new("RGB", own.size, (150, 150, 155))
     plain.paste(own, mask=own.getchannel("A"))
     return {"silhouette": silhouette,
             "reference": a, "model": b, "off": result["off"], "compared": result["seen"], "score": result["score"],
-            "table": likeness.table(a, b, _tilted(character, view), ours["units"]),
+            "table": lines + likeness.table(a, b, _tilted(character, view), ours["units"]),
             "marked": [(f"reference: {view}", likeness.closeup(picture, wanted, a["px"], drawn[0])), (f"model: {view}", likeness.closeup(plain, ours, b["px"], drawn[1]))]}
 
 

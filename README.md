@@ -6,7 +6,7 @@ LowpolyTools es una herramienta de línea de comandos y un plugin con SKILLS par
 
 *Los tres saludan con la misma animación. De izquierda a derecha: `sushi_ben`, recreado desde una imagen; `kai`, diseñado solo con palabras; y `ember`, recreado desde dos imágenes.*
 
-**Versión actual: 0.16.0.** [Qué sabe hacer](#qué-sabe-hacer) · [Instalación](#instalación) · [Uso](#uso) · [Evolución](#evolución) · [Qué falta por probar](#qué-falta-por-probar)
+**Versión actual: 0.17.0.** [Qué sabe hacer](#qué-sabe-hacer) · [Instalación](#instalación) · [Uso](#uso) · [Evolución](#evolución) · [Qué falta por probar](#qué-falta-por-probar)
 
 ## Cómo funciona
 
@@ -128,7 +128,7 @@ El mismo personaje en el primer intento y ahora:
 
 ![sushi_ben en el primer intento, a la izquierda, y en la versión actual, a la derecha](docs/images/antes_despues.png)
 
-| | Primer intento | 0.16.0 |
+| | Primer intento | 0.17.0 |
 |---|---|---|
 | Construcción | Primitivas unidas | Formas trazadas sobre la referencia |
 | Esqueleto y animaciones | Ninguno | Esqueleto humanoide y 12 animaciones |
@@ -161,6 +161,7 @@ El mismo personaje en el primer intento y ahora:
 | 0.14 | La revisión mide el parecido: `measure` saca una ficha de la imagen antes de modelar, y el modelo se compara con ella en todas las vistas, también las propias del personaje. Nada se salta sin avisar. La prueba fue un personaje cabezón que otro agente hizo con cuerpo de adulto. |
 | 0.15 | Medición más fina: mide también la mirada (párpados, apertura, blanco del ojo y cejas) y el ancho del cuerpo por alturas, encuentra mejor las caras pequeñas, muestra las dos cabezas al mismo tamaño y dice cuánto cambiar el modelo, en puntos o metros. Con ella se corrigieron los ojos, las cejas y los mechones de `ember`, y los ojos, las cejas y la boca de `sushi_ben`. |
 | 0.16 | Medición pieza por pieza: cabeza con pelo y cuernos a cada altura, cara, mandíbula, cada mechón, cejas, ojos, boca, cuello y cuerpo. `look --reference` imprime una tabla con la medida de la imagen, la del modelo y cuánto cambiar. `ember` tiene la mirada entornada, los cuernos en punta y las alas con borde dentado. |
+| 0.17 | Mide el cráneo: alto, ancho y fondo. Si la imagen muestra la cabeza sin pelo, lo mide; si el pelo lo tapa, lo estima entre dos límites seguros (la cara que se ve y el contorno del pelo) y lo dice. Lo compara con el cráneo real del modelo, bajo su pelo. |
 
 Cada personaje sirve para encontrar fallos de la herramienta. Todos quedan anotados, con su causa y su solución, en el [registro de fricciones](docs/friction.md) (en inglés).
 
@@ -168,7 +169,7 @@ Cada personaje sirve para encontrar fallos de la herramienta. Todos quedan anota
 
 - **Instalar el plugin desde GitHub** en Claude Code, Gemini CLI y Codex. Solo se ha probado desde una carpeta local.
 - **Que Gemini o Codex creen un personaje por su cuenta.** Todos los ejemplos los hizo Claude.
-- **Pruebas automáticas en GitHub.** Hay 53 pruebas, pero se ejecutan a mano con `python -m unittest discover tests`.
+- **Pruebas automáticas en GitHub.** Hay 55 pruebas, pero se ejecutan a mano con `python -m unittest discover tests`.
 - **Diferencias conocidas de `ember`** con su referencia: los mechones laterales algo más anchos que en la vista ortográfica y la cara algo más estrecha bajo los ojos.
 
 ## Contenido del repositorio

@@ -70,7 +70,7 @@
     },
     "likeness": {
       "pass": true,
-      "detail": "front 81%, ortho_head 80%, selfie 80%, selfie_face 77% alike. 30 measures within their limits: body_width, brow_gap, brow_height, brow_line, brow_slope, brow_width, clothes colour, eye_gap, eye_height, eye_line, eye_open, eye_white, eye_width, face_width, hair colour, hair_edge, head_outline, head_shape, heads_tall, iris colour, iris_shown, jaw_width, lid_slope, lid_weight, locks, lower_line, mouth_height, mouth_line, outline, skin colour"
+      "detail": "front 81%, ortho_head 80%, selfie 80%, selfie_face 77% alike. 32 measures within their limits: body_width, brow_gap, brow_height, brow_line, brow_slope, brow_width, clothes colour, eye_gap, eye_height, eye_line, eye_open, eye_white, eye_width, face_width, hair colour, hair_edge, head_outline, head_shape, heads_tall, iris colour, iris_shown, jaw_width, lid_slope, lid_weight, locks, lower_line, mouth_height, mouth_line, outline, skin colour, skull_height, skull_width"
     },
     "vivid_colours_from_reference": {
       "pass": true,
@@ -145,6 +145,9 @@
     "front": {
       "score": 0.807,
       "table": [
+        "skull skull_height   0.78  0.83  ok: 0.017 m smaller (estimated, surely between 0.52 and 0.85)",
+        "skull skull_width    0.59  0.53  ok: 0.017 m larger (estimated, surely between 0.43 and 1.11)",
+        "skull skull_depth    0.67     -  not in this picture: guessed from the width. A side view would measure it",
         "head  head_shape     1.15  1.10  ok",
         "head  heads_tall     5.63  5.62  ok",
         "head  head_outline left, picture: - - - 0.29 0.32 0.40 0.40 0.45 0.51 0.54 0.48 0.57 0.99 1.10",
@@ -383,7 +386,19 @@
             1.1,
             1.1
           ]
-        ]
+        ],
+        "skull": {
+          "skull_height": [
+            0.517,
+            0.781,
+            0.851
+          ],
+          "skull_width": [
+            0.426,
+            0.586,
+            1.115
+          ]
+        }
       },
       "model": {
         "head_shape": 1.104,
@@ -590,7 +605,11 @@
             1.1,
             1.1
           ]
-        ]
+        ],
+        "skull": {
+          "skull_height": 0.835,
+          "skull_width": 0.53
+        }
       }
     },
     "ortho_head": {
@@ -669,7 +688,8 @@
               102
             ]
           ]
-        }
+        },
+        "skull": {}
       },
       "model": {
         "head_shape": 1.109,
@@ -864,7 +884,11 @@
             0.36,
             0.36
           ]
-        ]
+        ],
+        "skull": {
+          "skull_height": 0.841,
+          "skull_width": 0.521
+        }
       }
     },
     "selfie": {

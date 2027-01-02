@@ -12,7 +12,7 @@ from PIL import Image, ImageDraw
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from lowpolytools import expressions, kit, likeness, speech
+from lowpolytools import expressions, kit, likeness, skull, speech
 from lowpolytools.body import Body
 from lowpolytools.__main__ import expression_table, load, names
 from lowpolytools.geometry import Part, mirrored_skin, normal, ring_z
@@ -296,6 +296,23 @@ class Likeness(unittest.TestCase):
         found = likeness.locks({"hair_tips": [[-.2, .6, .1], [.3, .9, .1]]}, {"hair_tips": [[-.18, .7, .1]]})
         self.assertIn("-0.18, 0.70", found[0][1])
         self.assertIn("none there", found[1][1])
+
+    def test_a_skull_is_measured_bald_and_estimated_under_hair(self):
+        im = doll((400, 800), .6, .3)
+        marks = likeness.find(im)
+        for least, guess, most in skull.read(im, marks).values():
+            self.assertLess(least, most)
+            self.assertTrue(least <= guess <= most)
+        least, guess, most = skull.read(im, {**marks, "bald": True})["skull_width"]
+        self.assertEqual(least, most)
+        self.assertAlmostEqual(guess, .6 * 400 / (.5 * 800), delta=.02)
+
+    def test_a_skull_larger_than_the_hair_is_refused(self):
+        wanted = {"skull_height": [.6, .9, 1.0]}
+        self.assertEqual(skull.compare(wanted, {"skull_height": .8})[0], [])
+        off, lines = skull.compare(wanted, {"skull_height": 1.1}, metres=.3)
+        self.assertIn("0.060 m smaller", off[0])
+        self.assertIn("estimated", lines[0])
 
     def test_a_bite_leaves_both_ends_and_opens_the_middle(self):
         atlas = Atlas((64, 64))

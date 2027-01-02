@@ -67,8 +67,8 @@
       "detail": "front 77%, side 83% (at least 70%)"
     },
     "likeness": {
-      "pass": true,
-      "detail": "front 79% alike. 6 measures within their limits: body_width, clothes colour, hair colour, head_shape, heads_tall, outline"
+      "pass": false,
+      "detail": "front 79%, side 86% alike. side: skull_depth 0.85, reference 0.91, measured (over the ears, from the brow to the nape): 0.018 m larger"
     },
     "feet_in_clips": {
       "pass": true,
@@ -139,6 +139,9 @@
     "front": {
       "score": 0.786,
       "table": [
+        "skull skull_height   0.98  1.00  ok (measured)",
+        "skull skull_width    0.82  0.78  ok: 0.013 m larger (measured)",
+        "skull skull_depth    0.95     -  not in this picture: guessed from the width. A side view would measure it",
         "head  head_shape     0.93  0.83  near: 0.027 m wider",
         "head  heads_tall     6.00  5.73  ok",
         "body  body_width     0.65  0.64  ok",
@@ -220,6 +223,18 @@
               200,
               200
             ]
+          ]
+        },
+        "skull": {
+          "skull_height": [
+            0.978,
+            0.978,
+            0.978
+          ],
+          "skull_width": [
+            0.823,
+            0.823,
+            0.823
           ]
         }
       },
@@ -368,7 +383,182 @@
             0.14,
             0.12
           ]
-        ]
+        ],
+        "skull": {
+          "skull_height": 0.999,
+          "skull_width": 0.777
+        }
+      }
+    },
+    "side": {
+      "score": 0.859,
+      "table": [
+        "skull skull_height   0.96  1.00  ok: 0.012 m smaller (measured)",
+        "skull skull_depth    0.91  0.85  OFF: 0.018 m larger (measured)",
+        "head  heads_tall     6.00  5.73  ok"
+      ],
+      "reference": {
+        "head_shape": 0.91,
+        "body_width": 0.452,
+        "heads_tall": 5.999,
+        "outline": [
+          0.23,
+          0.43,
+          0.69,
+          0.73,
+          0.79,
+          0.83,
+          0.84,
+          0.82,
+          0.67,
+          0.53,
+          0.5,
+          0.45,
+          0.3,
+          0.34,
+          0.4,
+          0.35,
+          0.3,
+          0.32,
+          0.45,
+          0.84
+        ],
+        "px": {
+          "head": 0.14,
+          "tall": 0.1539,
+          "crown": 0.04
+        },
+        "colours": {
+          "hair": [
+            [
+              189,
+              189,
+              189
+            ],
+            [
+              207,
+              207,
+              207
+            ],
+            [
+              159,
+              159,
+              159
+            ],
+            [
+              171,
+              171,
+              171
+            ],
+            [
+              178,
+              178,
+              178
+            ]
+          ],
+          "clothes": [
+            [
+              181,
+              181,
+              181
+            ],
+            [
+              169,
+              169,
+              169
+            ],
+            [
+              146,
+              146,
+              146
+            ],
+            [
+              193,
+              193,
+              193
+            ],
+            [
+              213,
+              213,
+              213
+            ]
+          ]
+        },
+        "skull": {
+          "skull_height": [
+            0.957,
+            0.957,
+            0.957
+          ],
+          "skull_depth": [
+            0.91,
+            0.91,
+            0.91
+          ]
+        }
+      },
+      "model": {
+        "head_shape": 0.834,
+        "body_width": 0.405,
+        "heads_tall": 5.728,
+        "outline": [
+          0.18,
+          0.38,
+          0.62,
+          0.63,
+          0.71,
+          0.74,
+          0.68,
+          0.68,
+          0.54,
+          0.49,
+          0.44,
+          0.39,
+          0.41,
+          0.39,
+          0.36,
+          0.32,
+          0.27,
+          0.38,
+          0.74
+        ],
+        "face_width": 0.767,
+        "jaw_width": 0.474,
+        "px": {
+          "head": 0.1233,
+          "tall": 0.1478,
+          "crown": 0.0933
+        },
+        "colours": {
+          "skin": [
+            244,
+            214,
+            194
+          ],
+          "hair": [
+            [
+              244,
+              214,
+              194
+            ]
+          ],
+          "clothes": [
+            [
+              244,
+              214,
+              194
+            ],
+            [
+              150,
+              158,
+              178
+            ]
+          ]
+        },
+        "skull": {
+          "skull_height": 1.001,
+          "skull_depth": 0.846
+        }
       }
     }
   },
