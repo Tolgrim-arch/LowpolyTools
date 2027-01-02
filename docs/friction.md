@@ -4,6 +4,12 @@ What went wrong while making characters, and what changed in LowpolyTools so tha
 
 | Friction | Cause | Change in the tool |
 |---|---|---|
+| The review passed round, wide open eyes for a heavy-lidded character | The gaze was skipped in eyes under 16 pixels, nothing measured the line under the eye or how much iris shows, and the height of an eye had a limit of half its size | `iris_shown`, `lower_line`, gaze from 12 pixels, `eye_height` limit .03 |
+| The review passed horns that hung like ears | Only the width of the head at its widest was measured | `head_outline`: each side of the head at 14 heights, over the crown too |
+| A bad number did not say which piece was wrong | Few measures, and only the ones over the limit were printed | `look --reference` prints picture and model piece by piece: head, hair, each lock, face, jaw, brows, eyes, mouth, neck, body; `measures.png` draws where each was taken |
+| Wings looked too narrow against an orthographic picture | The `front` view has perspective, and what lies behind the body shrinks | Give the view without perspective in `VIEWS`: `"front": (0, 0, None, .52, 1.16)` |
+| Worn edges could only be cut from below | `Region.below` fills downwards | `Region.bite` cuts a stepped hollow in an edge in any direction |
+| Two pictures of one character disagree, so no model passed both | Each picture was compared by itself | A gaze between those of the pictures is accepted |
 | ember and sushi_ben passed the review with a softer look than their references: flat brows, round lids | Only position and size of the eyes were measured, not what gives them attitude | `lid_slope`, `eye_open`, `eye_white`, `lid_weight` and `brow_slope`, read in both pictures with the same code; eyes, brows and mouths redrawn |
 | A difference did not say what to change | The numbers were shares of the picture | Each one ends with the change in dots of the face or metres of the model, and every view has a score to follow |
 | Eyes and mouth were not found in small faces, or the marks could not be checked | The whole figure was read at 300 rows, and its grid showed the face at a few pixels | Faces are read again close up, `--at` takes a rough box, and `measure.png` adds the face with its own grid; `measures.png` shows both heads at one size |

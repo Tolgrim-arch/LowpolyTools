@@ -120,6 +120,21 @@ class Region:
                     self.atlas.draw.rectangle([x, top, min(x + wide, x1) - 1, min(end, y1) - 1], fill=fill)
             x += wide
 
+    def bite(self, a, b, depth: float, fill=(0, 0, 0, 0), jag: float = 0, step: int = 4, seed: int = 0) -> None:
+        """Worn hollow in the edge that goes from a to b, in steps: the edge of a wing or a torn cloth. The drawing is kept on
+        the right of a to b as seen in the picture (negative depth: on the left). Both ends stay where they are."""
+        rng, (p, q) = random.Random(seed), self._pts([a, b])
+        scale = (self.box[2] - self.box[0]) / abs(self.world[2] - self.world[0])
+        far, side = math.dist(p, q), 1 if depth > 0 else -1
+        u = ((q[0] - p[0]) / far, (q[1] - p[1]) / far)
+        wander = [rng.uniform(-jag, jag) * scale for _ in range(int(far / step) + 2)]
+        for y in range(self.box[1], self.box[3]):
+            for x in range(self.box[0], self.box[2]):
+                dx, dy = (x // step + .5) * step - p[0], (y // step + .5) * step - p[1]
+                t, inside = dx * u[0] + dy * u[1], (dy * u[0] - dx * u[1]) * side
+                if 0 < t < far and -far < inside < abs(depth) * scale * math.sin(math.pi * t / far) + wander[int(t / step)]:
+                    self.atlas.image.putpixel((x, y), fill)
+
     def patch(self, x: float, y: float, rx: float, ry: float, fill, seed: int = 0) -> None:
         """Uneven blob made of rows of texels: the painted light and shadow of pixel-art cloth."""
         rng = random.Random(seed)

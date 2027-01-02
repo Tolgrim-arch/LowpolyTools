@@ -77,7 +77,7 @@ def measure(a) -> int:
     if "outline" in found:
         print("widths        " + " ".join("-" if v is None else f"{v:.2f}" for v in found["outline"]) + f"  of the figure, in heads, every {likeness.STEP} heads down from the chin")
     print("hair ends     " + " ".join("-" if e is None else f"{e:.2f}" for e in found.get("hair_edge", [])) + "  across .4 heads to each side of the middle of the face: 0 crown, 1 the chin or lower")
-    print("lock tips     " + " ".join(f"({x:.2f}, {y:.2f})" for x, y in found.get("hair_tips", [])) + "  (heads from the middle, down from the crown)")
+    print("lock tips     " + " ".join(f"({x:.2f}, {y:.2f}, {z:.2f})" for x, y, z in found.get("hair_tips", [])) + "  (heads from the middle, down from the crown, width of the lock)")
     for zone, tones in found["colours"].items():
         print(f"{zone:13} {tones}")
     print(f"row for REFERENCE_VIEWS: ({a.view!r}, {tuple(sheet['crop'])})")

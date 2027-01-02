@@ -33,21 +33,34 @@ LIMITS = {
     "eye_line": (.07, "plain", "height of the eyes, 0 at the crown and 1 at the chin"),
     "eye_gap": (.05, "plain", "between the centres of the eyes / crown to chin"),
     "eye_width": (.05, "plain", "width of an eye with its lashes / crown to chin"),
-    "eye_height": (.05, "plain", "height of an eye with its lashes / crown to chin"),
+    "eye_height": (.03, "plain", "height of an eye with its lashes / crown to chin"),
     "mouth_line": (.07, "plain", "height of the mouth, 0 at the crown and 1 at the chin"),
     "mouth_width": (.06, "plain", "width of the mouth / crown to chin"),
     "mouth_height": (.04, "plain", "height of the mouth / crown to chin"),
+    "face_width": (.1, "plain", "width of the bare face under the eyes, between the locks / crown to chin"),
+    "jaw_width": (.1, "plain", "width of the bare face just over the chin / crown to chin"),
+    "neck_width": (.12, "plain", "width of the neck, or of the collar that hides it / crown to chin"),
+    "brow_line": (.07, "plain", "height of the brows, 0 at the crown and 1 at the chin"),
+    "brow_gap": (.06, "plain", "between the centres of the brows / crown to chin"),
+    "brow_width": (.06, "plain", "width of a brow / crown to chin"),
+    "brow_height": (.04, "plain", "height of a brow from its lowest to its highest dot / crown to chin"),
     "lid_slope": (.16, "plain", "rise of the upper lid from the nose outwards / width of the eye: above 0 fierce, below 0 gentle"),
     "eye_open": (.16, "plain", "height between the lids at the middle / width of the eye"),
     "eye_white": (.16, "plain", "share of white in the eye: wide white reads as surprise or innocence"),
     "lid_weight": (.16, "plain", "share of dark line in the box of the eye"),
+    "iris_shown": (.2, "plain", "height of the iris that shows / its width: about 1 is wide open, .7 a lid over the top of it"),
+    "lower_line": (.35, "plain", "share of the eye closed by a dark line below: a full ring reads as round and surprised"),
     "brow_slope": (.22, "plain", "rise of the brow from the nose outwards / its width: above 0 fierce, below 0 sad"),
 }
-GAZE = ("lid_slope", "eye_open", "eye_white", "lid_weight", "brow_slope")
-EYE_PIXELS = 16   # narrower eyes do not show a gaze
+GAZE = ("lid_slope", "eye_open", "eye_white", "lid_weight", "iris_shown", "lower_line", "brow_slope", "brow_line", "brow_gap", "brow_width", "brow_height")
+EYE_PIXELS = 12   # narrower eyes do not show a gaze
+ABOVE = 1.3       # heights of the eye over it where its brow is looked for
 OUTLINE = .25     # mean difference in width over the body, in heads
 STEP = .25        # heads from one height of the body to the next
 HAIR_EDGE = .12   # mean distance between both edges of the hair, as a share of crown to chin
+HEAD_OUTLINE = .1 # mean difference of each side of the head, with hair, horns and hat, in heads
+LOCKS = .15       # mean distance between the tips of the locks, in heads
+LOCK_NEAR = .14   # a lock further to the side than this is another lock
 COLOUR = 60       # largest channel
 
 
@@ -303,9 +316,30 @@ def gauge(im: Image.Image, marks: dict, depth: float = REACH) -> dict:
         out["mouth_line"] = ((a[1] + a[3]) / 2 * h - crown) / tall
         out["mouth_width"] = (a[2] - a[0]) * w / tall
         out["mouth_height"] = (a[3] - a[1]) * h / tall
-    out = {k: round(v, 3) for k, v in out.items()} | (_gaze(im, marks) if marks.get("eyes") and marks.get("skin") else {})
+    out = {k: round(v, 3) for k, v in out.items()} | (_gaze(im, marks, crown / h, tall / h) if marks.get("eyes") and marks.get("skin") else {})
     if outline:
         out["outline"] = outline
+    lines = []   # what was measured, in shares of the picture, to draw it
+    def width(key, y, inside, gap):
+        """From the middle of the face outwards while the pixels are `inside`, over gaps as wide as a feature of the face."""
+        ends, y = [], round(y)
+        if not 0 <= y < h:
+            return
+        for way in (-1, 1):
+            last, x = None, round(axis)
+            while 0 <= x < w and abs(x - (round(axis) if last is None else last)) <= gap * tall:
+                last = x if inside(px[x, y], x, y) else last
+                x += way
+            if last is None or last in (0, w - 1):
+                return
+            ends.append(last)
+        out[key] = round((ends[1] - ends[0] + 1) / tall, 3)
+        lines.append([ends[0] / w, y / h, (ends[1] + 1) / w, y / h])
+    if marks.get("skin"):
+        flesh = lambda c, x, y: _near(c, marks["skin"], SKIN_NEAR)
+        low = max(e[3] for e in marks["eyes"]) * h if marks.get("eyes") else crown + .75 * tall
+        width("face_width", low + .2 * (chin - low), flesh, .12)
+        width("jaw_width", chin - .1 * tall, flesh, .06)
     out["px"] = {"head": round(wide / h, 4), "tall": round(tall / h, 4), "crown": round(crown / h, 4)}   # shares of the height of the picture
 
     zone = lambda top, low, part: [px[x, y] for y in range(max(0, round(top)), min(h, round(low))) if (s := _span(solid[y], axis))
@@ -335,12 +369,34 @@ def gauge(im: Image.Image, marks: dict, depth: float = REACH) -> dict:
             edge.append(None if top is None or end and not solid[end][x] else round(((end or chin) - crown) / tall, 3))
         out["hair_edge"] = edge
         seen = [-1 if e is None else e for e in edge]
-        out["hair_tips"] = [[round(_column(i), 2), e] for i, e in enumerate(seen) if e > .15 and e >= max(seen[max(0, i - 1):i + 2])
+        out["hair_tips"] = [[round(_column(i), 2), e, round(.8 / COLUMNS * _run(seen, i), 2)] for i, e in enumerate(seen) if e > .15 and e >= max(seen[max(0, i - 1):i + 2])
                             and e - min(seen[max(0, i - 2):i + 3]) > .03 and (i == 0 or seen[i - 1] != e)]
+        lines += [[(axis + x * tall - 2) / w, (crown + e * tall) / h, (axis + x * tall + 2) / w, (crown + e * tall) / h] for x, e, _ in out["hair_tips"]]
+    throat = _tones([px[x, y] for y in range(round(chin + .04 * tall), min(h, round(chin + .12 * tall))) for x in range(max(0, round(axis - .08 * tall)), min(w, round(axis + .08 * tall)))])
+    if throat and not any(_near(throat[0][0], c, 30) for c, _ in hair):   # a lock that hides the neck
+        width("neck_width", chin + .08 * tall, lambda c, x, y: _near(c, throat[0][0], 24), .07)
+    if not outlined and marks.get("eyes"):   # each side of the head at each height, horns and hat included
+        out["head_outline"] = [[*(None if not r or r[0] == 0 or r[-1] == w - 1 else round(abs(v) / tall, 2) for v in ((axis - r[0], r[-1] - axis) if r else (0, 0)))]
+                               for i in range(-4, 10) for r in [_wide(solid, round(crown + (i + .5) * tall / 10), axis, 1.1 * tall)]]
+    out["lines"] = lines
     return out
 
 
-def _gaze(im: Image.Image, marks: dict) -> dict:
+def _wide(solid, y: int, axis: float, reach_: float) -> list[int]:
+    return [x for x, v in enumerate(solid[y]) if v and abs(x - axis) < reach_] if 0 <= y < len(solid) else []
+
+
+def _run(edge: list[float], i: int) -> int:
+    """Columns of the lock that ends in column i, a tenth of a head over its tip."""
+    a = b = i
+    while a > 0 and edge[a - 1] > edge[i] - .1:
+        a -= 1
+    while b + 1 < len(edge) and edge[b + 1] > edge[i] - .1:
+        b += 1
+    return b - a + 1
+
+
+def _gaze(im: Image.Image, marks: dict, crown: float = 0, tall: float = 1) -> dict:
     """What gives a look its attitude, read in the boxes of both eyes and just above them. The mean of both eyes, so that a
     head that leans does not count."""
     w, h, skin = *im.size, marks["skin"]
@@ -348,24 +404,27 @@ def _gaze(im: Image.Image, marks: dict) -> dict:
         return {}
     light = lambda c: .3 * c[0] + .59 * c[1] + .11 * c[2]
     dark = .42 * light(skin)
-    found = {k: [] for k in GAZE}
+    found, middles = {k: [] for k in GAZE}, []
     for side, (l, t, r, b) in enumerate(marks["eyes"]):
         high, n = (b - t) * h, 64
-        zone = im.convert("RGB").crop((round(l * w), round(t * h - .9 * high), round(r * w), round(b * h)))
+        zone = im.convert("RGB").crop((round(l * w), round(t * h - ABOVE * high), round(r * w), round(b * h)))
         k = n / zone.width
         eye = zone.resize((n, max(8, round(zone.height * k))), Image.BOX)
-        px, top = eye.load(), round(eye.height * .9 / 1.9)
+        px, top = eye.load(), round(eye.height * ABOVE / (1 + ABOVE))
         ink = lambda x, y: light(px[x, y]) < dark
         out = lambda x: (x + .5) / n if side else 1 - (x + .5) / n   # from the nose outwards
-        lid, opening, white, line = [], [], 0, 0
+        lid, opening, white, line, below, iris = [], [], 0, 0, [], []
         for x in range(n):
             column = [ink(x, y) for y in range(top, eye.height)]
             line += sum(column)
             white += sum(light(px[x, y]) > 195 and max(px[x, y]) - min(px[x, y]) < 42 and not _near(px[x, y], skin, 22) for y in range(top, eye.height))
+            iris += [(x, y) for y in range(top, eye.height) if not column[y - top] and max(px[x, y]) - min(px[x, y]) > .38 * max(px[x, y])]
             if any(column):
                 first = column.index(True)
                 lid.append((out(x), -first / n))
                 end = next((i for i in range(first, len(column)) if not column[i]), None)
+                if .3 < (x + .5) / n < .7:
+                    below.append(end is not None and any(column[end + 2:]))
                 if end is not None and .3 < (x + .5) / n < .7:
                     low = next((i for i in range(len(column) - 1, end, -1) if not _near(px[x, top + i], skin, 30) and not column[i]), end)
                     opening.append((low - end) / n)
@@ -374,12 +433,26 @@ def _gaze(im: Image.Image, marks: dict) -> dict:
         found["lid_weight"].append(line / area)
         if len(lid) > .5 * n:
             found["lid_slope"].append(_slope(lid))
+        iris = max(_blobs({(x + i, y) for x, y in iris for i in range(-6, 7)}), key=len, default=())   # a slit pupil does not split it
+        if len(iris) > .05 * area:
+            l_, t_, r_, b_ = _box(iris)
+            found["iris_shown"].append((b_ - t_) / max(1, r_ - l_ - 12))
+        if below:
+            found["lower_line"].append(sum(below) / len(below))
         if opening:
             found["eye_open"].append(sorted(opening)[len(opening) // 2])
         brow = [q for q in _blobs({(x, y) for x in range(n) for y in range(round(top * .95)) if ink(x, y)}) if _box(q)[1] > 0]
         brow = max(brow, key=len, default=set())
         if brow and _box(brow)[2] - _box(brow)[0] > .5 * n and _box(brow)[3] - _box(brow)[1] < .7 * n:
             found["brow_slope"].append(_slope([(out(x), -y / n) for x, y in brow]))
+            a, c, d, e = _box(brow)
+            heads = lambda dots: dots / k / h / tall
+            middles.append(l * w / h / tall + heads((a + d) / 2))
+            found["brow_line"].append((t - crown) / tall + heads((c + e) / 2 - top))
+            found["brow_width"].append(heads(d - a))
+            found["brow_height"].append(heads(e - c))
+    if len(middles) == 2:
+        found["brow_gap"] = [middles[1] - middles[0]] * 2
     return {key: round(sum(v) / 2, 3) for key, v in found.items() if len(v) == 2}
 
 
@@ -428,7 +501,59 @@ def compare(wanted: dict, own: dict, turned: bool = False, units: dict | None = 
             metres = f" ({own['px']['tall'] * units['metres']:.3f} m in the model)" if units else ""
             note("outline", off / OUTLINE, f"outline is {off:.2f} heads{metres} too wide or narrow on average; under the chin " + ", ".join(
                 f"at {(i + .5) * STEP:.2f} heads it is {own['outline'][i]:.2f} wide instead of {wanted['outline'][i]:.2f}" for _, i in sorted(worst, key=lambda q: q[1])))
+    if wanted.get("head_outline") and own.get("head_outline") and not turned:
+        both = [(b - a, side, i) for side in (0, 1) for i, (p, q) in enumerate(zip(wanted["head_outline"], own["head_outline"]))
+                for a, b in [(p[side], q[side])] if a is not None and b is not None]
+        if both:
+            off, worst = sum(abs(d) for d, _, _ in both) / len(both), sorted(both, key=lambda q: -abs(q[0]))[:3]
+            size = lambda d: f"{abs(d) * own['px']['tall'] * units['metres']:.3f} m" if units else f"{abs(d):.2f} heads"
+            note("head_outline", off / HEAD_OUTLINE, f"head_outline (hair, horns and hat) is {off:.2f} heads away on average; " + ", ".join(
+                f"{'left' if not side else 'right'} side {size(d)} too {'wide' if d > 0 else 'narrow'} at {(i - 3.5) / 10:+.2f} heads from the crown" for d, side, i in worst))
+    if wanted.get("hair_tips") and own.get("hair_tips") and not turned:
+        pairs = locks(wanted, own)
+        off = sum(d for d, _ in pairs) / len(pairs)
+        note("locks", off / LOCKS, f"locks end {off:.2f} heads away on average: " + "; ".join(t for d, t in sorted(pairs, reverse=True)[:3]))
     return {"off": [t for _, t in sorted(bad, reverse=True)], "seen": seen, "score": round(sum(near) / len(near), 3) if near else None}
+
+
+def locks(wanted: dict, own: dict) -> list[tuple[float, str]]:
+    """Each lock of the picture over the face, with the closest one of the model: (distance between tips, what to change)."""
+    out = []
+    for x, y, wide in wanted["hair_tips"]:
+        near = [t for t in own["hair_tips"] if abs(t[0] - x) <= LOCK_NEAR]
+        if not near:
+            out.append((LOCK_NEAR, f"lock at {x:+.2f}: the model has none there, it should end at {y:.2f}"))
+            continue
+        a, b, c = min(near, key=lambda t: abs(t[0] - x) + abs(t[1] - y))
+        out.append((min(.3, ((a - x) ** 2 + (b - y) ** 2) ** .5), f"lock at {x:+.2f}: ends at {y:.2f} and is {wide:.2f} wide; in the model at {a:+.2f}, {b:.2f} and {c:.2f}"))
+    return out
+
+
+PIECES = (("head", ("head_shape", "heads_tall", "head_outline")), ("hair", ("hair_edge", "locks")), ("face", ("face_width", "jaw_width")),
+          ("brows", ("brow_line", "brow_gap", "brow_width", "brow_height", "brow_slope")),
+          ("eyes", ("eye_line", "eye_gap", "eye_width", "eye_height", "lid_slope", "eye_open", "iris_shown", "eye_white", "lid_weight", "lower_line")),
+          ("mouth", ("mouth_line", "mouth_width", "mouth_height")), ("neck", ("neck_width",)), ("body", ("body_width", "outline")))
+
+
+def table(wanted: dict, own: dict, turned: bool = False, units: dict | None = None) -> list[str]:
+    """Piece by piece, the picture and the model: one line for each measure, with what to change even inside the limit."""
+    out = []
+    for piece, keys in PIECES:
+        for key in keys:
+            if key in LIMITS and key in wanted and not (turned and key not in HEIGHTS + GAZE):
+                a, b = wanted[key], own.get(key)
+                limit, kind, _ = LIMITS[key]
+                off = None if b is None else (abs(b - a) / max(a, 1e-6) if kind == "share" else abs(b - a)) / limit
+                out.append(f"{piece:<6}{key:<13}{a:6.2f}{'     -' if b is None else f'{b:6.2f}'}  " +
+                           ("not seen in the model" if b is None else ("ok" if off < .5 else "near" if off <= 1 else "OFF") + (_advice(key, a, b, own["px"], units) if off >= .5 else "")))
+            elif key == "locks" and wanted.get("hair_tips") and own.get("hair_tips") and not turned:
+                out += [f"{piece:<6}{text}" for _, text in locks(wanted, own)]
+            elif key in ("head_outline", "outline") and wanted.get(key) and own.get(key) and not turned:
+                flat = lambda q: " ".join("-" if v is None else f"{v:.2f}" for v in q)
+                for name, pick in ((" left", 0), (" right", 1)) if key == "head_outline" else (("", None),):
+                    for who, data in (("picture", wanted), ("model", own)):
+                        out.append(f"{piece:<6}{key}{name}, {who}: " + flat([v if pick is None else v[pick] for v in data[key]]))
+    return out
 
 
 def _advice(key: str, a: float, b: float, px: dict, units: dict | None) -> str:
@@ -446,6 +571,13 @@ def _advice(key: str, a: float, b: float, px: dict, units: dict | None) -> str:
             "eye_line": lambda: f": {dots(down)} {'up' if b > a else 'down'}",
             "mouth_line": lambda: f": {dots(down)} {'up' if b > a else 'down'}",
             "head_shape": lambda: f": {metres(down)} {'narrower' if b > a else 'wider'}",
+            "face_width": lambda: f": locks {metres(down / 2)} {'further in' if b > a else 'further out'} on each side, or the cheeks",
+            "jaw_width": lambda: f": {metres(down)} {'narrower' if b > a else 'wider'}",
+            "neck_width": lambda: f": {metres(down)} {'narrower' if b > a else 'wider'}",
+            "brow_line": lambda: f": {dots(down)} {'up' if b > a else 'down'}",
+            "brow_gap": lambda: f": each brow {dots(down / 2)} {'inwards' if b > a else 'outwards'}",
+            "brow_width": lambda: f": {dots(down)} {'narrower' if b > a else 'wider'}",
+            "brow_height": lambda: f": {dots(down)} {'flatter' if b > a else 'taller'}",
             "body_width": lambda: f": body {metres((b - a) * px['head'])} {'narrower' if b > a else 'wider'}, or a larger head"}.get(key, lambda: "")()
 
 
@@ -510,7 +642,7 @@ def _around(marks: dict, shape: float) -> list[float] | None:
     return [one[0] - .5 * wide, min(one[1], two[1]) - .6 * wide * shape, two[2] + .5 * wide, marks["chin"] + .2 * wide * shape]
 
 
-def closeup(picture: Image.Image, marks: dict, px: dict, height: int = 640) -> Image.Image:
+def closeup(picture: Image.Image, marks: dict, px: dict, lines=(), height: int = 640) -> Image.Image:
     """The head alone with its landmarks, at the same size in every picture, so that two of them can be compared side by side."""
     w, h = picture.size
     tall = px["tall"] * h
@@ -518,6 +650,9 @@ def closeup(picture: Image.Image, marks: dict, px: dict, height: int = 640) -> I
     box = (middle - .8 * tall, px["crown"] * h - .1 * tall, middle + .8 * tall, px["crown"] * h + 1.3 * tall)
     k = height / (box[3] - box[1])
     im = picture.convert("RGB").transform((round((box[2] - box[0]) * k), height), Image.EXTENT, box, Image.BILINEAR)
+    pen = ImageDraw.Draw(im)
+    for a, b, c, d in lines:
+        pen.line((a * w * k - box[0] * k, b * h * k - box[1] * k, c * w * k - box[0] * k, d * h * k - box[1] * k), fill=(0, 255, 255), width=3)
     return draw(im, marks, (box[0] * k, box[1] * k), (w * k, h * k))
 
 

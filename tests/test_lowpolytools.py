@@ -257,7 +257,7 @@ class Likeness(unittest.TestCase):
     def test_a_small_head_on_a_large_body_is_refused(self):
         big, adult = doll((300, 400), .6, .3), doll((300, 400), .6, .58)
         off = likeness.compare(*(likeness.gauge(im, likeness.find(im)) for im in (big, adult)))["off"]
-        self.assertEqual([t.split()[0] for t in off], ["body_width", "outline"])
+        self.assertEqual([t.split()[0] for t in off], ["body_width", "neck_width", "outline"])
 
     def test_a_fierce_look_is_told_from_a_sweet_one(self):
         def face(rise):   # rise of lid and brow from the nose outwards, in pixels
@@ -285,6 +285,24 @@ class Likeness(unittest.TestCase):
         base = {"colours": {}, "px": {"head": .3, "tall": .25, "crown": 0}}
         found = likeness.compare({**base, "eye_gap": .3}, {**base, "eye_gap": .4}, units={"metres": 2, "dots": 800})
         self.assertIn("each eye 10.0 dots inwards", found["off"][0])
+
+    def test_every_piece_is_set_beside_the_picture(self):
+        a, b = doll((400, 800), .6, .4), doll((400, 800), .4, .4)
+        wanted, own = (likeness.gauge(im, likeness.find(im)) for im in (a, b))
+        self.assertGreater(wanted["face_width"], own["face_width"])
+        table = likeness.table(wanted, own, units={"metres": 2, "dots": 800})
+        for piece in ("head ", "face ", "eyes ", "body "):
+            self.assertTrue(any(line.startswith(piece) for line in table), piece)
+        found = likeness.locks({"hair_tips": [[-.2, .6, .1], [.3, .9, .1]]}, {"hair_tips": [[-.18, .7, .1]]})
+        self.assertIn("-0.18, 0.70", found[0][1])
+        self.assertIn("none there", found[1][1])
+
+    def test_a_bite_leaves_both_ends_and_opens_the_middle(self):
+        atlas = Atlas((64, 64))
+        r = atlas.region((0, 0, 50, 50), (0, 0, 50, 50), (255, 0, 0, 255))
+        r.bite((49, 0), (49, 49), 20, step=2)
+        alpha = lambda x, y: atlas.image.getpixel((x, y))[3]
+        self.assertEqual([alpha(40, 24), alpha(20, 24), alpha(44, 1)], [0, 255, 255])
 
     def test_one_view_with_the_right_colours_is_enough(self):
         red, blue = ({"colours": {"hair": [c]}} for c in ([200, 40, 40], [40, 40, 200]))
